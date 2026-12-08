@@ -4,6 +4,9 @@ import path from 'node:path';
 import { normalizeQuiz, collectMedia } from '../shared/model.js';
 import { mediaFileName, isSafeMediaPath } from '../shared/transfer.js';
 
+/** Vorlagen, die es schon vor .vorlagen.json gab (wurden bei bestehenden Bibliotheken installiert). */
+const LEGACY_TEMPLATES = ['beispielquiz'];
+
 export class Library {
   constructor(root) {
     this.root = root;
@@ -11,10 +14,14 @@ export class Library {
 
   async init(templateDirs = []) {
     await fs.mkdir(this.root, { recursive: true });
-    const existing = await this.list();
-    if (existing.length === 0) {
-      for (const dir of templateDirs) await this.installFromFolder(dir);
-    }
+    // Welche Vorlagen schon einmal installiert wurden, steht in .vorlagen.json. So kommen neue
+    // Vorlagen nach einem Update dazu, gelöschte Vorlagen aber nicht wieder.
+    const marker = path.join(this.root, '.vorlagen.json');
+    let installed = await fs.readFile(marker, 'utf8').then(JSON.parse).catch(() => null);
+    if (!Array.isArray(installed)) installed = (await this.list()).length ? LEGACY_TEMPLATES : [];
+    const todo = templateDirs.filter((dir) => !installed.includes(path.basename(dir)));
+    for (const dir of todo) await this.installFromFolder(dir);
+    await fs.writeFile(marker, JSON.stringify([...installed, ...todo.map((d) => path.basename(d))]));
   }
 
   quizDir(id) {

@@ -70,17 +70,35 @@ async function prepareMedia(quiz) {
 
 // ---------------------------------------------------------------- Vorlagen
 
-async function installTemplates() {
-  const names = await fetch(new URL('index.json', TEMPLATES)).then((r) => r.json());
+// Welche Vorlagen schon installiert wurden, merkt sich der Browser – so kommen neue Vorlagen
+// nach einem Update dazu, gelöschte aber nicht wieder.
+const TEMPLATES_KEY = 'bibelquiz-vorlagen';
+const LEGACY_TEMPLATES = ['beispielquiz'];
+
+function installedTemplates(libraryEmpty) {
+  try {
+    const list = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
+    if (Array.isArray(list)) return list;
+  } catch {}
+  return libraryEmpty ? [] : LEGACY_TEMPLATES;
+}
+
+async function installTemplates(libraryEmpty) {
+  const installed = installedTemplates(libraryEmpty);
+  const names = (await fetch(new URL('index.json', TEMPLATES)).then((r) => r.json())).filter((n) => !installed.includes(n));
   for (const name of names) {
     const base = new URL(`${name}/`, TEMPLATES);
     const quiz = normalizeQuiz(await fetch(new URL('quiz.json', base)).then((r) => r.json()));
+    if (await idbGet('quizzes', quiz.id)) continue; // nie ein vorhandenes (evtl. bearbeitetes) Quiz überschreiben
     for (const rel of collectMedia(quiz)) {
       const res = await fetch(new URL(rel, base));
       if (res.ok) await idbPut('media', new Blob([await res.arrayBuffer()], { type: mimeFor(rel) }), `${quiz.id}/${rel}`);
     }
     await idbPut('quizzes', quiz);
   }
+  try {
+    localStorage.setItem(TEMPLATES_KEY, JSON.stringify([...installed, ...names]));
+  } catch {}
 }
 
 // ---------------------------------------------------------------- Beamer-Fenster
@@ -150,7 +168,7 @@ function toggleFullscreen() {
 
 export async function installWebPlatform() {
   const existing = await idbAll('quizzes');
-  if (existing.length === 0 && !isBeamer()) await installTemplates();
+  if (!isBeamer()) await installTemplates(existing.length === 0).catch((err) => console.error('Vorlagen:', err));
   navigator.storage?.persist?.().catch(() => {});
 
   window.studio = {

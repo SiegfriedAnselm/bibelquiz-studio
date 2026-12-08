@@ -68,11 +68,46 @@ await test('Mit macOS "zip" gepackte Datei (komprimiert) wird gelesen', async ()
   assert.ok(out.get('quiz.json').length > 100);
 });
 
-await test('Beispielquiz ist gültig und vollständig', () => {
-  const dir = path.join(root, 'templates', 'beispielquiz');
-  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(dir, 'quiz.json'), 'utf8')));
-  for (const rel of collectMedia(quiz)) assert.ok(fs.existsSync(path.join(dir, rel)), `fehlt: ${rel}`);
-  assert.deepEqual(validateQuiz(quiz), []);
+await test('Alle Vorlagen sind gültig und vollständig', () => {
+  const names = JSON.parse(fs.readFileSync(path.join(root, 'templates', 'index.json'), 'utf8'));
+  assert.ok(names.includes('beispielquiz') && names.includes('weihnachtsquiz'));
+  for (const name of names) {
+    const dir = path.join(root, 'templates', name);
+    const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(dir, 'quiz.json'), 'utf8')));
+    for (const rel of collectMedia(quiz)) assert.ok(fs.existsSync(path.join(dir, rel)), `${name} – fehlt: ${rel}`);
+    assert.deepEqual(validateQuiz(quiz), [], name);
+    const ids = [...quiz.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]).map((q) => q.id)];
+    assert.equal(new Set(ids).size, ids.length, `${name}: doppelte Fragen-IDs`);
+  }
+});
+
+await test('Weihnachtsquiz: 200 Blitzfragen, je 2 Kinderfragen pro Kategorie', () => {
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const blitz = quiz.categories.find((c) => c.name === 'Blitzrunde');
+  assert.equal(blitz.questions.reduce((n, q) => n + q.blitz.items.length, 0), 200);
+  for (const c of quiz.categories) assert.equal(c.kidsQuestions.length, 2, c.name);
+});
+
+await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {
+  const { Library } = await import('../src/main/library.js');
+  const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));
+  try {
+    const dirs = ['beispielquiz', 'weihnachtsquiz'].map((n) => path.join(root, 'templates', n));
+    // alte Bibliothek ohne .vorlagen.json, die nur das Beispielquiz hat
+    const lib = new Library(tmp);
+    await lib.init([dirs[0]]);
+    fs.rmSync(path.join(tmp, '.vorlagen.json'));
+    await lib.init(dirs);
+    let titles = (await lib.list()).map((q) => q.title).sort();
+    assert.deepEqual(titles, ['Beispielquiz', 'Weihnachtsquiz']);
+    // gelöschtes Beispielquiz bleibt gelöscht
+    fs.rmSync(path.join(tmp, 'quiz_beispiel'), { recursive: true });
+    await new Library(tmp).init(dirs);
+    titles = (await lib.list()).map((q) => q.title);
+    assert.deepEqual(titles, ['Weihnachtsquiz']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 await test('Export → Import ergibt dasselbe Quiz mit allen Medien', async () => {

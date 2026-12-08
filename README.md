@@ -46,7 +46,7 @@ npx electron . --library=out/testlib --export-dir=out/export --script=scripts/sm
 | `src/renderer/` | Oberfläche: Übersicht, Editor, Spieleinrichtung, Moderation, Beamer-Ansicht |
 | `src/renderer/platform/web.js` | Browser-Version der Schnittstelle (IndexedDB, Beamer-Fenster per BroadcastChannel) |
 | `src/shared/zip.js`, `transfer.js` | `.bibelquiz`-Dateien schreiben/lesen, Import/Export, Duplizieren |
-| `templates/` | Mitgeliefertes Beispielquiz (Inhalte und Medien selbst erstellt, siehe `scripts/make-example-media.py`) |
+| `templates/` | Mitgelieferte Quizze: Beispielquiz und Weihnachtsquiz (Inhalte und Medien selbst erstellt, siehe `scripts/make-example-media.py`) |
 
 ## Quiz-Format
 

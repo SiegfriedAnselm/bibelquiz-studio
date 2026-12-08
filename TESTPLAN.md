@@ -6,7 +6,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 
 ## A. Probelauf am eigenen Rechner (ca. 30 Min.)
 
-1. [ ] **Starten:** `npm start` (oder die Browser-Seite). Das Beispielquiz ist in der Liste.
+1. [ ] **Starten:** `npm start` (oder die Browser-Seite). Beispielquiz **und Weihnachtsquiz** sind in der Liste (auch in einer schon vorhandenen Bibliothek). Ein gelöschtes Weihnachtsquiz kommt nach Neustart nicht wieder.
 2. [ ] **Eigenes Quiz anlegen:** „+ Neues Quiz“, dann:
    - [ ] zwei Kategorien mit je 3 Fragen anlegen, Farben ändern, Reihenfolge verschieben
    - [ ] je eine Frage von jedem Typ: Frage, Emoji, Bild aufdecken, Ohrwurm, Blitzrunde, Schätzfrage
