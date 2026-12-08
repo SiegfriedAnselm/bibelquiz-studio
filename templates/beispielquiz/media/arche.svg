@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Selbst gezeichnetes Beispielbild: Arche auf dem Wasser mit Regenbogen und Taube -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc4f2"/>
+      <stop offset="1" stop-color="#d9f0ff"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fc1"/>
+      <stop offset="1" stop-color="#174a7a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <g fill="none" stroke-width="22" opacity="0.85">
+    <path d="M60 430 A340 340 0 0 1 740 430" stroke="#e53935"/>
+    <path d="M82 430 A318 318 0 0 1 718 430" stroke="#fb8c00"/>
+    <path d="M104 430 A296 296 0 0 1 696 430" stroke="#fdd835"/>
+    <path d="M126 430 A274 274 0 0 1 674 430" stroke="#43a047"/>
+    <path d="M148 430 A252 252 0 0 1 652 430" stroke="#1e88e5"/>
+    <path d="M170 430 A230 230 0 0 1 630 430" stroke="#5e35b1"/>
+  </g>
+  <circle cx="680" cy="90" r="45" fill="#ffe082"/>
+  <!-- Arche -->
+  <path d="M170 400 L630 400 L580 480 L220 480 Z" fill="#8d5a2b" stroke="#5d3a1a" stroke-width="6"/>
+  <rect x="270" y="320" width="260" height="80" fill="#a86f3a" stroke="#5d3a1a" stroke-width="6"/>
+  <path d="M250 325 L400 260 L550 325 Z" fill="#6d4423" stroke="#5d3a1a" stroke-width="6"/>
+  <rect x="300" y="345" width="34" height="30" fill="#3b2410"/>
+  <rect x="383" y="345" width="34" height="30" fill="#3b2410"/>
+  <rect x="466" y="345" width="34" height="30" fill="#3b2410"/>
+  <g stroke="#5d3a1a" stroke-width="3">
+    <line x1="200" y1="425" x2="610" y2="425"/>
+    <line x1="215" y1="450" x2="595" y2="450"/>
+  </g>
+  <!-- Giraffe schaut heraus -->
+  <path d="M492 322 L500 230 L515 230 L512 322 Z" fill="#f4b942"/>
+  <ellipse cx="514" cy="222" rx="20" ry="12" fill="#f4b942"/>
+  <circle cx="520" cy="218" r="3" fill="#222"/>
+  <!-- Taube mit Zweig -->
+  <g transform="translate(210 150)">
+    <ellipse cx="0" cy="0" rx="34" ry="18" fill="#fff"/>
+    <path d="M-10 -5 Q-40 -50 -55 -20 Q-30 -10 -10 5 Z" fill="#f2f2f2" stroke="#ccc" stroke-width="2"/>
+    <circle cx="28" cy="-6" r="10" fill="#fff"/>
+    <circle cx="31" cy="-8" r="2" fill="#222"/>
+    <path d="M37 -6 L47 -3 L37 0 Z" fill="#f9a825"/>
+    <path d="M45 -2 Q60 5 70 2" stroke="#2e7d32" stroke-width="3" fill="none"/>
+    <ellipse cx="62" cy="-2" rx="6" ry="3" fill="#43a047"/>
+    <ellipse cx="70" cy="5" rx="6" ry="3" fill="#43a047"/>
+  </g>
+  <!-- Wasser -->
+  <path d="M0 470 Q50 450 100 470 T200 470 T300 470 T400 470 T500 470 T600 470 T700 470 T800 470 L800 600 L0 600 Z" fill="url(#sea)"/>
+  <path d="M0 510 Q50 490 100 510 T200 510 T300 510 T400 510 T500 510 T600 510 T700 510 T800 510" stroke="#9fd3ff" stroke-width="4" fill="none" opacity="0.6"/>
+</svg>

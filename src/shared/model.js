@@ -1,0 +1,159 @@
+// Datenmodell des Bibelquiz-Studios.
+//
+// Ein Quiz liegt als Ordner vor:  <quiz-ordner>/quiz.json  +  <quiz-ordner>/media/*
+// Medienpfade in quiz.json sind immer relativ zum Quiz-Ordner (z. B. "media/start.wav").
+// Beim Export wird genau dieser Ordner als eine .bibelquiz-Datei (ZIP) verpackt.
+//
+// Diese Datei läuft sowohl im Hauptprozess (Node) als auch im Fenster (Browser),
+// darum nutzt sie keine Node- oder DOM-Funktionen.
+
+export const FORMAT = 'bibelquiz';
+export const FORMAT_VERSION = 1;
+
+/** Fragetypen. Jede Kategorie darf die Typen frei mischen. */
+export const QUESTION_TYPES = {
+  standard: { label: 'Frage & Antwort', icon: '❓' },
+  emoji: { label: 'Emoji-Reihe', icon: '😊' },
+  reveal: { label: 'Bild / Hinweise aufdecken', icon: '🖼️' },
+  audio: { label: 'Ohrwurm (Audio)', icon: '🎵' },
+  blitz: { label: 'Blitzrunde', icon: '⚡' },
+  estimate: { label: 'Schätzfrage', icon: '🔢' },
+};
+
+export const DEFAULT_COLORS = ['#7030A0', '#1F1F1F', '#00A651', '#E8731A', '#0070C0', '#E02020', '#B8860B', '#0F8B8D'];
+
+let counter = 0;
+export function newId(prefix = 'id') {
+  counter = (counter + 1) % 1e6;
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}${counter.toString(36)}`;
+}
+
+export function createQuiz(title = 'Neues Bibelquiz') {
+  const now = new Date().toISOString();
+  return {
+    format: FORMAT,
+    version: FORMAT_VERSION,
+    id: newId('quiz'),
+    title,
+    createdAt: now,
+    updatedAt: now,
+    settings: {
+      blitzSeconds: 30,
+      sounds: { start: null, stop: null },
+    },
+    categories: [],
+  };
+}
+
+export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0]) {
+  return { id: newId('cat'), name, color, questions: [], kidsQuestions: [] };
+}
+
+/**
+ * Eine Frage. Nicht jedes Feld ist für jeden Typ relevant:
+ *  - prompt     Fragetext (bei emoji/reveal optional, z. B. "Welche Geschichte?")
+ *  - answer     Antworttext, reference  Bibelstelle
+ *  - bonus      { points, text } – z. B. +50 für den Namen
+ *  - image      Medienpfad eines Bildes (reveal, standard)
+ *  - hints      Liste von Texten/Emojis, die nacheinander aufgedeckt werden (emoji, reveal)
+ *  - audio      { file, start, stages: [Sekunden …] } (audio)
+ *  - blitz      { seconds, pointsPerCorrect, items: [{ q, a }] } (blitz)
+ *  - label      Optionaler Text für das Feld am Brett statt der Punktzahl (z. B. "Blitz")
+ *  - notes      Notizen nur für die Moderation
+ */
+export function createQuestion(type = 'standard', points = 100) {
+  const q = {
+    id: newId('q'),
+    type,
+    points,
+    label: '',
+    prompt: '',
+    answer: '',
+    reference: '',
+    bonus: null,
+    image: null,
+    hints: [],
+    audio: null,
+    blitz: null,
+    notes: '',
+  };
+  if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
+  if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
+  return q;
+}
+
+/** Bringt eingelesene Daten (auch ältere/unvollständige) in die aktuelle Form. */
+export function normalizeQuiz(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Keine gültige Quiz-Datei.');
+  if (raw.format !== FORMAT) throw new Error('Das ist keine Bibelquiz-Datei.');
+  if ((raw.version ?? 1) > FORMAT_VERSION) {
+    throw new Error('Diese Quiz-Datei stammt aus einer neueren Programmversion. Bitte das Programm aktualisieren.');
+  }
+  const base = createQuiz(raw.title || 'Ohne Titel');
+  const quiz = {
+    ...base,
+    ...raw,
+    version: FORMAT_VERSION,
+    settings: {
+      ...base.settings,
+      ...(raw.settings || {}),
+      sounds: { ...base.settings.sounds, ...(raw.settings?.sounds || {}) },
+    },
+  };
+  quiz.categories = (raw.categories || []).map((c, i) => {
+    const cat = { ...createCategory(c.name, c.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]), ...c };
+    cat.questions = (c.questions || []).map(normalizeQuestion);
+    cat.kidsQuestions = (c.kidsQuestions || []).map(normalizeQuestion);
+    return cat;
+  });
+  return quiz;
+}
+
+function normalizeQuestion(raw) {
+  const type = QUESTION_TYPES[raw.type] ? raw.type : 'standard';
+  const q = { ...createQuestion(type, Number(raw.points) || 0), ...raw, type };
+  q.points = Number(q.points) || 0;
+  q.hints = Array.isArray(q.hints) ? q.hints.map(String) : [];
+  if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
+  if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
+  return q;
+}
+
+/** Alle Medienpfade, die ein Quiz benutzt – für Export und Aufräumen. */
+export function collectMedia(quiz) {
+  const files = new Set();
+  const add = (f) => f && files.add(f);
+  add(quiz.settings?.sounds?.start);
+  add(quiz.settings?.sounds?.stop);
+  for (const cat of quiz.categories) {
+    for (const q of [...cat.questions, ...cat.kidsQuestions]) {
+      add(q.image);
+      add(q.audio?.file);
+    }
+  }
+  return [...files];
+}
+
+/** Text, der am Brett im Feld steht. */
+export function boardLabel(q) {
+  return q.label?.trim() || String(q.points);
+}
+
+/** Einfache Plausibilitätsprüfung; liefert eine Liste von Hinweisen für den Editor. */
+export function validateQuiz(quiz) {
+  const problems = [];
+  if (!quiz.categories.length) problems.push('Das Quiz hat noch keine Kategorie.');
+  quiz.categories.forEach((cat) => {
+    if (!cat.questions.length) problems.push(`„${cat.name}“ hat noch keine Fragen.`);
+    [...cat.questions, ...cat.kidsQuestions].forEach((q, i) => {
+      const where = `„${cat.name}“, Feld ${i + 1}`;
+      if (!q.answer?.trim() && q.type !== 'blitz') problems.push(`${where}: Antwort fehlt.`);
+      if (q.type === 'audio' && !q.audio?.file) problems.push(`${where}: Audiodatei fehlt.`);
+      if (q.type === 'blitz' && !q.blitz?.items?.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
+      if ((q.type === 'emoji' || q.type === 'reveal') && !q.hints.length && !q.image) {
+        problems.push(`${where}: keine Hinweise/kein Bild.`);
+      }
+    });
+  });
+  return problems;
+}

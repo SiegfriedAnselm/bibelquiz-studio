@@ -1,0 +1,99 @@
+{
+  "format": "bibelquiz",
+  "version": 1,
+  "id": "quiz_beispiel",
+  "title": "Beispielquiz",
+  "createdAt": "2026-12-08T00:00:00.000Z",
+  "updatedAt": "2026-12-08T00:00:00.000Z",
+  "settings": {
+    "blitzSeconds": 30,
+    "sounds": { "start": "media/start.wav", "stop": "media/stop.wav" }
+  },
+  "categories": [
+    {
+      "id": "cat_wissen",
+      "name": "Bibelwissen",
+      "color": "#7030A0",
+      "questions": [
+        { "id": "q_wi1", "type": "standard", "points": 100, "prompt": "Wie viele Bücher hat das Alte Testament?", "answer": "39", "reference": "" },
+        { "id": "q_wi2", "type": "standard", "points": 200, "prompt": "Wer war der erste König Israels?", "answer": "Saul", "reference": "1. Samuel 10" },
+        { "id": "q_wi3", "type": "standard", "points": 300, "prompt": "Welcher Prophet wurde in einem feurigen Wagen in den Himmel aufgenommen?", "answer": "Elia", "reference": "2. Könige 2,11", "bonus": { "points": 50, "text": "Wer hat es gesehen? – Elisa (2. Könige 2,12)" } }
+      ],
+      "kidsQuestions": [
+        { "id": "q_wi_k1", "type": "standard", "points": 100, "prompt": "Was hat Noah gebaut?", "answer": "Eine Arche (ein großes Schiff)", "reference": "1. Mose 6,14" },
+        { "id": "q_wi_k2", "type": "standard", "points": 200, "prompt": "Welches Tier hat mit Bileam gesprochen?", "answer": "Ein Esel", "reference": "4. Mose 22,28" }
+      ]
+    },
+    {
+      "id": "cat_emoji",
+      "name": "Emoji-Geschichten",
+      "color": "#1F1F1F",
+      "questions": [
+        { "id": "q_em1", "type": "emoji", "points": 100, "prompt": "Welche Geschichte ist das?", "hints": ["🐑👦", "🧔‍♂️⚔️🛡️", "🪨", "🎯", "💥", "🎉"], "answer": "David und Goliath", "reference": "1. Samuel 17" },
+        { "id": "q_em2", "type": "emoji", "points": 200, "prompt": "Welche Geschichte ist das?", "hints": ["🧔", "⛵", "🌊🌪️", "🐋", "🙏", "🏙️"], "answer": "Jona", "reference": "Jona 1–3" },
+        { "id": "q_em3", "type": "emoji", "points": 300, "prompt": "Welche Geschichte ist das?", "hints": ["👑📜", "🙏", "🦁🦁🦁", "😇", "🌅"], "answer": "Daniel in der Löwengrube", "reference": "Daniel 6" }
+      ],
+      "kidsQuestions": [
+        { "id": "q_em_k1", "type": "emoji", "points": 100, "prompt": "Welche Geschichte ist das?", "hints": ["🌑", "💡", "🌊", "🌳", "☀️🌙", "🐟🐦", "🐘👫", "😴"], "answer": "Die Schöpfung", "reference": "1. Mose 1–2" }
+      ]
+    },
+    {
+      "id": "cat_ohrwurm",
+      "name": "Ohrwurm",
+      "color": "#00A651",
+      "questions": [
+        { "id": "q_oh1", "type": "audio", "points": 200, "prompt": "Welches Lied ist das?", "audio": { "file": "media/beispiel-melodie.wav", "start": 0, "stages": [2, 4, 8] }, "answer": "Beispiel-Melodie", "notes": "Nur ein Beispiel: Im Editor eine eigene MP3 hochladen, Startstelle und Ausschnittlängen festlegen." }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_detail",
+      "name": "Ein Auge fürs Detail",
+      "color": "#E8731A",
+      "questions": [
+        { "id": "q_de1", "type": "reveal", "points": 200, "prompt": "Welche Geschichte ist das?", "image": "media/arche.svg", "hints": ["Altes Testament", "Wasser", "Tiere", "Taube", "Regenbogen"], "answer": "Noah und die Arche", "reference": "1. Mose 6–9" },
+        { "id": "q_de2", "type": "standard", "points": 300, "prompt": "Wie viele Körbe mit Resten wurden nach der Speisung der 5000 eingesammelt?", "answer": "12 Körbe", "reference": "Markus 6,43" }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_blitz",
+      "name": "Blitzrunde",
+      "color": "#0070C0",
+      "questions": [
+        {
+          "id": "q_bl1", "type": "blitz", "points": 0, "label": "Blitz",
+          "blitz": {
+            "seconds": null, "pointsPerCorrect": 50,
+            "items": [
+              { "q": "Erstes Buch der Bibel?", "a": "1. Mose (Genesis)" },
+              { "q": "Wie viele Jünger hatte Jesus?", "a": "12" },
+              { "q": "Wer baute die Arche?", "a": "Noah" },
+              { "q": "Letztes Buch der Bibel?", "a": "Offenbarung" },
+              { "q": "Wo wurde Jesus geboren?", "a": "Bethlehem" },
+              { "q": "Wie hieß die Mutter von Jesus?", "a": "Maria" },
+              { "q": "Wer wurde von seinen Brüdern verkauft?", "a": "Josef" },
+              { "q": "In welchem Fluss wurde Jesus getauft?", "a": "Jordan" },
+              { "q": "Wie viele Gebote gab Gott Mose?", "a": "10" },
+              { "q": "Wer hat Jesus verraten?", "a": "Judas" },
+              { "q": "Wie hieß der erste Mensch?", "a": "Adam" },
+              { "q": "Wessen Kraft lag in seinen Haaren?", "a": "Simson" }
+            ]
+          }
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_schaetzen",
+      "name": "Schätzen",
+      "color": "#E02020",
+      "questions": [
+        { "id": "q_sc1", "type": "estimate", "points": 200, "prompt": "Wie viele Psalmen gibt es?", "answer": "150", "reference": "" },
+        { "id": "q_sc2", "type": "estimate", "points": 300, "prompt": "Wie alt wurde Methusalah?", "answer": "969 Jahre", "reference": "1. Mose 5,27" },
+        { "id": "q_sc3", "type": "estimate", "points": 400, "prompt": "Wie viele Bücher hat die Bibel insgesamt?", "answer": "66", "reference": "39 im Alten, 27 im Neuen Testament" }
+      ],
+      "kidsQuestions": []
+    }
+  ]
+}

@@ -1,0 +1,369 @@
+// Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
+import { h, multiline } from '../dom.js';
+import { QUESTION_TYPES, boardLabel } from '../../shared/model.js';
+import { GameEngine, teamScores, currentPoints, stepCount } from '../game/engine.js';
+import { renderStage, stageKey, boardLayout, startCountdownTicker } from '../game/stage.js';
+import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
+
+let active = null; // aktuell laufende Ansicht (zum Aufräumen beim Verlassen)
+
+export function leavePlay() {
+  active?.dispose();
+  active = null;
+}
+
+export async function showPlay(root, quizId, { solo = false } = {}) {
+  leavePlay();
+  const quiz = await window.studio.loadQuiz(quizId);
+  const game = await window.studio.loadGame(quizId);
+  if (!game) {
+    location.hash = `setup/${quizId}`;
+    return;
+  }
+  const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
+  startCountdownTicker();
+
+  let selected = firstOpenCell();
+  let showHelp = false;
+  let beamerOpen = false;
+
+  const engine = new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
+
+  // ---------- Brett-Navigation per Tastatur ----------
+  function firstOpenCell() {
+    const { grid } = boardLayout(quiz, game);
+    for (const row of grid) for (const id of row) if (id && !game.played[id]) return id;
+    return grid[0]?.find(Boolean) || null;
+  }
+  function moveSelection(dx, dy) {
+    const { grid } = boardLayout(quiz, game);
+    let r = grid.findIndex((row) => row.includes(selected));
+    let c = r >= 0 ? grid[r].indexOf(selected) : 0;
+    if (r < 0) r = 0;
+    for (let tries = 0; tries < 50; tries++) {
+      r = (r + dy + grid.length) % grid.length;
+      c = (c + dx + grid[0].length) % grid[0].length;
+      if (grid[r][c]) break;
+    }
+    selected = grid[r][c] || selected;
+    update();
+  }
+  const hooks = {
+    moveSelection,
+    openSelection: () => selected && engine.openQuestion(selected),
+    fullscreen: () => (solo ? window.studio.toggleFullscreen() : window.studio.toggleBeamerFullscreen()),
+    help: () => { showHelp = !showHelp; update(); },
+  };
+
+  const onKey = (e) => {
+    if (e.target.closest?.('input, select, textarea')) return;
+    if (handleKey(engine, keyInfo(e), hooks)) e.preventDefault();
+  };
+  window.addEventListener('keydown', onKey);
+  const offBeamerKey = window.studio.onBeamerKey((k) => handleKey(engine, k, hooks));
+  const offBeamerClosed = window.studio.onBeamerClosed(() => { beamerOpen = false; update(); });
+
+  active = {
+    dispose() {
+      window.removeEventListener('keydown', onKey);
+      offBeamerKey();
+      offBeamerClosed();
+      engine.dispose();
+      if (!solo) window.studio.closeBeamer();
+    },
+  };
+  // Für Testabläufe erreichbar
+  window.__engine = engine;
+
+  const onCellClick = (qid) => {
+    selected = qid;
+    engine.openQuestion(qid);
+  };
+
+  // ---------- Zeichnen ----------
+  function update() {
+    if (!game.current && game.played[selected]) {
+      // Markierung auf ein offenes Feld setzen
+      selected = firstOpenCell();
+    }
+    window.studio.broadcast({ quizId: quiz.id, game });
+    if (solo) renderSolo();
+    else renderModerator();
+  }
+
+  // Die Bühne wird nur neu gezeichnet, wenn sich etwas Sichtbares ändert (siehe stageKey),
+  // und bleibt sonst im DOM – so laufen Animationen nicht bei jeder Punktebuchung erneut ab.
+  let shell = null;
+  let lastStageKey = null;
+  function updateStage(container) {
+    const key = stageKey(game, selected);
+    if (key === lastStageKey) return;
+    lastStageKey = key;
+    container.replaceChildren(renderStage({ quiz, game, mediaUrl, onCellClick, selected }));
+  }
+
+  function renderSolo() {
+    if (!shell) {
+      shell = { stage: h('div', { class: 'solo-stage' }), help: h('div') };
+      root.replaceChildren(
+        h('div', { class: 'solo' },
+          shell.stage,
+          shell.help,
+          h('button', { class: 'solo-exit', title: 'Spiel verlassen', onclick: () => (location.hash = '') }, '✕'),
+        ),
+      );
+    }
+    updateStage(shell.stage);
+    shell.help.replaceChildren(showHelp ? helpOverlay() : '');
+  }
+
+  function helpOverlay() {
+    return h('div', { class: 'help-overlay', onclick: () => hooks.help() },
+      h('div', { class: 'help-box' },
+        h('h2', {}, 'Tastatur'),
+        h('table', {}, KEY_HELP.map(([k, d]) => h('tr', {}, h('th', {}, k), h('td', {}, d)))),
+        h('h3', {}, 'Teams'),
+        h('p', {}, game.teams.map((t, i) => `${i + 1} = ${t.name}`).join(' · ')),
+        h('p', { class: 'muted small' }, 'Klick oder H schließt die Hilfe.'),
+      ),
+    );
+  }
+
+  function renderModerator() {
+    if (!shell) {
+      shell = {
+        bar: h('header', { class: 'play-bar' }),
+        preview: h('div', { class: 'preview' }),
+        note: h('p', { class: 'muted small' }),
+        panel: h('aside', { class: 'panel' }),
+        teams: h('footer', { class: 'teams-bar' }),
+        help: h('div'),
+      };
+      root.replaceChildren(
+        h('div', { class: 'play' },
+          shell.bar,
+          h('div', { class: 'play-main' }, h('div', { class: 'preview-col' }, shell.preview, shell.note), shell.panel),
+          shell.teams,
+          shell.help,
+        ),
+      );
+    }
+    const scroll = shell.panel.scrollTop;
+    shell.bar.replaceChildren(
+          h('button', { onclick: () => (location.hash = '') }, '← Beenden'),
+          h('strong', { class: 'grow' }, quiz.title),
+          beamerOpen
+            ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
+            : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
+          h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '🏆 Punktestand'),
+          h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
+          h('label', { class: 'check' },
+            h('input', { type: 'checkbox', checked: game.kids, onchange: (e) => engine.setKids(e.target.checked) }),
+            ' 🧒 Kinder'),
+          h('button', { onclick: () => hooks.help(), title: 'H' }, '? Hilfe'),
+    );
+    updateStage(shell.preview);
+    shell.note.textContent = beamerOpen
+      ? 'Vorschau – so sieht es auf dem Beamer aus.' +
+        (window.studio.platform === 'web' ? ' Beamer-Fenster auf den Beamer ziehen und dort doppelklicken (Vollbild).' : '')
+      : 'Beamer-Fenster ist geschlossen.';
+    shell.panel.replaceChildren(...renderPanel().filter(Boolean));
+    shell.panel.scrollTop = scroll;
+    shell.teams.replaceChildren(...renderTeams());
+    shell.help.replaceChildren(showHelp ? helpOverlay() : '');
+  }
+
+  async function openBeamer() {
+    const res = await window.studio.openBeamer();
+    if (res?.blocked) {
+      alert('Das Beamer-Fenster wurde vom Browser blockiert. Bitte Pop-ups für diese Seite erlauben und erneut klicken.');
+      return;
+    }
+    beamerOpen = true;
+    update();
+  }
+
+  // ---------- Moderations-Panel ----------
+  function renderPanel() {
+    const found = engine.currentQuestion;
+    if (!found) {
+      const total = boardLayout(quiz, game).grid.flat().filter(Boolean);
+      const done = total.filter((id) => game.played[id]).length;
+      return [
+        h('h2', {}, 'Spielbrett'),
+        h('p', {}, `${done} von ${total.length} Feldern gespielt.`),
+        h('p', { class: 'muted' }, 'Feld in der Vorschau anklicken oder mit den Pfeiltasten auswählen und Enter drücken.'),
+        game.log.length ? renderLog() : null,
+      ];
+    }
+    const { cat, q, isKids } = found;
+    const cur = game.current;
+    return [
+      h('div', { class: 'panel-head', style: { '--cat': cat.color } },
+        h('span', { class: 'chip' }, cat.name),
+        isKids ? h('span', { class: 'chip kids' }, '🧒 Kinderfrage') : null,
+        h('span', { class: 'chip' }, `${QUESTION_TYPES[q.type].icon} ${QUESTION_TYPES[q.type].label}`),
+        h('span', { class: 'grow' }),
+        h('strong', { class: 'pts' }, boardLabel(q)),
+      ),
+      q.prompt ? h('p', { class: 'panel-prompt' }, multiline(q.prompt)) : null,
+      q.type === 'blitz' ? renderBlitzPanel(q) : renderAnswerBox(q),
+      q.type === 'emoji' || q.type === 'reveal' ? renderHints(q, cur) : null,
+      q.type === 'audio' ? renderAudioPanel(q, cur) : null,
+      q.notes ? h('div', { class: 'notes' }, '📝 ', multiline(q.notes)) : null,
+      renderStepButtons(q, cur),
+    ];
+  }
+
+  function renderAnswerBox(q) {
+    return h('div', { class: 'answer-box' },
+      h('div', { class: 'label' }, 'Antwort (nur für dich)'),
+      h('div', { class: 'answer-main' }, multiline(q.answer || '—')),
+      q.reference ? h('div', { class: 'muted' }, q.reference) : null,
+      q.bonus?.points ? h('div', { class: 'bonus' }, `Bonus +${q.bonus.points}: `, multiline(q.bonus.text)) : null,
+    );
+  }
+
+  function renderHints(q, cur) {
+    const shown = cur.phase === 'answer' ? q.hints.length : cur.phase === 'intro' ? 0 : cur.step;
+    return h('ol', { class: 'hint-steps' },
+      q.hints.map((t, i) => h('li', { class: i < shown ? 'shown' : '' }, t)),
+    );
+  }
+
+  function renderAudioPanel(q, cur) {
+    const stages = q.audio?.stages || [];
+    if (!q.audio?.file) return h('div', { class: 'warn' }, '⚠ Für diese Frage ist keine Audiodatei hinterlegt.');
+    return h('div', { class: 'audio-panel' },
+      h('div', { class: 'stage-buttons' },
+        stages.map((s, i) =>
+          h('button', { class: i <= cur.audioStage ? 'on' : '', onclick: () => engine.playAudioStage(i) }, `▶ ${i + 1}: ${s} s`),
+        ),
+      ),
+      h('div', { class: 'row' },
+        h('button', { onclick: () => engine.replayAudio(), title: 'P' }, '↻ Wiederholen'),
+        h('button', { onclick: () => engine.stopAudio() }, '■ Stopp'),
+        h('button', { onclick: () => engine.playFullSong() }, '♫ Ganzes Lied'),
+      ),
+    );
+  }
+
+  function renderBlitzPanel(q) {
+    const cur = game.current;
+    const b = cur.blitz;
+    const items = q.blitz?.items || [];
+    return h('div', { class: 'blitz-panel' },
+      h('div', { class: 'row' },
+        h('label', {}, 'Team: ',
+          h('select', { onchange: (e) => engine.blitzSetTeam(e.target.value || null) },
+            h('option', { value: '' }, '– wählen –'),
+            game.teams.map((t) => h('option', { value: t.id, selected: b.teamId === t.id }, t.name)),
+          ),
+        ),
+        h('span', { class: 'muted' }, `${b.seconds} s · ${q.blitz?.pointsPerCorrect || 0} Punkte pro richtiger Antwort`),
+      ),
+      cur.phase === 'running'
+        ? h('div', { class: 'row big-buttons' },
+            h('button', { class: 'good', onclick: () => engine.blitzCorrect() }, '✔ Richtig (Enter)'),
+            h('button', { onclick: () => engine.blitzSkip() }, '✗ Weiter (N)'),
+            h('button', { class: 'danger', onclick: () => engine.blitzStop() }, '■ Stopp'),
+          )
+        : null,
+      cur.phase === 'result' || cur.phase === 'answer'
+        ? h('div', { class: 'row' },
+            h('strong', {}, `${b.correct} richtig = ${currentPoints(quiz, game)} Punkte`),
+            h('button', { onclick: () => engine.blitzAdjust(-1) }, '−1'),
+            h('button', { onclick: () => engine.blitzAdjust(1) }, '+1'),
+          )
+        : null,
+      items.length
+        ? h('ol', { class: 'blitz-items' },
+            items.map((it, i) =>
+              h('li', {
+                class: [
+                  cur.phase === 'running' && i === b.index ? 'current' : '',
+                  b.results[i] === true ? 'ok' : b.results[i] === false ? 'skip' : '',
+                ].join(' '),
+              }, h('span', {}, it.q), h('span', { class: 'muted' }, ` → ${it.a}`)),
+            ),
+          )
+        : h('div', { class: 'warn' }, '⚠ Für diese Blitzrunde sind keine Fragen hinterlegt – du stellst sie frei.'),
+    );
+  }
+
+  function nextLabel(q, cur) {
+    if (q.type === 'blitz') {
+      return { intro: '„Bereit?“ zeigen', ready: '▶ Countdown starten', running: '✔ Richtig', result: 'Ergebnis übernehmen', answer: 'Zurück zum Brett' }[cur.phase];
+    }
+    if (cur.phase === 'intro') return 'Frage zeigen';
+    if (cur.phase === 'answer') return 'Zurück zum Brett';
+    if (q.type === 'audio') {
+      const stages = q.audio?.stages || [];
+      if (q.audio?.file && cur.audioStage < stages.length - 1) {
+        return `▶ Ausschnitt ${cur.audioStage + 2} abspielen (${stages[cur.audioStage + 1]} s)`;
+      }
+      return 'Antwort zeigen';
+    }
+    const n = stepCount(q);
+    if (cur.step < n) return `Hinweis ${cur.step + 1} von ${n} zeigen`;
+    return 'Antwort zeigen';
+  }
+
+  function renderStepButtons(q, cur) {
+    return h('div', { class: 'step-buttons' },
+      h('button', { onclick: () => engine.back(), disabled: q.type === 'blitz' || cur.phase === 'intro' }, '◀ Zurück'),
+      h('button', { class: 'primary grow', onclick: () => engine.next() }, `${nextLabel(q, cur)}  ▶`),
+      h('button', { onclick: () => engine.closeQuestion(), title: 'Esc' }, '⌂ Brett'),
+    );
+  }
+
+  function renderLog() {
+    const teams = Object.fromEntries(game.teams.map((t) => [t.id, t]));
+    return h('div', { class: 'log' },
+      h('h3', {}, 'Letzte Buchungen'),
+      h('ul', {},
+        game.log.slice(-8).reverse().map((e) =>
+          h('li', {}, h('span', { style: { color: teams[e.teamId]?.color } }, teams[e.teamId]?.name || '?'),
+            ` ${e.delta > 0 ? '+' : ''}${e.delta}`, e.reason ? h('span', { class: 'muted' }, ` · ${e.reason}`) : null),
+        ),
+      ),
+      h('button', { onclick: () => engine.undo() }, '↶ Letzte rückgängig (Z)'),
+    );
+  }
+
+  // ---------- Teams & Punkte ----------
+  function renderTeams() {
+    const scores = teamScores(game);
+    const pts = currentPoints(quiz, game);
+    const bonus = engine.currentQuestion?.q.bonus?.points || 0;
+    const awarded = engine.awardsForCurrent();
+    return [
+      ...game.teams.map((t, i) => {
+        const got = awarded.filter((e) => e.teamId === t.id).reduce((n, e) => n + e.delta, 0);
+        return h('div', { class: 'team-card', style: { '--team': t.color } },
+          h('div', { class: 'team-top' },
+            h('span', { class: 'team-key' }, String(i + 1)),
+            h('span', { class: 'team-name' }, t.name),
+            h('span', { class: 'team-score' }, String(scores[t.id])),
+          ),
+          game.current
+            ? h('div', { class: 'team-actions' },
+                h('button', { class: 'good', disabled: !pts, onclick: () => engine.awardCurrent(i, 1) }, `+${pts}`),
+                h('button', { disabled: !pts, onclick: () => engine.awardCurrent(i, -1) }, `−${pts}`),
+                bonus ? h('button', { onclick: () => engine.awardBonus(i) }, `+${bonus} Bonus`) : null,
+                got ? h('span', { class: 'got' }, `${got > 0 ? '+' : ''}${got}`) : null,
+              )
+            : null,
+        );
+      }),
+      h('button', { class: 'undo', onclick: () => engine.undo(), disabled: !game.log.length, title: 'Z' }, '↶'),
+    ];
+  }
+
+  if (!solo) {
+    const info = await window.studio.appInfo();
+    // Im Browser darf ein Fenster nur nach einem Klick geöffnet werden.
+    if (info.displays > 1 && info.platform === 'desktop') await openBeamer();
+  }
+  update();
+}

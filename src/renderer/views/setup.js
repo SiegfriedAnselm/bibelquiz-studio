@@ -1,0 +1,120 @@
+// Spiel einrichten: Teams, Kindermodus, Bildschirm-Modus – oder gespeichertes Spiel fortsetzen.
+import { h } from '../dom.js';
+import { createGame, teamScores, TEAM_COLORS } from '../game/engine.js';
+
+const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+
+export async function showSetup(root, quizId) {
+  const [quiz, saved, info] = await Promise.all([
+    window.studio.loadQuiz(quizId),
+    window.studio.loadGame(quizId),
+    window.studio.appInfo(),
+  ]);
+  const kidsCount = quiz.categories.reduce((n, c) => n + c.kidsQuestions.length, 0);
+
+  const state = {
+    teams: (saved?.teams || [{ name: 'Team 1' }, { name: 'Team 2' }]).map((t, i) => ({
+      name: t.name,
+      color: t.color || TEAM_COLORS[i % TEAM_COLORS.length],
+    })),
+    kids: saved ? Boolean(saved.kids) : false,
+    mode: info.displays > 1 ? 'beamer' : 'solo',
+  };
+
+  const start = async (game) => {
+    await window.studio.saveGame(quiz.id, game);
+    location.hash = `${state.mode === 'beamer' ? 'play' : 'solo'}/${quiz.id}`;
+  };
+
+  function render() {
+    const savedInfo = saved && (saved.log?.length || Object.keys(saved.played || {}).length)
+      ? (() => {
+          const scores = teamScores(saved);
+          return h('section', { class: 'card resume' },
+            h('div', {},
+              h('h3', {}, 'Gespeichertes Spiel'),
+              h('p', { class: 'muted' },
+                `Begonnen ${dateFmt.format(new Date(saved.startedAt))} · ${Object.keys(saved.played).length} Felder gespielt`),
+              h('p', {}, saved.teams.map((t) => `${t.name}: ${scores[t.id]}`).join(' · ')),
+            ),
+            h('button', { class: 'primary', onclick: () => start(saved) }, 'Fortsetzen'),
+          );
+        })()
+      : null;
+
+    root.replaceChildren(
+      h('main', { class: 'page narrow' },
+        h('nav', { class: 'crumbs' }, h('button', { onclick: () => (location.hash = '') }, '← Übersicht')),
+        h('header', { class: 'page-head' }, h('h1', {}, quiz.title), h('p', { class: 'muted' }, 'Neues Spiel einrichten')),
+        savedInfo,
+
+        h('section', { class: 'card' },
+          h('h3', {}, 'Teams'),
+          h('div', { class: 'team-list' },
+            state.teams.map((t, i) =>
+              h('div', { class: 'team-row' },
+                h('span', { class: 'team-num' }, String(i + 1)),
+                h('input', { type: 'color', value: t.color, oninput: (e) => (t.color = e.target.value) }),
+                h('input', {
+                  type: 'text', value: t.name, placeholder: `Team ${i + 1}`,
+                  oninput: (e) => (t.name = e.target.value),
+                }),
+                h('button', {
+                  class: 'icon', title: 'Team entfernen', disabled: state.teams.length <= 2,
+                  onclick: () => { state.teams.splice(i, 1); render(); },
+                }, '✕'),
+              ),
+            ),
+          ),
+          h('button', {
+            disabled: state.teams.length >= 9,
+            onclick: () => {
+              const n = state.teams.length;
+              state.teams.push({ name: `Team ${n + 1}`, color: TEAM_COLORS[n % TEAM_COLORS.length] });
+              render();
+            },
+          }, '+ Team hinzufügen'),
+          h('p', { class: 'muted small' }, 'Die Teams bekommen die Tasten 1–9 für die Punktevergabe.'),
+        ),
+
+        h('section', { class: 'card' },
+          h('h3', {}, 'Kinder'),
+          h('label', { class: 'check' },
+            h('input', { type: 'checkbox', checked: state.kids, onchange: (e) => (state.kids = e.target.checked) }),
+            ' Kinder spielen mit – Kinderfragen als eigene Zeile am Brett zeigen',
+          ),
+          h('p', { class: 'muted small' },
+            kidsCount ? `Dieses Quiz hat ${kidsCount} Kinderfragen.` : 'Dieses Quiz hat noch keine Kinderfragen.'),
+        ),
+
+        h('section', { class: 'card' },
+          h('h3', {}, 'Bildschirm'),
+          h('label', { class: 'radio' },
+            h('input', { type: 'radio', name: 'mode', checked: state.mode === 'beamer', onchange: () => (state.mode = 'beamer') }),
+            h('span', {}, h('strong', {}, 'Beamer als zweiter Bildschirm'), h('br'),
+              h('span', { class: 'muted small' }, 'Laptop zeigt die Moderator-Ansicht mit Antworten, der Beamer das Quiz.')),
+          ),
+          h('label', { class: 'radio' },
+            h('input', { type: 'radio', name: 'mode', checked: state.mode === 'solo', onchange: () => (state.mode = 'solo') }),
+            h('span', {}, h('strong', {}, 'Nur ein Bildschirm / gespiegelt'), h('br'),
+              h('span', { class: 'muted small' }, 'Nur die Quiz-Ansicht, Steuerung per Tastatur. Antworten sind nicht vorab sichtbar.')),
+          ),
+          h('p', { class: 'muted small' },
+            info.displays > 1 ? `${info.displays} Bildschirme erkannt.` : 'Es ist nur ein Bildschirm angeschlossen.'),
+        ),
+
+        h('div', { class: 'actions end' },
+          h('button', {
+            class: 'primary big',
+            onclick: () => {
+              if (savedInfo && !confirm('Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?')) return;
+              const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
+              start(createGame(quiz, { teams, kids: state.kids }));
+            },
+          }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
+        ),
+      ),
+    );
+  }
+  render();
+}

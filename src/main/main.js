@@ -1,0 +1,241 @@
+import { app, BrowserWindow, ipcMain, protocol, screen } from 'electron';
+import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Library } from './library.js';
+import { GameStore } from './games.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_ROOT = path.resolve(__dirname, '..', '..');
+
+// Kommandozeilen-Optionen (für Entwicklung/Tests):
+//   --library=<ordner>     andere Bibliothek verwenden
+//   --hash=<route>         mit dieser Ansicht starten, z. B. board/quiz_beispiel
+//   --screenshot=<datei>   Hauptfenster nach dem Laden als PNG speichern und beenden
+//   --script=<datei.json>  Testablauf ausführen (nur in der Entwicklung, siehe scripts/)
+const args = Object.fromEntries(
+  process.argv
+    .filter((a) => a.startsWith('--') && a.includes('='))
+    .map((a) => a.slice(2).split(/=(.*)/s).slice(0, 2)),
+);
+const headless = Boolean(args.screenshot || args.script);
+
+const MIME = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac',
+};
+
+// Medien eines Quiz werden über quiz://media/<quiz-id>/<pfad> geladen.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'quiz', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
+
+let library;
+let games;
+let mainWin = null;
+let beamerWin = null;
+let lastBroadcast = null;
+
+const webPreferences = {
+  preload: path.join(__dirname, 'preload.cjs'),
+  contextIsolation: true,
+  sandbox: true,
+};
+const INDEX = path.join(APP_ROOT, 'src', 'renderer', 'index.html');
+
+// ---------------------------------------------------------------- Medien
+
+async function serveMedia(request) {
+  const url = new URL(request.url);
+  const [, quizId, ...rest] = decodeURIComponent(url.pathname).split('/');
+  const file = library.mediaPath(quizId, rest.join('/'));
+  const stat = await fs.stat(file).catch(() => null);
+  if (!stat) return new Response('Nicht gefunden', { status: 404 });
+  const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+
+  // Range-Anfragen unterstützen, damit Audio an beliebige Stellen springen kann.
+  const range = request.headers.get('range');
+  const m = range && /bytes=(\d*)-(\d*)/.exec(range);
+  if (m) {
+    const start = m[1] ? Number(m[1]) : 0;
+    const end = m[2] ? Math.min(Number(m[2]), stat.size - 1) : stat.size - 1;
+    return new Response(Readable.toWeb(createReadStream(file, { start, end })), {
+      status: 206,
+      headers: {
+        'Content-Type': type,
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  }
+  return new Response(Readable.toWeb(createReadStream(file)), {
+    headers: { 'Content-Type': type, 'Content-Length': String(stat.size), 'Accept-Ranges': 'bytes' },
+  });
+}
+
+// ---------------------------------------------------------------- Fenster
+
+function createMainWindow() {
+  mainWin = new BrowserWindow({
+    width: 1400,
+    height: 860,
+    minWidth: 1000,
+    minHeight: 640,
+    title: 'Bibelquiz-Studio',
+    backgroundColor: '#14121c',
+    show: !headless,
+    webPreferences,
+  });
+  mainWin.loadFile(INDEX, { hash: args.hash || '' });
+  mainWin.on('closed', () => {
+    mainWin = null;
+    if (beamerWin && !beamerWin.isDestroyed()) beamerWin.close();
+  });
+
+  if (args.screenshot) {
+    mainWin.webContents.once('did-finish-load', () => {
+      setTimeout(async () => {
+        await capture(mainWin, args.screenshot);
+        app.quit();
+      }, 1500);
+    });
+  }
+  if (args.script && !app.isPackaged) {
+    mainWin.webContents.once('did-finish-load', () => runScript(args.script).finally(() => app.quit()));
+  }
+  return mainWin;
+}
+
+/** Zweiter Bildschirm (Beamer), falls vorhanden – sonst null. */
+function externalDisplay() {
+  const displays = screen.getAllDisplays();
+  if (displays.length < 2) return null;
+  const mainDisplay = mainWin ? screen.getDisplayMatching(mainWin.getBounds()) : screen.getPrimaryDisplay();
+  return displays.find((d) => d.id !== mainDisplay.id) || null;
+}
+
+function openBeamer() {
+  if (beamerWin && !beamerWin.isDestroyed()) {
+    beamerWin.show();
+    return { external: Boolean(externalDisplay()) };
+  }
+  const ext = externalDisplay();
+  const b = ext ? ext.bounds : null;
+  beamerWin = new BrowserWindow({
+    x: b ? b.x : undefined,
+    y: b ? b.y : undefined,
+    width: b ? b.width : 1280,
+    height: b ? b.height : 720,
+    title: 'Bibelquiz – Beamer',
+    backgroundColor: '#000000',
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences,
+  });
+  beamerWin.loadFile(INDEX, { hash: 'beamer' });
+  beamerWin.once('ready-to-show', () => {
+    if (!headless) beamerWin.show();
+    if (ext) beamerWin.setFullScreen(true);
+    mainWin?.focus();
+  });
+  beamerWin.on('closed', () => {
+    beamerWin = null;
+    mainWin?.webContents.send('beamer:closed');
+  });
+  return { external: Boolean(ext) };
+}
+
+async function capture(win, file) {
+  const img = await win.webContents.capturePage();
+  await fs.mkdir(path.dirname(path.resolve(file)), { recursive: true });
+  await fs.writeFile(path.resolve(file), img.toPNG());
+}
+
+// ---------------------------------------------------------------- IPC
+
+function registerIpc() {
+  ipcMain.handle('library:list', () => library.list());
+  ipcMain.handle('library:load', (_e, id) => library.load(id));
+  ipcMain.handle('library:save', (_e, quiz) => library.save(quiz));
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    platform: 'desktop',
+    libraryPath: library.root,
+    displays: screen.getAllDisplays().length,
+  }));
+
+  ipcMain.handle('game:load', (_e, quizId) => games.load(quizId));
+  ipcMain.handle('game:save', (_e, quizId, game) => games.save(quizId, game));
+  ipcMain.handle('game:delete', (_e, quizId) => games.remove(quizId));
+
+  ipcMain.handle('beamer:open', () => openBeamer());
+  ipcMain.handle('beamer:close', () => {
+    if (beamerWin && !beamerWin.isDestroyed()) beamerWin.close();
+  });
+  ipcMain.handle('beamer:fullscreen', () => {
+    if (beamerWin && !beamerWin.isDestroyed()) beamerWin.setFullScreen(!beamerWin.isFullScreen());
+  });
+  // Moderation → Beamer: aktueller Spielstand
+  ipcMain.on('game:broadcast', (_e, payload) => {
+    lastBroadcast = payload;
+    if (beamerWin && !beamerWin.isDestroyed()) beamerWin.webContents.send('game:state', payload);
+  });
+  ipcMain.handle('beamer:ready', () => lastBroadcast);
+  // Tasten im Beamer-Fenster werden an die Moderation weitergereicht
+  ipcMain.on('beamer:key', (_e, key) => mainWin?.webContents.send('beamer:key', key));
+
+  ipcMain.handle('window:fullscreen', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (win) win.setFullScreen(!win.isFullScreen());
+  });
+}
+
+// ---------------------------------------------------------------- Testablauf (nur Entwicklung)
+// JSON-Liste von Schritten: { "js": "...", "wait": 500, "shot": "out/x.png", "target": "main"|"beamer" }
+// "js" läuft immer im Hauptfenster, "target" bestimmt, welches Fenster fotografiert wird.
+
+async function runScript(file) {
+  const steps = JSON.parse(await fs.readFile(path.resolve(file), 'utf8'));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(800);
+  for (const step of steps) {
+    try {
+      if (step.js) {
+        const result = await mainWin.webContents.executeJavaScript(step.js);
+        if (step.log) console.log(`[script] ${step.log}:`, JSON.stringify(result));
+      }
+      await sleep(step.wait ?? 400);
+      if (step.shot) await capture(step.target === 'beamer' ? beamerWin : mainWin, step.shot);
+    } catch (err) {
+      console.error('[script] Schritt fehlgeschlagen:', JSON.stringify(step).slice(0, 120), err.message);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Start
+
+app.whenReady().then(async () => {
+  const libRoot = args.library ? path.resolve(args.library) : path.join(app.getPath('userData'), 'Bibliothek');
+  library = new Library(libRoot);
+  games = new GameStore(path.join(path.dirname(libRoot), args.library ? path.basename(libRoot) + '-spielstaende' : 'Spielstaende'));
+  const templateNames = JSON.parse(await fs.readFile(path.join(APP_ROOT, 'templates', 'index.json'), 'utf8'));
+  await library.init(templateNames.map((name) => path.join(APP_ROOT, 'templates', name)));
+
+  protocol.handle('quiz', (request) =>
+    serveMedia(request).catch((err) => new Response(String(err.message), { status: 400 })),
+  );
+  registerIpc();
+  createMainWindow();
+
+  app.on('activate', () => {
+    if (!mainWin) createMainWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin' || headless) app.quit();
+});

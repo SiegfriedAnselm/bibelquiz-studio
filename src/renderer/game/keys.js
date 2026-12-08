@@ -1,0 +1,101 @@
+// Tastatursteuerung – gleich in Moderation, Einzelbildschirm und Beamer-Fenster.
+// Präsentations-Fernbedienungen ("Clicker") senden meist PageDown/PageUp – die funktionieren auch.
+
+export const KEY_HELP = [
+  ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, zurück zum Brett)'],
+  ['← / Bild↑', 'Einen Schritt zurück'],
+  ['Esc', 'Zurück zum Brett'],
+  ['Pfeiltasten + Enter', 'Am Brett: Feld auswählen und öffnen'],
+  ['1 – 9', 'Punkte der Frage an Team 1–9'],
+  ['Umschalt + 1 – 9', 'Punkte bei Team 1–9 abziehen'],
+  ['Alt + 1 – 9', 'Bonuspunkte an Team 1–9'],
+  ['Z', 'Letzte Punktebuchung rückgängig'],
+  ['S', 'Punktestand ein/aus'],
+  ['T', 'Timer starten/stoppen'],
+  ['P', 'Ohrwurm: Ausschnitt wiederholen'],
+  ['Enter / N', 'Blitzrunde: richtig / weiter'],
+  ['F', 'Vollbild'],
+  ['H', 'Diese Hilfe'],
+];
+
+/** Wandelt ein KeyboardEvent in ein schlichtes Objekt (auch für die Übertragung vom Beamer). */
+export function keyInfo(e) {
+  return { code: e.code, key: e.key, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey };
+}
+
+/**
+ * Führt eine Taste aus. Liefert true, wenn sie verarbeitet wurde.
+ * hooks: { moveSelection(dx, dy), openSelection(), fullscreen(), help() }
+ */
+export function handleKey(engine, k, hooks = {}) {
+  if (k.meta && k.code === 'KeyZ') return engine.undo(), true;
+  if (k.ctrl || k.meta) return false;
+
+  const cur = engine.game.current;
+  const onBoard = !cur;
+  const blitzRunning = cur?.phase === 'running';
+  const digit = /^Digit([1-9])$/.exec(k.code) || /^Numpad([1-9])$/.exec(k.code);
+
+  if (digit) {
+    const i = Number(digit[1]) - 1;
+    if (k.alt) engine.awardBonus(i);
+    else engine.awardCurrent(i, k.shift ? -1 : 1);
+    return true;
+  }
+
+  switch (k.code) {
+    case 'Space':
+    case 'PageDown':
+    case 'ArrowRight':
+      if (onBoard) {
+        if (k.code === 'ArrowRight') hooks.moveSelection?.(1, 0);
+        else hooks.openSelection?.();
+      } else engine.next();
+      return true;
+    case 'ArrowLeft':
+    case 'PageUp':
+      if (onBoard) hooks.moveSelection?.(-1, 0);
+      else engine.back();
+      return true;
+    case 'ArrowUp':
+      if (onBoard) hooks.moveSelection?.(0, -1);
+      return true;
+    case 'ArrowDown':
+      if (onBoard) hooks.moveSelection?.(0, 1);
+      else if (blitzRunning) engine.blitzSkip();
+      return true;
+    case 'Enter':
+    case 'NumpadEnter':
+      if (onBoard) hooks.openSelection?.();
+      else if (blitzRunning) engine.blitzCorrect();
+      else engine.next();
+      return true;
+    case 'KeyN':
+      if (blitzRunning) engine.blitzSkip();
+      return true;
+    case 'Escape':
+    case 'Backspace':
+      if (blitzRunning) engine.blitzStop();
+      else if (!onBoard) engine.closeQuestion();
+      return true;
+    case 'KeyZ':
+      engine.undo();
+      return true;
+    case 'KeyS':
+      engine.toggleScores();
+      return true;
+    case 'KeyT':
+      engine.toggleTimer();
+      return true;
+    case 'KeyP':
+      engine.replayAudio();
+      return true;
+    case 'KeyF':
+      hooks.fullscreen?.();
+      return true;
+    case 'KeyH':
+      hooks.help?.();
+      return true;
+  }
+  return false;
+}
