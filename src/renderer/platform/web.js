@@ -2,8 +2,9 @@
 //   Speicher:  IndexedDB im Browser (Quizze, Medien als Blobs, Spielstände)
 //   Beamer:    zweites Browserfenster, Abgleich über BroadcastChannel
 import { normalizeQuiz, collectMedia } from '../../shared/model.js';
+import { mediaFileName, isSafeMediaPath } from '../../shared/transfer.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const DB_NAME = 'bibelquiz-studio';
 const TEMPLATES = new URL('../../../templates/', import.meta.url);
 
@@ -38,10 +39,25 @@ async function run(store, mode, fn) {
 const idbGet = (store, key) => run(store, 'readonly', (s) => s.get(key));
 const idbPut = (store, value, key) => run(store, 'readwrite', (s) => (key === undefined ? s.put(value) : s.put(value, key)));
 const idbAll = (store) => run(store, 'readonly', (s) => s.getAll());
+const idbDelete = (store, key) => run(store, 'readwrite', (s) => s.delete(key));
+const idbKeys = (store, prefix) =>
+  run(store, 'readonly', (s) => s.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff')));
 
 // ---------------------------------------------------------------- Medien
 
 const mediaUrls = new Map(); // "<quizId>/<pfad>" → blob:-URL
+
+function dropUrl(key) {
+  const url = mediaUrls.get(key);
+  if (url) URL.revokeObjectURL(url);
+  mediaUrls.delete(key);
+}
+
+const MIME = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac',
+};
+const mimeFor = (rel) => MIME[rel.split('.').pop().toLowerCase()] || 'application/octet-stream';
 
 async function prepareMedia(quiz) {
   for (const rel of collectMedia(quiz)) {
@@ -61,7 +77,7 @@ async function installTemplates() {
     const quiz = normalizeQuiz(await fetch(new URL('quiz.json', base)).then((r) => r.json()));
     for (const rel of collectMedia(quiz)) {
       const res = await fetch(new URL(rel, base));
-      if (res.ok) await idbPut('media', await res.blob(), `${quiz.id}/${rel}`);
+      if (res.ok) await idbPut('media', new Blob([await res.arrayBuffer()], { type: mimeFor(rel) }), `${quiz.id}/${rel}`);
     }
     await idbPut('quizzes', quiz);
   }
@@ -172,6 +188,61 @@ export async function installWebPlatform() {
         libraryPath: 'im Browser gespeichert',
         displays: window.screen.isExtended ? 2 : 1,
       };
+    },
+    async deleteQuiz(id) {
+      for (const key of await idbKeys('media', `${id}/`)) {
+        await idbDelete('media', key);
+        dropUrl(key);
+      }
+      await idbDelete('quizzes', id);
+      await idbDelete('games', id);
+    },
+    async importQuiz(quiz, files) {
+      const q = normalizeQuiz(quiz);
+      for (const key of await idbKeys('media', `${q.id}/`)) {
+        await idbDelete('media', key);
+        dropUrl(key);
+      }
+      for (const f of files) {
+        if (isSafeMediaPath(f.path)) await idbPut('media', new Blob([f.bytes], { type: mimeFor(f.path) }), `${q.id}/${f.path}`);
+      }
+      q.updatedAt = new Date().toISOString();
+      await idbPut('quizzes', q);
+      return q.id;
+    },
+    async addMedia(quizId, fileName, bytes) {
+      const taken = (await idbKeys('media', `${quizId}/`)).map((k) => k.slice(quizId.length + 1));
+      const rel = mediaFileName(fileName, taken);
+      const blob = new Blob([bytes], { type: mimeFor(rel) });
+      await idbPut('media', blob, `${quizId}/${rel}`);
+      mediaUrls.set(`${quizId}/${rel}`, URL.createObjectURL(blob));
+      return rel;
+    },
+    async readMedia(quizId, rel) {
+      const blob = await idbGet('media', `${quizId}/${rel}`);
+      return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+    },
+    async pruneMedia(quizId) {
+      const quiz = normalizeQuiz(await idbGet('quizzes', quizId));
+      const used = new Set(collectMedia(quiz).map((rel) => `${quizId}/${rel}`));
+      for (const key of await idbKeys('media', `${quizId}/`)) {
+        if (!used.has(key)) {
+          await idbDelete('media', key);
+          dropUrl(key);
+        }
+      }
+    },
+    async saveFile(fileName, bytes) {
+      // Im Browser: als Download speichern (landet im Download-Ordner)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return fileName;
     },
     mediaUrl: (quizId, rel) => (rel ? mediaUrls.get(`${quizId}/${rel}`) || null : null),
 

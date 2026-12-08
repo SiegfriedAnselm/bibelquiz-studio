@@ -1,7 +1,8 @@
 // Quiz-Bibliothek: jedes Quiz ist ein Ordner <bibliothek>/<quiz-id>/ mit quiz.json und media/.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { normalizeQuiz } from '../shared/model.js';
+import { normalizeQuiz, collectMedia } from '../shared/model.js';
+import { mediaFileName, isSafeMediaPath } from '../shared/transfer.js';
 
 export class Library {
   constructor(root) {
@@ -73,6 +74,51 @@ export class Library {
     quiz.id = id;
     await this.save(quiz);
     return id;
+  }
+
+  async remove(id) {
+    await fs.rm(this.quizDir(id), { recursive: true, force: true });
+  }
+
+  /** Speichert eine hochgeladene Datei im media-Ordner; liefert den relativen Pfad. */
+  async addMedia(id, fileName, bytes) {
+    const dir = path.join(this.quizDir(id), 'media');
+    await fs.mkdir(dir, { recursive: true });
+    const taken = (await fs.readdir(dir)).map((f) => `media/${f}`);
+    const rel = mediaFileName(fileName, taken);
+    await fs.writeFile(this.mediaPath(id, rel), Buffer.from(bytes));
+    return rel;
+  }
+
+  async readMedia(id, rel) {
+    try {
+      return await fs.readFile(this.mediaPath(id, rel));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Legt ein importiertes Quiz an (überschreibt ein vorhandenes mit gleicher ID). */
+  async importQuiz(quiz, files) {
+    const q = normalizeQuiz(quiz);
+    const dir = this.quizDir(q.id);
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.mkdir(path.join(dir, 'media'), { recursive: true });
+    for (const f of files) {
+      if (isSafeMediaPath(f.path)) await fs.writeFile(this.mediaPath(q.id, f.path), Buffer.from(f.bytes));
+    }
+    await this.save(q);
+    return q.id;
+  }
+
+  /** Entfernt Mediendateien, die das Quiz nicht mehr benutzt. */
+  async pruneMedia(id) {
+    const quiz = await this.load(id);
+    const used = new Set(collectMedia(quiz));
+    const dir = path.join(this.quizDir(id), 'media');
+    for (const f of await fs.readdir(dir).catch(() => [])) {
+      if (!used.has(`media/${f}`)) await fs.rm(path.join(dir, f), { force: true });
+    }
   }
 
   /** Absoluter Pfad einer Mediendatei – nur innerhalb des Quiz-Ordners erlaubt. */

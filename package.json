@@ -1,14 +1,15 @@
 {
   "name": "bibelquiz-studio",
   "productName": "Bibelquiz-Studio",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Bibelquizze erstellen, bearbeiten und über Beamer spielen",
   "type": "module",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node scripts/test.js && node scripts/check-template.js",
     "check": "node scripts/check-template.js",
-    "screenshot": "electron . --screenshot=out/screenshot.png"
+    "smoke": "electron . --library=out/testlib --script=scripts/smoke-play.json"
   },
   "license": "UNLICENSED",
   "private": true,

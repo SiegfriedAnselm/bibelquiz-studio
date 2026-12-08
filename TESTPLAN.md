@@ -1,0 +1,76 @@
+# Testplan – was ein Mensch prüfen muss
+
+Diese Punkte decken die automatischen Tests (`npm test`, `npm run smoke`) nicht ab:
+echte Bildschirme, Lautsprecher und Geräte.
+Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
+
+## A. Probelauf am eigenen Rechner (ca. 30 Min.)
+
+1. [ ] **Starten:** `npm start` (oder die Browser-Seite). Das Beispielquiz ist in der Liste.
+2. [ ] **Eigenes Quiz anlegen:** „+ Neues Quiz“, dann:
+   - [ ] zwei Kategorien mit je 3 Fragen anlegen, Farben ändern, Reihenfolge verschieben
+   - [ ] je eine Frage von jedem Typ: Frage, Emoji, Bild aufdecken, Ohrwurm, Blitzrunde, Schätzfrage
+   - [ ] ein **eigenes Foto** hochladen (großes Handyfoto, z. B. 5 MB)
+   - [ ] eine **eigene MP3** beim Ohrwurm hochladen:
+     - [ ] Startstelle setzen
+     - [ ] Ausschnitte 2 / 4 / 8 s testen
+     - [ ] prüfen, ob die Ausschnitte gleich lang klingen
+   - [ ] Blitzrunde: 10 Fragen über „Frage | Antwort“ einfügen
+   - [ ] zwei **Kinderfragen** anlegen
+   - [ ] Programm schließen und neu öffnen. Ist alles noch da?
+3. [ ] **Vorschau** im Editor: Sehen Brett, Frage und Antwort so aus wie gewünscht?
+   Ist die Schrift groß genug und ist kein Text abgeschnitten?
+
+## B. Spielen mit Beamer (das Wichtigste)
+
+Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder Fernseher.
+
+1. [ ] **Erweiterter Bildschirm** (Mac: Systemeinstellungen → Displays → „Erweitern“; Windows: Win+P → „Erweitern“):
+   - [ ] Spiel starten mit „Beamer als zweiter Bildschirm“.
+   - [ ] Erscheint das Quiz im Vollbild auf dem Beamer?
+   - [ ] Zeigt der Laptop die Moderator-Ansicht?
+2. [ ] **Gespiegelter Bildschirm:** „Nur ein Bildschirm“, dann mit **F** Vollbild und mit **H** die Hilfe aufrufen.
+3. [ ] **Lesbarkeit von hinten im Raum:**
+   - [ ] Kategorien, Punkte, Fragen, Antworten
+   - [ ] Emojis
+   - [ ] Punktestand (**S**)
+   - [ ] Timer (**T**)
+4. [ ] **Ton über die Beamer- bzw. Saal-Lautsprecher:**
+   - [ ] Start- und Stopp-Ton der Blitzrunde
+   - [ ] Ohrwurm-Ausschnitte
+   - [ ] Mit **P** einen Ausschnitt wiederholen
+5. [ ] **Presenter (Klicker):** Schaltet er mit Weiter/Zurück durch Hinweise und Antworten?
+6. [ ] **Punkte:**
+   - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
+   - [ ] Stimmt der Punktestand?
+   - [ ] Funktioniert Alt+Zahl auf dem Mac mit deutscher Tastatur?
+7. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
+8. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
+9. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
+10. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
+    Lässt sich das Beamer-Fenster über den Knopf wieder öffnen?
+
+## C. Austausch über Dropbox
+
+1. [ ] Auf Rechner A ein Quiz mit Fotos und MP3 **exportieren** und die Datei in die Dropbox legen.
+2. [ ] Auf Rechner B (am besten **Windows**) **importieren**. Sind alle Bilder und Lieder da und spielbar?
+3. [ ] Dieselbe Datei noch einmal importieren und „Als Kopie hinzufügen“ bzw. „Vorhandenes ersetzen“ ausprobieren.
+4. [ ] Die mitgelieferte Datei **Bibelquiz 2025.bibelquiz** importieren.
+   Vorher ergänzen: Ohrwurm-Lieder hochladen und Blitzrunden-Fragen eintragen. Die Prüfliste im Editor zeigt, was fehlt.
+
+## D. Browser-Version (GitHub Pages)
+
+1. [ ] https://siegfriedanselm.github.io/bibelquiz-studio/ in **Chrome oder Edge** öffnen.
+2. [ ] „Beamer als zweiter Bildschirm“:
+   - [ ] Erlaubt der Browser das Pop-up? Bei einer Blockier-Meldung oben rechts erlauben.
+   - [ ] Lässt sich das Fenster auf den Beamer ziehen und per Doppelklick ins Vollbild schalten?
+3. [ ] In **Safari** und **Firefox** einmal kurz öffnen, um zu sehen, ob grundsätzlich alles geht.
+4. [ ] Export lädt eine Datei in „Downloads“ herunter. Lässt sie sich im Desktop-Programm importieren?
+
+## Rückmeldung
+
+Für jeden Fehler bitte notieren:
+
+- Was hast du gemacht?
+- Was ist passiert, was hast du erwartet?
+- Mac oder Windows, Programm oder Browser?

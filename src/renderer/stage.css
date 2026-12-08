@@ -29,7 +29,8 @@
   font-weight: 800; font-size: min(4cqh, 2.6cqw); line-height: 1.1;
   padding: 1.6cqh 0.5cqw; min-height: 12cqh; border-radius: 0.8cqh;
   text-shadow: 0 0.3cqh 0.5cqh rgb(0 0 0 / 0.35);
-  overflow-wrap: anywhere;
+  hyphens: auto; -webkit-hyphens: auto;
+  overflow-wrap: break-word;
 }
 .cell {
   position: relative;

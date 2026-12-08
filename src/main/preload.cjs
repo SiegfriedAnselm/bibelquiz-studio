@@ -13,6 +13,12 @@ contextBridge.exposeInMainWorld('studio', {
   listQuizzes: () => ipcRenderer.invoke('library:list'),
   loadQuiz: (id) => ipcRenderer.invoke('library:load', id),
   saveQuiz: (quiz) => ipcRenderer.invoke('library:save', quiz),
+  deleteQuiz: (id) => ipcRenderer.invoke('library:delete', id),
+  importQuiz: (quiz, files) => ipcRenderer.invoke('library:import', quiz, files),
+  addMedia: (quizId, fileName, bytes) => ipcRenderer.invoke('media:add', quizId, fileName, bytes),
+  readMedia: (quizId, relPath) => ipcRenderer.invoke('media:read', quizId, relPath),
+  pruneMedia: (quizId) => ipcRenderer.invoke('media:prune', quizId),
+  saveFile: (fileName, bytes) => ipcRenderer.invoke('file:save', fileName, bytes),
   appInfo: () => ipcRenderer.invoke('app:info'),
   mediaUrl: (quizId, relPath) =>
     relPath ? `quiz://media/${encodeURIComponent(quizId)}/${relPath.split('/').map(encodeURIComponent).join('/')}` : null,

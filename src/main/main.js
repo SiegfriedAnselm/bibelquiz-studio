@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, screen } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, screen } from 'electron';
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -15,6 +15,7 @@ const APP_ROOT = path.resolve(__dirname, '..', '..');
 //   --hash=<route>         mit dieser Ansicht starten, z. B. board/quiz_beispiel
 //   --screenshot=<datei>   Hauptfenster nach dem Laden als PNG speichern und beenden
 //   --script=<datei.json>  Testablauf ausführen (nur in der Entwicklung, siehe scripts/)
+//   --export-dir=<ordner>  Export ohne Dialog in diesen Ordner (nur Tests)
 const args = Object.fromEntries(
   process.argv
     .filter((a) => a.startsWith('--') && a.includes('='))
@@ -161,6 +162,41 @@ function registerIpc() {
   ipcMain.handle('library:list', () => library.list());
   ipcMain.handle('library:load', (_e, id) => library.load(id));
   ipcMain.handle('library:save', (_e, quiz) => library.save(quiz));
+  ipcMain.handle('library:delete', async (_e, id) => {
+    await library.remove(id);
+    await games.remove(id);
+  });
+  ipcMain.handle('library:import', (_e, quiz, files) => library.importQuiz(quiz, files));
+  ipcMain.handle('media:add', (_e, id, name, bytes) => library.addMedia(id, name, bytes));
+  ipcMain.handle('media:read', async (_e, id, rel) => {
+    const buf = await library.readMedia(id, rel);
+    return buf ? new Uint8Array(buf) : null;
+  });
+  ipcMain.handle('media:prune', (_e, id) => library.pruneMedia(id));
+
+  // Datei speichern (Export): Dialog merkt sich den zuletzt benutzten Ordner (z. B. Dropbox)
+  ipcMain.handle('file:save', async (e, fileName, bytes) => {
+    const settingsFile = path.join(app.getPath('userData'), 'einstellungen.json');
+    const settings = JSON.parse(await fs.readFile(settingsFile, 'utf8').catch(() => '{}'));
+    if (args['export-dir'] && !app.isPackaged) {
+      // Testabläufe: ohne Dialog direkt in einen Ordner schreiben
+      const target = path.resolve(args['export-dir'], fileName);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, Buffer.from(bytes));
+      return target;
+    }
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: 'Quiz exportieren',
+      defaultPath: path.join(settings.exportDir || app.getPath('documents'), fileName),
+      filters: [{ name: 'Bibelquiz', extensions: ['bibelquiz'] }],
+    });
+    if (canceled || !filePath) return null;
+    await fs.writeFile(filePath, Buffer.from(bytes));
+    settings.exportDir = path.dirname(filePath);
+    await fs.writeFile(settingsFile, JSON.stringify(settings, null, 2));
+    return filePath;
+  });
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     platform: 'desktop',

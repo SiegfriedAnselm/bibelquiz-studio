@@ -1,7 +1,7 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel } from '../../shared/model.js';
-import { GameEngine, teamScores, currentPoints, stepCount } from '../game/engine.js';
+import { GameEngine, teamScores, currentPoints, stepCount, findQuestion } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 
@@ -22,6 +22,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   }
   const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
   startCountdownTicker();
+  // Wurde das Quiz seit dem letzten Spiel bearbeitet, kann die offene Frage fehlen.
+  if (game.current && !findQuestion(quiz, game.current.qid)) game.current = null;
 
   let selected = firstOpenCell();
   let showHelp = false;

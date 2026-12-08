@@ -21,3 +21,67 @@ export function multiline(text = '') {
     .split('\n')
     .flatMap((line, i) => (i ? [document.createElement('br'), line] : [line]));
 }
+
+/**
+ * Eigener Dialog mit frei wählbaren Knöpfen.
+ * buttons: [{ label, value, primary?, danger? }] – liefert den value des geklickten Knopfs (Esc → null).
+ */
+export function choose(title, text, buttons) {
+  return new Promise((resolve) => {
+    const close = (value) => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close(null);
+      }
+    };
+    const overlay = h('div', { class: 'modal-overlay' },
+      h('div', { class: 'modal', role: 'dialog' },
+        h('h2', {}, title),
+        text ? h('p', {}, multiline(text)) : null,
+        h('div', { class: 'modal-buttons' },
+          buttons.map((b) =>
+            h('button', { class: [b.primary && 'primary', b.danger && 'danger'].filter(Boolean).join(' '), onclick: () => close(b.value) }, b.label),
+          ),
+        ),
+      ),
+    );
+    window.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+    overlay.querySelector('.primary, button')?.focus();
+  });
+}
+
+/** Kurze Meldung unten rechts. */
+export function notify(text, kind = 'info') {
+  let box = document.querySelector('.toasts');
+  if (!box) {
+    box = h('div', { class: 'toasts' });
+    document.body.append(box);
+  }
+  const t = h('div', { class: `toast ${kind}` }, text);
+  box.append(t);
+  setTimeout(() => t.classList.add('hide'), kind === 'error' ? 6000 : 3000);
+  setTimeout(() => t.remove(), kind === 'error' ? 6500 : 3500);
+}
+
+/** Datei auswählen lassen (funktioniert im Browser und im Desktop-Programm). */
+export function pickFile(accept) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept, style: { display: 'none' } });
+    input.addEventListener('change', () => {
+      resolve(input.files[0] || null);
+      input.remove();
+    });
+    input.addEventListener('cancel', () => {
+      resolve(null);
+      input.remove();
+    });
+    document.body.append(input);
+    input.click();
+  });
+}

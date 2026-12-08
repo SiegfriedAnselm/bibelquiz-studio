@@ -1,0 +1,143 @@
+// Automatische Tests ohne Oberfläche: npm test
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createZip, readZip, crc32 } from '../src/shared/zip.js';
+import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz } from '../src/shared/model.js';
+import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz, mediaFileName, isSafeMediaPath } from '../src/shared/transfer.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let passed = 0;
+async function test(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log(`✔ ${name}`);
+  } catch (err) {
+    console.error(`✘ ${name}\n  ${err.stack}`);
+    process.exitCode = 1;
+  }
+}
+
+/** Einfache Speicher-Attrappe mit derselben Schnittstelle wie window.studio. */
+function memoryApi() {
+  const quizzes = new Map();
+  const media = new Map();
+  return {
+    quizzes,
+    media,
+    async loadQuiz(id) {
+      if (!quizzes.has(id)) throw new Error('nicht gefunden');
+      return normalizeQuiz(structuredClone(quizzes.get(id)));
+    },
+    async readMedia(id, rel) {
+      return media.get(`${id}/${rel}`) || null;
+    },
+    async importQuiz(quiz, files) {
+      quizzes.set(quiz.id, structuredClone(quiz));
+      for (const f of files) media.set(`${quiz.id}/${f.path}`, f.bytes);
+      return quiz.id;
+    },
+  };
+}
+
+await test('CRC32 bekannter Wert', () => {
+  assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
+});
+
+await test('ZIP schreiben und lesen (inkl. Umlaute)', async () => {
+  const files = [
+    { name: 'quiz.json', data: new TextEncoder().encode('{"a":"Schätzen"}') },
+    { name: 'media/bild.png', data: new Uint8Array([1, 2, 3, 250]) },
+  ];
+  const out = await readZip(createZip(files));
+  assert.equal(new TextDecoder().decode(out.get('quiz.json')), '{"a":"Schätzen"}');
+  assert.deepEqual([...out.get('media/bild.png')], [1, 2, 3, 250]);
+});
+
+await test('Mit macOS "zip" gepackte Datei (komprimiert) wird gelesen', async () => {
+  const zipPath = process.env.TEST_DEFLATE_ZIP;
+  if (!zipPath) return console.log('  (übersprungen – TEST_DEFLATE_ZIP nicht gesetzt)');
+  try {
+    new DecompressionStream('deflate-raw');
+  } catch {
+    return console.log('  (übersprungen – diese Node-Version kann kein deflate-raw; im Browser/Electron getestet)');
+  }
+  const out = await readZip(fs.readFileSync(zipPath));
+  assert.ok(out.get('quiz.json').length > 100);
+});
+
+await test('Beispielquiz ist gültig und vollständig', () => {
+  const dir = path.join(root, 'templates', 'beispielquiz');
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(dir, 'quiz.json'), 'utf8')));
+  for (const rel of collectMedia(quiz)) assert.ok(fs.existsSync(path.join(dir, rel)), `fehlt: ${rel}`);
+  assert.deepEqual(validateQuiz(quiz), []);
+});
+
+await test('Export → Import ergibt dasselbe Quiz mit allen Medien', async () => {
+  const api = memoryApi();
+  const dir = path.join(root, 'templates', 'beispielquiz');
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(dir, 'quiz.json'), 'utf8')));
+  await api.importQuiz(quiz, collectMedia(quiz).map((rel) => ({ path: rel, bytes: fs.readFileSync(path.join(dir, rel)) })));
+
+  const { bytes, fileName, missing } = await exportQuiz(api, quiz.id);
+  assert.equal(fileName, 'Beispielquiz.bibelquiz');
+  assert.deepEqual(missing, []);
+
+  const target = memoryApi();
+  const parsed = await parseQuizFile(bytes);
+  const id = await importParsed(target, parsed, 'replace');
+  assert.equal(id, quiz.id);
+  assert.deepEqual(await target.loadQuiz(id), await api.loadQuiz(quiz.id));
+  for (const rel of collectMedia(quiz)) {
+    assert.deepEqual([...(await target.readMedia(id, rel))], [...fs.readFileSync(path.join(dir, rel))], rel);
+  }
+});
+
+await test('Import als Kopie bekommt neue ID, Duplizieren hängt "(Kopie)" an', async () => {
+  const api = memoryApi();
+  const quiz = createQuiz('Test');
+  await api.importQuiz(quiz, []);
+  const parsed = await parseQuizFile((await exportQuiz(api, quiz.id)).bytes);
+  const copyId = await importParsed(api, parsed, 'copy');
+  assert.notEqual(copyId, quiz.id);
+  const dupId = await duplicateQuiz(api, quiz.id);
+  assert.equal((await api.loadQuiz(dupId)).title, 'Test (Kopie)');
+  assert.equal(api.quizzes.size, 3);
+});
+
+await test('Fremde Pfade in Quiz-Dateien werden ignoriert', async () => {
+  const quiz = createQuiz('Böse');
+  const cat = createCategory('K');
+  const q = createQuestion('standard', 100);
+  q.image = '../../etc/passwd';
+  cat.questions.push(q);
+  quiz.categories.push(cat);
+  const zip = createZip([
+    { name: 'quiz.json', data: new TextEncoder().encode(JSON.stringify(quiz)) },
+    { name: '../../etc/passwd', data: new Uint8Array([1]) },
+  ]);
+  const parsed = await parseQuizFile(zip);
+  assert.equal(parsed.media.length, 0);
+  assert.equal(isSafeMediaPath('media/a.png'), true);
+  assert.equal(isSafeMediaPath('media/../a.png'), false);
+});
+
+await test('Keine Quiz-Datei → verständliche Fehlermeldung', async () => {
+  await assert.rejects(parseQuizFile(new Uint8Array([1, 2, 3])), /keine gültige Quiz-Datei/);
+  await assert.rejects(parseQuizFile(createZip([{ name: 'x.txt', data: new Uint8Array(1) }])), /kein Quiz gefunden/);
+});
+
+await test('Mediennamen werden bereinigt und eindeutig', () => {
+  assert.equal(mediaFileName('Großer Gott (Chor).MP3'), 'media/grosser-gott-chor.mp3');
+  assert.equal(mediaFileName('bild.png', ['media/bild.png']), 'media/bild-2.png');
+});
+
+await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () => {
+  const q = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ type: 'audio' }, { type: 'blitz' }] }] });
+  assert.deepEqual(q.categories[0].questions[0].audio.stages, [2, 4, 10]);
+  assert.deepEqual(q.categories[0].questions[1].blitz.items, []);
+});
+
+console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

@@ -159,3 +159,76 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 }
 .beamer-hint.show { opacity: 1; }
 .beamer-hint.flash { background: #f2c14e; color: #111; }
+
+/* ---------- Dialoge & Meldungen ---------- */
+.modal-overlay { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / 0.6); display: grid; place-items: center; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.6rem; width: min(520px, 92vw); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+.modal h2 { margin: 0 0 0.6rem; font-size: 1.25rem; }
+.modal p { margin: 0 0 1.2rem; color: var(--muted); line-height: 1.45; }
+.modal-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 120; display: flex; flex-direction: column; gap: 0.5rem; }
+.toast { background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 0.6rem 0.9rem; border-radius: 8px; max-width: 420px; transition: opacity 0.4s; box-shadow: 0 6px 20px rgb(0 0 0 / 0.4); }
+.toast.error { border-left-color: var(--danger); }
+.toast.ok { border-left-color: var(--good); }
+.toast.hide { opacity: 0; }
+.actions.wrap { flex-wrap: wrap; justify-content: flex-end; }
+.page-head.row { align-items: flex-start; margin-bottom: 1rem; }
+.empty-state p { margin: 0.3rem 0; }
+
+/* ---------- Editor ---------- */
+.editor { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.editor-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.title-input { flex: 1; font-size: 1.15rem; font-weight: 700; background: transparent !important; border-color: transparent !important; }
+.title-input:hover, .title-input:focus { border-color: var(--line) !important; }
+.save-status { font-size: 0.85rem; min-width: 9rem; text-align: right; }
+.editor-main { display: grid; grid-template-columns: 250px minmax(300px, 1fr) minmax(380px, 1.25fr); gap: 0.75rem; padding: 0.75rem; min-height: 0; }
+.ed-col { background: var(--panel); border-radius: var(--radius); padding: 0.9rem; overflow-y: auto; min-height: 0; }
+.ed-col h3 { margin: 1.1rem 0 0.5rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.ed-col h3:first-child { margin-top: 0; }
+.ed-cat-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; border-radius: 8px; cursor: pointer; }
+.ed-cat-item:hover { background: var(--panel-2); }
+.ed-cat-item.active { background: var(--panel-2); outline: 1px solid var(--accent); }
+.ed-cat-item .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; flex: none; }
+.mini-actions { display: flex; gap: 0.2rem; }
+.mini-actions .icon, .icon { padding: 0.15rem 0.45rem; }
+.small-btn { font-size: 0.85rem; padding: 0.3rem 0.7rem; margin-top: 0.4rem; }
+.ed-cat-head { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.8rem; }
+.cat-name { font-size: 1.1rem; font-weight: 700; }
+.tabs { display: flex; gap: 0.3rem; }
+.tabs button.on, .preview-tabs button.on { background: var(--accent); color: #1a1500; border-color: var(--accent); }
+.q-items { list-style: none; margin: 0 0 0.8rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.q-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.55rem; background: var(--bg); border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+.q-item:hover { border-color: var(--line); }
+.q-item.active { border-color: var(--accent); }
+.q-pts { min-width: 3.4rem; text-align: center; font-weight: 800; background: var(--cat); color: #fff; border-radius: 6px; padding: 0.1rem 0.3rem; font-size: 0.9rem; }
+.q-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.92rem; }
+.add-q { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }
+.type-btn { font-size: 0.82rem; padding: 0.3rem 0.6rem; }
+.ed-right { display: flex; flex-direction: column; gap: 0.8rem; }
+.ed-preview .preview { aspect-ratio: 16 / 9; margin-top: 0.4rem; }
+.preview-tabs button { font-size: 0.8rem; padding: 0.2rem 0.6rem; }
+.ed-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.ed-form h3 { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; }
+.field-label { font-size: 0.8rem; font-weight: 650; color: var(--muted); }
+.hint { font-size: 0.78rem; color: var(--muted); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
+.ed-form textarea, .ed-left input, .ed-form input[type='text'], .ed-form input[type='number'], .ed-form select, .ed-cat-head input[type='text'] {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; width: 100%;
+}
+input[type='number'] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; }
+.ed-form textarea { resize: vertical; line-height: 1.4; }
+.ed-form textarea.hints { font-size: 1.05rem; }
+.sub-box { display: flex; flex-direction: column; gap: 0.6rem; background: var(--bg); border-radius: 8px; padding: 0.7rem; }
+.media-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.media-field audio { height: 2.2rem; max-width: 100%; }
+.thumb { max-height: 90px; max-width: 160px; border-radius: 6px; background: #000; }
+.blitz-rows { display: flex; flex-direction: column; gap: 0.35rem; }
+.blitz-row { display: flex; align-items: center; gap: 0.35rem; }
+.blitz-row .num { width: 1.6rem; text-align: right; }
+.problems { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; color: #ffd58a; display: flex; flex-direction: column; gap: 0.2rem; }
+.ok-text { color: var(--good); margin: 0; }
+.form-foot { border-top: 1px solid var(--line); padding-top: 0.7rem; }
+.ed-settings { display: flex; flex-direction: column; gap: 0.6rem; }
+.ed-settings .media-field audio { width: 100%; }

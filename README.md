@@ -5,6 +5,8 @@ Desktop-Programm (Mac & Windows) zum Erstellen, Bearbeiten und Spielen von Bibel
 **Im Browser ausprobieren:** https://siegfriedanselm.github.io/bibelquiz-studio/
 (Quizze werden im Browser gespeichert; nach dem ersten Besuch funktioniert die Seite auch offline.)
 
+📖 **[Anleitung](ANLEITUNG.md)** · ✅ **[Testplan](TESTPLAN.md)**
+
 ## Entwickeln
 
 ```bash
@@ -30,7 +32,9 @@ Alt+1–9 Bonus · Z rückgängig · S Punktestand · T Timer · P Ohrwurm wiede
 ## Testen
 
 ```bash
-npx electron . --library=/tmp/testlib --script=scripts/smoke-play.json   # automatischer Durchlauf mit Screenshots in out/
+npm test                                                                  # Format, ZIP, Import/Export
+npx electron . --library=out/testlib --script=scripts/smoke-play.json     # Spielablauf mit Screenshots in out/
+npx electron . --library=out/testlib --export-dir=out/export --script=scripts/smoke-editor.json   # Editor, Export/Import
 ```
 
 ## Aufbau
@@ -39,8 +43,9 @@ npx electron . --library=/tmp/testlib --script=scripts/smoke-play.json   # autom
 |---|---|
 | `src/shared/model.js` | Datenmodell: Quiz → Kategorien → Fragen (+ Kinderfragen), Fragetypen |
 | `src/main/` | Hauptprozess: Fenster, Quiz-Bibliothek, Medien-Auslieferung (`quiz://`) |
-| `src/renderer/` | Oberfläche: Übersicht, Spieleinrichtung, Moderation, Beamer-Ansicht (später Editor) |
+| `src/renderer/` | Oberfläche: Übersicht, Editor, Spieleinrichtung, Moderation, Beamer-Ansicht |
 | `src/renderer/platform/web.js` | Browser-Version der Schnittstelle (IndexedDB, Beamer-Fenster per BroadcastChannel) |
+| `src/shared/zip.js`, `transfer.js` | `.bibelquiz`-Dateien schreiben/lesen, Import/Export, Duplizieren |
 | `templates/` | Mitgeliefertes Beispielquiz (Inhalte und Medien selbst erstellt, siehe `scripts/make-example-media.py`) |
 
 ## Quiz-Format

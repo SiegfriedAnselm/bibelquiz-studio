@@ -20,7 +20,7 @@ export const QUESTION_TYPES = {
   estimate: { label: 'Schätzfrage', icon: '🔢' },
 };
 
-export const DEFAULT_COLORS = ['#7030A0', '#1F1F1F', '#00A651', '#E8731A', '#0070C0', '#E02020', '#B8860B', '#0F8B8D'];
+export const DEFAULT_COLORS = ['#7030A0', '#00A651', '#E8731A', '#0070C0', '#E02020', '#0F8B8D', '#B8860B', '#1F1F1F'];
 
 let counter = 0;
 export function newId(prefix = 'id') {
@@ -136,7 +136,7 @@ export function collectMedia(quiz) {
 
 /** Text, der am Brett im Feld steht. */
 export function boardLabel(q) {
-  return q.label?.trim() || String(q.points);
+  return q.label?.trim() || String(q.points ?? 0);
 }
 
 /** Einfache Plausibilitätsprüfung; liefert eine Liste von Hinweisen für den Editor. */

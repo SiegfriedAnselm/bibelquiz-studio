@@ -1,0 +1,601 @@
+// Editor: Quiz, Kategorien, Fragen und Kinderfragen bearbeiten. Speichert automatisch.
+import { h, choose, notify, pickFile } from '../dom.js';
+import {
+  QUESTION_TYPES, DEFAULT_COLORS, createCategory, createQuestion, newId, boardLabel, validateQuiz,
+} from '../../shared/model.js';
+import { addDefaultSounds } from '../../shared/sounds.js';
+import { renderStage } from '../game/stage.js';
+import { SoundPlayer } from '../game/sound.js';
+
+let active = null;
+
+export function leaveEditor() {
+  const a = active;
+  active = null;
+  return a?.dispose();
+}
+
+export async function showEditor(root, quizId) {
+  await leaveEditor();
+  const quiz = await window.studio.loadQuiz(quizId);
+  const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
+  const sound = new SoundPlayer(mediaUrl);
+
+  const sel = { catId: quiz.categories[0]?.id || null, qid: null, kids: false };
+  let previewPhase = 'question';
+
+  // ---------- Speichern ----------
+  let saveTimer = null;
+  let saving = Promise.resolve();
+  const status = h('span', { class: 'save-status muted' }, 'Gespeichert ✓');
+  function save() {
+    clearTimeout(saveTimer);
+    saving = saving
+      .then(() => window.studio.saveQuiz(quiz))
+      .then(() => (status.textContent = 'Gespeichert ✓'))
+      .catch((err) => {
+        status.textContent = 'Speichern fehlgeschlagen!';
+        notify(`Speichern fehlgeschlagen: ${err.message}`, 'error');
+      });
+    return saving;
+  }
+  /** Nach jeder Änderung: speichern (verzögert) und abhängige Bereiche auffrischen. */
+  function touch() {
+    status.textContent = 'Wird gespeichert …';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 500);
+    renderCatList();
+    renderTabs();
+    renderQList();
+    renderChecks();
+    renderPreview();
+  }
+
+  active = {
+    async dispose() {
+      sound.stop();
+      clearTimeout(saveTimer);
+      await save();
+      await window.studio.pruneMedia?.(quiz.id).catch(() => {});
+    },
+  };
+  // Für Testabläufe erreichbar
+  window.__editor = { quiz, sel, touch, renderAll: () => renderAll() };
+
+  // ---------- Hilfen ----------
+  const cat = () => quiz.categories.find((c) => c.id === sel.catId) || null;
+  const list = (c = cat()) => (c ? (sel.kids ? c.kidsQuestions : c.questions) : []);
+  const findQ = () => {
+    for (const c of quiz.categories) {
+      for (const [arr, kids] of [[c.questions, false], [c.kidsQuestions, true]]) {
+        const q = arr.find((x) => x.id === sel.qid);
+        if (q) return { c, arr, q, kids };
+      }
+    }
+    return null;
+  };
+  const move = (arr, i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= arr.length) return false;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    return true;
+  };
+
+  /** Eingabefeld, das direkt in obj[key] schreibt. */
+  function input(obj, key, { type = 'text', placeholder = '', rows = 0, onInput, cls } = {}) {
+    const el = rows
+      ? h('textarea', { rows, placeholder, class: cls })
+      : h('input', { type, placeholder, class: cls, step: type === 'number' ? 'any' : null });
+    el.value = obj[key] ?? '';
+    el.addEventListener('input', () => {
+      obj[key] = type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value;
+      onInput?.(el.value);
+      touch();
+    });
+    return el;
+  }
+  const field = (label, control, hint) =>
+    h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control, hint ? h('span', { class: 'hint' }, hint) : null);
+
+  async function upload(accept) {
+    const file = await pickFile(accept);
+    if (!file) return null;
+    if (file.size > 60 * 1024 * 1024) {
+      notify('Die Datei ist größer als 60 MB – bitte eine kleinere Datei wählen.', 'error');
+      return null;
+    }
+    return window.studio.addMedia(quiz.id, file.name, new Uint8Array(await file.arrayBuffer()));
+  }
+
+  // ---------- Bereiche ----------
+  const regions = {
+    catList: h('div', { class: 'ed-cat-list' }),
+    settings: h('div', { class: 'ed-settings' }),
+    checks: h('div', { class: 'ed-checks' }),
+    catHead: h('div', { class: 'ed-cat-head' }),
+    tabs: h('div', { class: 'tabs' }),
+    qList: h('div', { class: 'ed-q-list' }),
+    form: h('div', { class: 'ed-form' }),
+    preview: h('div', { class: 'ed-preview' }),
+  };
+
+  const titleInput = input(quiz, 'title', { cls: 'title-input', placeholder: 'Titel des Quiz' });
+
+  root.replaceChildren(
+    h('div', { class: 'editor' },
+      h('header', { class: 'editor-bar' },
+        h('button', { onclick: () => (location.hash = '') }, '← Übersicht'),
+        titleInput,
+        status,
+        h('button', { class: 'primary', onclick: async () => { await save(); location.hash = `setup/${quiz.id}`; } }, '▶ Spielen'),
+      ),
+      h('div', { class: 'editor-main' },
+        h('aside', { class: 'ed-col ed-left' },
+          h('h3', {}, 'Kategorien'),
+          regions.catList,
+          h('button', { class: 'small-btn', onclick: addCategory }, '+ Kategorie'),
+          h('h3', {}, 'Einstellungen'),
+          regions.settings,
+          h('h3', {}, 'Prüfung'),
+          regions.checks,
+        ),
+        h('section', { class: 'ed-col ed-mid' }, regions.catHead, regions.tabs, regions.qList),
+        h('section', { class: 'ed-col ed-right' }, regions.preview, regions.form),
+      ),
+    ),
+  );
+
+  function renderAll() {
+    renderCatList();
+    renderSettings();
+    renderChecks();
+    renderCatHead();
+    renderTabs();
+    renderQList();
+    renderForm();
+    renderPreview();
+  }
+
+  // ---------- Kategorien ----------
+  function addCategory() {
+    const c = createCategory(`Kategorie ${quiz.categories.length + 1}`, DEFAULT_COLORS[quiz.categories.length % DEFAULT_COLORS.length]);
+    quiz.categories.push(c);
+    sel.catId = c.id;
+    sel.qid = null;
+    sel.kids = false;
+    touch();
+    renderAll();
+    regions.catHead.querySelector('input')?.select();
+  }
+
+  function renderCatList() {
+    regions.catList.replaceChildren(
+      ...quiz.categories.map((c, i) =>
+        h('div', { class: `ed-cat-item${c.id === sel.catId ? ' active' : ''}`, onclick: () => selectCat(c.id) },
+          h('span', { class: 'dot', style: { background: c.color } }),
+          h('span', { class: 'grow name' }, c.name || '(ohne Namen)'),
+          h('span', { class: 'muted small' }, String(c.questions.length) + (c.kidsQuestions.length ? ` +${c.kidsQuestions.length}🧒` : '')),
+          c.id === sel.catId
+            ? h('span', { class: 'mini-actions' },
+                h('button', { class: 'icon', title: 'Nach oben', disabled: i === 0, onclick: (e) => { e.stopPropagation(); move(quiz.categories, i, -1); touch(); } }, '↑'),
+                h('button', { class: 'icon', title: 'Nach unten', disabled: i === quiz.categories.length - 1, onclick: (e) => { e.stopPropagation(); move(quiz.categories, i, 1); touch(); } }, '↓'),
+              )
+            : null,
+        ),
+      ),
+    );
+    if (!quiz.categories.length) regions.catList.append(h('p', { class: 'muted small' }, 'Noch keine Kategorie.'));
+  }
+
+  function selectCat(id) {
+    if (sel.catId === id) return;
+    sel.catId = id;
+    sel.qid = null;
+    sel.kids = false;
+    renderAll();
+  }
+
+  function renderCatHead() {
+    const c = cat();
+    if (!c) {
+      regions.catHead.replaceChildren(h('p', { class: 'muted' }, 'Links eine Kategorie anlegen oder auswählen.'));
+      return;
+    }
+    regions.catHead.replaceChildren(
+      h('div', { class: 'row' },
+        input(c, 'name', { cls: 'grow cat-name', placeholder: 'Name der Kategorie (auch Emojis möglich)' }),
+        h('input', { type: 'color', value: c.color, title: 'Farbe', oninput: (e) => { c.color = e.target.value; touch(); } }),
+        h('button', { class: 'icon', title: 'Kategorie löschen', onclick: () => deleteCategory(c) }, '🗑'),
+      ),
+    );
+  }
+
+  function renderTabs() {
+    const c = cat();
+    if (!c) return regions.tabs.replaceChildren();
+    regions.tabs.replaceChildren(
+      h('button', { class: sel.kids ? '' : 'on', onclick: () => { sel.kids = false; sel.qid = null; renderAll(); } },
+        `Fragen (${c.questions.length})`),
+      h('button', { class: sel.kids ? 'on' : '', onclick: () => { sel.kids = true; sel.qid = null; renderAll(); } },
+        `🧒 Kinderfragen (${c.kidsQuestions.length})`),
+    );
+  }
+
+  async function deleteCategory(c) {
+    const n = c.questions.length + c.kidsQuestions.length;
+    if (n) {
+      const ok = await choose('Kategorie löschen?', `„${c.name}“ und ihre ${n} Fragen werden gelöscht.`, [
+        { label: 'Abbrechen', value: false },
+        { label: 'Löschen', value: true, danger: true },
+      ]);
+      if (!ok) return;
+    }
+    const i = quiz.categories.indexOf(c);
+    quiz.categories.splice(i, 1);
+    sel.catId = quiz.categories[Math.max(0, i - 1)]?.id || null;
+    sel.qid = null;
+    touch();
+    renderAll();
+  }
+
+  // ---------- Fragenliste ----------
+  function renderQList() {
+    const c = cat();
+    if (!c) return regions.qList.replaceChildren();
+    const arr = list(c);
+    const typeButtons = Object.entries(QUESTION_TYPES).map(([type, t]) =>
+      h('button', { class: 'type-btn', onclick: () => addQuestion(type) }, `${t.icon} ${t.label}`),
+    );
+    regions.qList.replaceChildren(
+      arr.length
+        ? h('ol', { class: 'q-items' },
+            arr.map((q, i) =>
+              h('li', { class: `q-item${q.id === sel.qid ? ' active' : ''}`, onclick: () => selectQ(q.id) },
+                h('span', { class: 'q-pts', style: { '--cat': c.color } }, boardLabel(q)),
+                h('span', { class: 'q-type', title: QUESTION_TYPES[q.type].label }, QUESTION_TYPES[q.type].icon),
+                h('span', { class: 'grow q-text' }, q.prompt || q.answer || (q.type === 'emoji' ? q.hints.join(' ') : '') || h('em', { class: 'muted' }, 'leer')),
+                q.id === sel.qid
+                  ? h('span', { class: 'mini-actions' },
+                      h('button', { class: 'icon', title: 'Nach oben', disabled: i === 0, onclick: (e) => { e.stopPropagation(); move(arr, i, -1); touch(); } }, '↑'),
+                      h('button', { class: 'icon', title: 'Nach unten', disabled: i === arr.length - 1, onclick: (e) => { e.stopPropagation(); move(arr, i, 1); touch(); } }, '↓'),
+                      h('button', { class: 'icon', title: 'Duplizieren', onclick: (e) => { e.stopPropagation(); duplicateQ(arr, i); } }, '⧉'),
+                      h('button', { class: 'icon', title: 'Löschen', onclick: (e) => { e.stopPropagation(); deleteQ(arr, i); } }, '🗑'),
+                    )
+                  : null,
+              ),
+            ),
+          )
+        : h('p', { class: 'muted' }, sel.kids
+            ? 'Noch keine Kinderfragen. Sie erscheinen beim Spielen als eigene Zeile, wenn „Kinder spielen mit“ an ist.'
+            : 'Noch keine Fragen in dieser Kategorie.'),
+      h('div', { class: 'add-q' }, h('span', { class: 'muted small' }, sel.kids ? '+ Kinderfrage:' : '+ Frage:'), typeButtons),
+    );
+  }
+
+  function selectQ(qid) {
+    if (sel.qid === qid) return;
+    sel.qid = qid;
+    sound.stop();
+    renderQList();
+    renderForm();
+    renderPreview();
+  }
+
+  function addQuestion(type) {
+    const arr = list();
+    const last = arr[arr.length - 1];
+    const points = sel.kids ? (last ? last.points + 100 : 100) : last ? last.points + (last.points >= 100 ? 100 : 50) : 100;
+    const q = createQuestion(type, points || 100);
+    if (type === 'emoji' || type === 'reveal') q.prompt = 'Welche Geschichte ist das?';
+    if (type === 'audio') q.prompt = 'Welches Lied ist das?';
+    if (type === 'blitz') q.label = 'Blitz';
+    arr.push(q);
+    sel.qid = q.id;
+    previewPhase = 'question';
+    touch();
+    renderForm();
+    regions.form.querySelector('textarea, input:not([type=number])')?.focus();
+  }
+
+  function duplicateQ(arr, i) {
+    const copy = { ...structuredClone(arr[i]), id: newId('q') };
+    arr.splice(i + 1, 0, copy);
+    sel.qid = copy.id;
+    touch();
+    renderForm();
+  }
+
+  async function deleteQ(arr, i) {
+    const q = arr[i];
+    const ok = await choose('Frage löschen?', q.prompt || q.answer || 'Diese Frage', [
+      { label: 'Abbrechen', value: false },
+      { label: 'Löschen', value: true, danger: true },
+    ]);
+    if (!ok) return;
+    arr.splice(i, 1);
+    sel.qid = arr[Math.min(i, arr.length - 1)]?.id || null;
+    touch();
+    renderForm();
+  }
+
+  // ---------- Frage-Formular ----------
+  function renderForm() {
+    sound.stop();
+    const found = findQ();
+    if (!found) {
+      regions.form.replaceChildren(h('p', { class: 'muted' }, 'Eine Frage auswählen oder unten in der Mitte eine neue anlegen.'));
+      return;
+    }
+    const { q, c, arr, kids } = found;
+    const typeSelect = h('select', {
+      onchange: (e) => changeType(arr, q, e.target.value),
+    }, Object.entries(QUESTION_TYPES).map(([type, t]) => h('option', { value: type, selected: q.type === type }, `${t.icon} ${t.label}`)));
+
+    const parts = [
+      h('div', { class: 'form-grid' },
+        field('Typ', typeSelect),
+        field('Punkte', input(q, 'points', { type: 'number' })),
+        field('Text am Brett', input(q, 'label', { placeholder: String(q.points) }), 'leer = Punktzahl'),
+      ),
+    ];
+
+    if (q.type !== 'blitz') {
+      parts.push(field(q.type === 'emoji' ? 'Frage (optional)' : 'Frage', input(q, 'prompt', { rows: 3 })));
+    }
+    if (q.type === 'emoji') {
+      parts.push(field('Emojis – eine Zeile pro Schritt', hintsInput(q, 'z. B.\n🐑👦\n🪨\n🎯'),
+        'Jede Zeile wird mit „Weiter“ einzeln aufgedeckt. Emojis einfügen: Mac Ctrl+Cmd+Leertaste, Windows Win+Punkt.'));
+    }
+    if (q.type === 'reveal') {
+      parts.push(mediaField(q, 'image', 'Bild', 'image/*'));
+      parts.push(field('Hinweise – eine Zeile pro Hinweis', hintsInput(q, 'z. B.\nAltes Testament\nFamilie'),
+        'Werden nacheinander aufgedeckt. Ein Bild ist optional.'));
+    }
+    if (q.type === 'standard' || q.type === 'estimate') parts.push(mediaField(q, 'image', 'Bild (optional)', 'image/*'));
+    if (q.type === 'audio') parts.push(audioFields(q));
+    if (q.type === 'blitz') parts.push(blitzFields(q));
+
+    if (q.type !== 'blitz') {
+      parts.push(
+        field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
+        field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
+        bonusFields(q),
+      );
+    }
+    parts.push(field('Notizen für die Moderation', input(q, 'notes', { rows: 2 }), 'Nur in der Moderator-Ansicht sichtbar.'));
+    parts.push(
+      h('div', { class: 'row form-foot' },
+        h('button', {
+          onclick: () => {
+            arr.splice(arr.indexOf(q), 1);
+            (kids ? c.questions : c.kidsQuestions).push(q);
+            sel.kids = !kids;
+            touch();
+            renderAll();
+          },
+        }, kids ? '→ zur normalen Frage machen' : '→ zur Kinderfrage machen'),
+      ),
+    );
+    regions.form.replaceChildren(h('h3', {}, kids ? '🧒 Kinderfrage bearbeiten' : 'Frage bearbeiten'), ...parts);
+  }
+
+  function changeType(arr, q, type) {
+    const fresh = createQuestion(type, q.points);
+    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints'];
+    for (const k of keep) fresh[k] = q[k];
+    if (type === 'audio' && q.audio) fresh.audio = q.audio;
+    if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
+    arr[arr.indexOf(q)] = fresh;
+    touch();
+    renderForm();
+  }
+
+  function hintsInput(q, placeholder) {
+    const el = h('textarea', { rows: 6, placeholder, class: 'hints' });
+    el.value = q.hints.join('\n');
+    el.addEventListener('input', () => {
+      q.hints = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
+      touch();
+    });
+    return el;
+  }
+
+  function mediaField(obj, key, label, accept) {
+    const rel = obj[key];
+    const isImage = accept.startsWith('image');
+    return field(label,
+      h('div', { class: 'media-field' },
+        rel
+          ? isImage
+            ? h('img', { src: mediaUrl(rel), class: 'thumb', alt: '' })
+            : h('audio', { src: mediaUrl(rel), controls: true, preload: 'metadata' })
+          : h('span', { class: 'muted small' }, 'keine Datei'),
+        h('button', {
+          onclick: async () => {
+            const newRel = await upload(accept);
+            if (!newRel) return;
+            obj[key] = newRel;
+            touch();
+            renderForm();
+            renderSettings();
+          },
+        }, rel ? 'Ersetzen …' : 'Datei wählen …'),
+        rel ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { obj[key] = null; touch(); renderForm(); renderSettings(); } }, '✕') : null,
+      ),
+    );
+  }
+
+  function audioFields(q) {
+    const a = q.audio;
+    const wrap = h('div', { class: 'sub-box' });
+    const player = a.file ? h('audio', { src: mediaUrl(a.file), controls: true, preload: 'metadata' }) : null;
+    const startInput = input(a, 'start', { type: 'number' });
+    const stagesInput = h('input', { type: 'text', placeholder: 'z. B. 2, 4, 10' });
+    stagesInput.value = (a.stages || []).join(', ');
+    stagesInput.addEventListener('input', () => {
+      a.stages = stagesInput.value.split(/[,;\s]+/).map(Number).filter((n) => n > 0);
+      touch();
+      renderStageButtons();
+    });
+    const stageButtons = h('div', { class: 'row' });
+    function renderStageButtons() {
+      stageButtons.replaceChildren(
+        ...(a.stages || []).map((s, i) =>
+          h('button', { disabled: !a.file, onclick: () => { player?.pause(); sound.playClip(a.file, Number(a.start) || 0, s); } }, `▶ ${i + 1}: ${s} s`),
+        ),
+        h('button', { onclick: () => sound.stop() }, '■'),
+      );
+    }
+    renderStageButtons();
+    wrap.append(
+      field('Audiodatei (MP3, M4A, WAV …)',
+        h('div', { class: 'media-field' },
+          player || h('span', { class: 'muted small' }, 'keine Datei'),
+          h('button', {
+            onclick: async () => {
+              const rel = await upload('audio/*');
+              if (!rel) return;
+              a.file = rel;
+              touch();
+              renderForm();
+            },
+          }, a.file ? 'Ersetzen …' : 'Datei wählen …'),
+        ),
+      ),
+      h('div', { class: 'form-grid' },
+        field('Startstelle (Sekunden)', startInput),
+        field('Ausschnitte (Sekunden)', stagesInput, 'Mit „Weiter“ wird nacheinander jeweils so lange ab der Startstelle gespielt.'),
+      ),
+      player
+        ? h('button', {
+            class: 'small-btn',
+            onclick: () => {
+              a.start = Math.round(player.currentTime * 10) / 10;
+              startInput.value = a.start;
+              touch();
+            },
+          }, '⤓ Aktuelle Player-Position als Startstelle übernehmen')
+        : '',
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Ausschnitte testen'), stageButtons),
+    );
+    return wrap;
+  }
+
+  function blitzFields(q) {
+    const b = q.blitz;
+    const rows = h('div', { class: 'blitz-rows' });
+    const countLabel = h('span', { class: 'field-label' });
+    function renderRows() {
+      countLabel.textContent = `Fragen (${b.items.length})`;
+      rows.replaceChildren(
+        ...b.items.map((it, i) =>
+          h('div', { class: 'blitz-row' },
+            h('span', { class: 'muted small num' }, `${i + 1}.`),
+            input(it, 'q', { placeholder: 'Frage', cls: 'grow' }),
+            input(it, 'a', { placeholder: 'Antwort', cls: 'grow' }),
+            h('button', { class: 'icon', title: 'Entfernen', onclick: () => { b.items.splice(i, 1); touch(); renderRows(); } }, '✕'),
+          ),
+        ),
+      );
+    }
+    renderRows();
+    const bulk = h('textarea', { rows: 4, placeholder: 'Mehrere auf einmal einfügen – eine Zeile pro Frage:\nWer baute die Arche? | Noah\nWie viele Jünger? | 12' });
+    return h('div', { class: 'sub-box' },
+      h('div', { class: 'form-grid' },
+        field('Sekunden', input(b, 'seconds', { type: 'number', placeholder: String(quiz.settings.blitzSeconds) }), `leer = ${quiz.settings.blitzSeconds} s`),
+        field('Punkte pro richtiger Antwort', input(b, 'pointsPerCorrect', { type: 'number' })),
+      ),
+      h('div', { class: 'field' }, countLabel, rows),
+      h('button', { class: 'small-btn', onclick: () => { b.items.push({ q: '', a: '' }); touch(); renderRows(); rows.querySelector('.blitz-row:last-child input')?.focus(); } }, '+ Frage'),
+      field('Schnell einfügen', bulk),
+      h('button', {
+        class: 'small-btn',
+        onclick: () => {
+          const added = bulk.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+            const [qq, ...rest] = l.split('|');
+            return { q: qq.trim(), a: rest.join('|').trim() };
+          });
+          b.items.push(...added.filter((x) => x.q));
+          bulk.value = '';
+          touch();
+          renderRows();
+          notify(`${added.length} Blitzfragen hinzugefügt.`, 'ok');
+        },
+      }, 'Übernehmen'),
+    );
+  }
+
+  function bonusFields(q) {
+    const box = h('div', { class: 'sub-box' });
+    const render = () => {
+      box.replaceChildren(
+        h('label', { class: 'check' },
+          h('input', {
+            type: 'checkbox',
+            checked: Boolean(q.bonus),
+            onchange: (e) => { q.bonus = e.target.checked ? { points: 50, text: '' } : null; touch(); render(); },
+          }),
+          ' Bonusfrage (z. B. „+50 für den Namen“)'),
+        q.bonus
+          ? h('div', { class: 'form-grid' },
+              field('Bonuspunkte', input(q.bonus, 'points', { type: 'number' })),
+              field('Bonus-Frage / Antwort', input(q.bonus, 'text', { placeholder: 'z. B. Name des Jungen: Eutychus' })),
+            )
+          : '',
+      );
+    };
+    render();
+    return box;
+  }
+
+  // ---------- Einstellungen & Prüfung ----------
+  function renderSettings() {
+    const s = quiz.settings;
+    regions.settings.replaceChildren(...[
+      field('Blitzrunde: Sekunden', input(s, 'blitzSeconds', { type: 'number' })),
+      mediaField(s.sounds, 'start', 'Startton', 'audio/*'),
+      mediaField(s.sounds, 'stop', 'Stoppton', 'audio/*'),
+      !s.sounds.start || !s.sounds.stop
+        ? h('button', {
+            class: 'small-btn',
+            onclick: async () => { await addDefaultSounds(window.studio, quiz); touch(); renderSettings(); },
+          }, 'Standardtöne verwenden')
+        : null,
+    ].filter(Boolean));
+  }
+
+  function renderChecks() {
+    const problems = validateQuiz(quiz);
+    regions.checks.replaceChildren(
+      problems.length
+        ? h('ul', { class: 'problems' }, problems.slice(0, 12).map((p) => h('li', {}, p)), problems.length > 12 ? h('li', {}, `… und ${problems.length - 12} weitere`) : null)
+        : h('p', { class: 'ok-text' }, '✓ Alles vollständig'),
+    );
+  }
+
+  // ---------- Vorschau ----------
+  function renderPreview() {
+    const found = findQ();
+    let current = null;
+    if (found && previewPhase !== 'board') {
+      const q = found.q;
+      const blitz = q.type === 'blitz';
+      current = {
+        qid: q.id,
+        phase: blitz ? (previewPhase === 'answer' ? 'result' : 'ready') : previewPhase,
+        step: q.hints.length,
+        audioStage: (q.audio?.stages?.length || 1) - 1,
+        audioPlayingUntil: 0,
+        blitz: blitz ? { teamId: null, correct: 3, index: 0, results: [], endsAt: 0, seconds: q.blitz?.seconds || quiz.settings.blitzSeconds } : null,
+      };
+    }
+    const game = { teams: [], played: {}, log: [], kids: true, current, timer: null, showScores: false };
+    const tab = (id, label) => h('button', { class: previewPhase === id ? 'on' : '', onclick: () => { previewPhase = id; renderPreview(); } }, label);
+    regions.preview.replaceChildren(
+      h('div', { class: 'row preview-tabs' }, h('span', { class: 'muted small grow' }, 'Vorschau'), tab('board', 'Brett'), tab('question', 'Frage'), tab('answer', 'Antwort')),
+      h('div', { class: 'preview' }, renderStage({ quiz, game, mediaUrl })),
+    );
+  }
+
+  renderAll();
+}

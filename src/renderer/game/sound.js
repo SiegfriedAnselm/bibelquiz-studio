@@ -32,10 +32,21 @@ export class SoundPlayer {
     }
     const begin = () => {
       if (token !== this.token) return;
-      clearTimeout(this.clipTimer);
+      clearInterval(this.clipTimer);
       this.clip.currentTime = start;
       this.clip.play().catch((err) => console.warn('Audio konnte nicht abgespielt werden', err));
-      if (seconds > 0) this.clipTimer = setTimeout(() => this.clip.pause(), seconds * 1000);
+      if (seconds > 0) {
+        // Gestoppt wird nach Liedposition, nicht nach Stoppuhr: Ladepausen und Ruckler
+        // verkürzen den Ausschnitt so nicht.
+        const end = start + seconds;
+        this.clipTimer = setInterval(() => {
+          if (token !== this.token) return clearInterval(this.clipTimer);
+          if (this.clip.currentTime >= end || this.clip.ended) {
+            clearInterval(this.clipTimer);
+            this.clip.pause();
+          }
+        }, 40);
+      }
     };
     if (this.clip.readyState >= 1) begin();
     else this.clip.addEventListener('loadedmetadata', begin, { once: true });
@@ -43,7 +54,7 @@ export class SoundPlayer {
 
   stop() {
     this.token = (this.token || 0) + 1;
-    clearTimeout(this.clipTimer);
+    clearInterval(this.clipTimer);
     this.clip.pause();
   }
 }

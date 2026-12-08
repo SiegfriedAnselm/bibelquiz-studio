@@ -3,6 +3,7 @@ import { showHome } from './views/home.js';
 import { showSetup } from './views/setup.js';
 import { showPlay, leavePlay } from './views/play.js';
 import { showBeamer } from './views/beamer.js';
+import { showEditor, leaveEditor } from './views/editor.js';
 
 const root = document.getElementById('app');
 
@@ -21,7 +22,9 @@ async function route() {
   if (view === 'beamer') return showBeamer(root);
   if (view !== 'play' && view !== 'solo') leavePlay();
   try {
-    if (view === 'setup' && id) await showSetup(root, id);
+    await leaveEditor(); // speichert offene Änderungen
+    if (view === 'edit' && id) await showEditor(root, id);
+    else if (view === 'setup' && id) await showSetup(root, id);
     else if (view === 'play' && id) await showPlay(root, id);
     else if (view === 'solo' && id) await showPlay(root, id, { solo: true });
     else await showHome(root);
