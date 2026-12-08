@@ -45,8 +45,18 @@ export function createQuiz(title = 'Neues Bibelquiz') {
   };
 }
 
+/**
+ * Wer antwortet in einer Kategorie?
+ *  - team  nur das Team, das das Feld gewählt hat (Standard)
+ *  - all   alle Teams gleichzeitig (z. B. auf Zettel); jedes richtige Team bekommt die Punkte
+ */
+export const ANSWER_MODES = {
+  team: 'Nur das wählende Team',
+  all: 'Alle Teams',
+};
+
 export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0]) {
-  return { id: newId('cat'), name, color, questions: [], kidsQuestions: [] };
+  return { id: newId('cat'), name, color, answerMode: 'team', questions: [], kidsQuestions: [] };
 }
 
 /**
@@ -60,6 +70,7 @@ export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0
  *  - blitz      { seconds, pointsPerCorrect, items: [{ q, a }] } (blitz)
  *  - label      Optionaler Text für das Feld am Brett statt der Punktzahl (z. B. "Blitz")
  *  - notes      Notizen nur für die Moderation
+ *  - othersCanAnswer  Bei falscher Antwort dürfen die anderen Teams antworten (halbe Punkte)
  */
 export function createQuestion(type = 'standard', points = 100) {
   const q = {
@@ -76,6 +87,7 @@ export function createQuestion(type = 'standard', points = 100) {
     audio: null,
     blitz: null,
     notes: '',
+    othersCanAnswer: false,
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
@@ -102,6 +114,7 @@ export function normalizeQuiz(raw) {
   };
   quiz.categories = (raw.categories || []).map((c, i) => {
     const cat = { ...createCategory(c.name, c.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]), ...c };
+    if (!ANSWER_MODES[cat.answerMode]) cat.answerMode = 'team';
     cat.questions = (c.questions || []).map(normalizeQuestion);
     cat.kidsQuestions = (c.kidsQuestions || []).map(normalizeQuestion);
     return cat;
@@ -114,6 +127,7 @@ function normalizeQuestion(raw) {
   const q = { ...createQuestion(type, Number(raw.points) || 0), ...raw, type };
   q.points = Number(q.points) || 0;
   q.hints = Array.isArray(q.hints) ? q.hints.map(String) : [];
+  q.othersCanAnswer = Boolean(q.othersCanAnswer);
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
   return q;
@@ -132,6 +146,11 @@ export function collectMedia(quiz) {
     }
   }
   return [...files];
+}
+
+/** Punkte für ein Team, das nach einer falschen Antwort „klaut“ (halbe Punkte, auf 5 gerundet). */
+export function halfPoints(points) {
+  return Math.round((Number(points) || 0) / 10) * 5;
 }
 
 /** Text, der am Brett im Feld steht. */

@@ -1,7 +1,7 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel } from '../../shared/model.js';
-import { GameEngine, teamScores, currentPoints, stepCount, findQuestion } from '../game/engine.js';
+import { QUESTION_TYPES, boardLabel, halfPoints } from '../../shared/model.js';
+import { GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 
@@ -154,6 +154,12 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     shell.bar.replaceChildren(
           h('button', { onclick: () => (location.hash = '') }, '← Beenden'),
           h('strong', { class: 'grow' }, quiz.title),
+          h('label', { class: 'turn-pick', style: { '--team': engine.turnTeam?.color || '#888' } },
+            'An der Reihe: ',
+            h('select', { onchange: (e) => engine.setTurn(e.target.value) },
+              game.teams.map((t) => h('option', { value: t.id, selected: t.id === game.turnTeamId }, t.name)),
+            ),
+          ),
           beamerOpen
             ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
             : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
@@ -193,6 +199,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       const done = total.filter((id) => game.played[id]).length;
       return [
         h('h2', {}, 'Spielbrett'),
+        engine.turnTeam
+          ? h('p', { class: 'turn-line', style: { '--team': engine.turnTeam.color } },
+              h('strong', {}, engine.turnTeam.name), ' ist an der Reihe und wählt ein Feld.')
+          : null,
         h('p', {}, `${done} von ${total.length} Feldern gespielt.`),
         h('p', { class: 'muted' }, 'Feld in der Vorschau anklicken oder mit den Pfeiltasten auswählen und Enter drücken.'),
         game.log.length ? renderLog() : null,
@@ -210,6 +220,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       ),
       q.prompt ? h('p', { class: 'panel-prompt' }, multiline(q.prompt)) : null,
       q.type === 'blitz' ? renderBlitzPanel(q) : renderAnswerBox(q),
+      q.type === 'blitz' ? null : renderJudgeBox(q),
       q.type === 'emoji' || q.type === 'reveal' ? renderHints(q, cur) : null,
       q.type === 'audio' ? renderAudioPanel(q, cur) : null,
       q.notes ? h('div', { class: 'notes' }, '📝 ', multiline(q.notes)) : null,
@@ -224,6 +235,71 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       q.reference ? h('div', { class: 'muted' }, q.reference) : null,
       q.bonus?.points ? h('div', { class: 'bonus' }, `Bonus +${q.bonus.points}: `, multiline(q.bonus.text)) : null,
     );
+  }
+
+  // ---------- Richtig / Falsch ----------
+  function renderJudgeBox(q) {
+    const st = judgeState(quiz, game);
+    if (!st) return null;
+    const cur = game.current;
+    const turn = engine.turnTeam;
+    const teamName = (id) => game.teams.find((t) => t.id === id)?.name || '?';
+    const pickButtons = (teams, pts) =>
+      h('div', { class: 'pick-teams' },
+        teams.map((t) => {
+          const on = st.others.includes(t.id);
+          const key = game.teams.indexOf(t) + 1;
+          return h('button', {
+            class: `pick${on ? ' on-good' : ''}`, style: { '--team': t.color },
+            onclick: () => engine.toggleTeamCorrect(t.id), title: `Taste ${key}`,
+          }, h('span', { class: 'pick-mark' }, on ? '✔' : '○'), ` ${t.name}`, h('span', { class: 'muted small' }, ` +${pts}`));
+        }),
+      );
+    const reset = h('button', { class: 'small-btn', onclick: () => engine.resetJudging() }, '↺ Bewertung zurücksetzen');
+
+    let body;
+    if (st.mode === 'all') {
+      if (cur.phase === 'intro') {
+        body = [h('p', { class: 'muted' }, '👥 Alle Teams antworten. Zuerst die Frage zeigen.')];
+      } else if (st.picking) {
+        body = [
+          h('div', { class: 'judge-title' }, `👥 Welche Teams haben richtig? (je +${q.points})`),
+          pickButtons(game.teams, q.points),
+          h('p', { class: 'muted small' }, 'Dann unten „Fertig – Antwort zeigen“.'),
+        ];
+      } else {
+        body = [
+          h('div', { class: 'judge-title' }, st.others.length ? `✔ Richtig: ${st.others.map(teamName).join(', ')}` : '✘ Kein Team hatte recht.'),
+          cur.judge ? reset : null,
+        ];
+      }
+    } else if (!st.first) {
+      body = [
+        h('div', { class: 'judge-title' },
+          turn ? h('span', { class: 'team-dot', style: { background: turn.color } }) : null,
+          turn ? `${turn.name} ist dran – ${q.points} Punkte` : 'Kein Team ausgewählt'),
+        h('div', { class: 'row judge-buttons' },
+          h('button', { class: 'good', onclick: () => engine.judge(true), title: 'J' }, '✔ Richtig'),
+          h('button', { class: 'danger', onclick: () => engine.judge(false), title: 'N' }, '✘ Falsch'),
+        ),
+        q.othersCanAnswer ? h('p', { class: 'muted small' }, `Bei falsch dürfen die anderen Teams antworten (+${halfPoints(q.points)}).`) : null,
+      ];
+    } else if (st.stealOpen) {
+      body = [
+        h('div', { class: 'judge-title bad' }, `✘ ${turn?.name || ''} falsch – andere Teams dürfen antworten`),
+        pickButtons(game.teams.filter((t) => t.id !== game.turnTeamId), halfPoints(q.points)),
+        h('p', { class: 'muted small' }, 'Wer hat richtig geantwortet? Dann unten „Fertig – Antwort zeigen“.'),
+        reset,
+      ];
+    } else {
+      const stolen = st.others.length ? ` · halbe Punkte: ${st.others.map(teamName).join(', ')}` : '';
+      body = [
+        h('div', { class: `judge-title ${st.first === 'correct' ? 'good' : 'bad'}` },
+          st.first === 'correct' ? `✔ Richtig – ${turn?.name || ''} +${q.points}` : `✘ Falsch${stolen}`),
+        reset,
+      ];
+    }
+    return h('div', { class: 'judge-box' }, ...body.filter(Boolean));
   }
 
   function renderHints(q, cur) {
@@ -245,8 +321,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       h('div', { class: 'row' },
         h('button', { onclick: () => engine.replayAudio(), title: 'P' }, '↻ Wiederholen'),
         h('button', { onclick: () => engine.stopAudio() }, '■ Stopp'),
-        h('button', { onclick: () => engine.playFullSong() }, '♫ Ganzes Lied'),
       ),
+      cur.audioFull
+        ? h('button', { class: 'full-song on', onclick: () => engine.stopAudio(), title: 'L' }, '■ Ganzes Lied stoppen')
+        : h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' }, '♫ Ganzes Lied abspielen (von Anfang an)'),
     );
   }
 
@@ -299,6 +377,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     }
     if (cur.phase === 'intro') return 'Frage zeigen';
     if (cur.phase === 'answer') return 'Zurück zum Brett';
+    if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
     if (q.type === 'audio') {
       const stages = q.audio?.stages || [];
       if (q.audio?.file && cur.audioStage < stages.length - 1) {
@@ -342,10 +421,14 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     return [
       ...game.teams.map((t, i) => {
         const got = awarded.filter((e) => e.teamId === t.id).reduce((n, e) => n + e.delta, 0);
-        return h('div', { class: 'team-card', style: { '--team': t.color } },
-          h('div', { class: 'team-top' },
+        const isTurn = t.id === game.turnTeamId;
+        return h('div', { class: `team-card${isTurn ? ' turn' : ''}`, style: { '--team': t.color } },
+          h('div', {
+            class: 'team-top', title: isTurn ? 'Dieses Team ist an der Reihe' : 'Klicken: dieses Team ist an der Reihe',
+            onclick: () => engine.setTurn(t.id),
+          },
             h('span', { class: 'team-key' }, String(i + 1)),
-            h('span', { class: 'team-name' }, t.name),
+            h('span', { class: 'team-name' }, isTurn ? '▶ ' : '', t.name),
             h('span', { class: 'team-score' }, String(scores[t.id])),
           ),
           game.current

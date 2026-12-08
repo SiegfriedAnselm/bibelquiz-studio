@@ -44,10 +44,16 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
    - [ ] Stimmt der Punktestand?
    - [ ] Funktioniert Alt+Zahl auf dem Mac mit deutscher Tastatur?
-7. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
-8. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
-9. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
-10. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
+7. [ ] **Wer ist dran / Richtig–Falsch:**
+   - [ ] Beim Start ein anderes Team als Team 1 beginnen lassen. Steht oben auf dem Beamer „… ist an der Reihe“?
+   - [ ] **Richtig** klicken: Leuchtet der Beamer grün, ist der Ton zu hören, sind die Punkte gebucht? Ist danach das nächste Team dran?
+   - [ ] **Falsch** bei einer Frage mit „andere Teams dürfen antworten“: rot, dann ein anderes Team anklicken. Bekommt es die halben Punkte?
+   - [ ] Kategorie auf „Alle Teams“ stellen und zwei Teams als richtig markieren.
+   - [ ] Ohrwurm: **♫ Ganzes Lied abspielen** und wieder stoppen.
+8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
+9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
+10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
+11. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
     Lässt sich das Beamer-Fenster über den Knopf wieder öffnen?
 
 ## C. Austausch über Dropbox

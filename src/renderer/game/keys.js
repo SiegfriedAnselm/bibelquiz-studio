@@ -1,18 +1,23 @@
 // Tastatursteuerung – gleich in Moderation, Einzelbildschirm und Beamer-Fenster.
 // Präsentations-Fernbedienungen ("Clicker") senden meist PageDown/PageUp – die funktionieren auch.
 
+import { judgeState } from './engine.js';
+
 export const KEY_HELP = [
   ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, zurück zum Brett)'],
   ['← / Bild↑', 'Einen Schritt zurück'],
   ['Esc', 'Zurück zum Brett'],
   ['Pfeiltasten + Enter', 'Am Brett: Feld auswählen und öffnen'],
-  ['1 – 9', 'Punkte der Frage an Team 1–9'],
+  ['J / R', 'Antwort richtig (Punkte gehen automatisch an das Team, das dran ist)'],
+  ['N', 'Antwort falsch (bzw. Blitzrunde: weiter)'],
+  ['1 – 9', 'Punkte an Team 1–9 – bei „Alle Teams“ / Klau-Runde: Team 1–9 richtig'],
   ['Umschalt + 1 – 9', 'Punkte bei Team 1–9 abziehen'],
   ['Alt + 1 – 9', 'Bonuspunkte an Team 1–9'],
   ['Z', 'Letzte Punktebuchung rückgängig'],
   ['S', 'Punktestand ein/aus'],
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
+  ['L', 'Ohrwurm: ganzes Lied abspielen / stoppen'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
   ['F', 'Vollbild'],
   ['H', 'Diese Hilfe'],
@@ -38,7 +43,9 @@ export function handleKey(engine, k, hooks = {}) {
 
   if (digit) {
     const i = Number(digit[1]) - 1;
-    if (k.alt) engine.awardBonus(i);
+    const team = engine.game.teams[i];
+    if (!k.alt && !k.shift && team && judgeState(engine.quiz, engine.game)?.picking) engine.toggleTeamCorrect(team.id);
+    else if (k.alt) engine.awardBonus(i);
     else engine.awardCurrent(i, k.shift ? -1 : 1);
     return true;
   }
@@ -72,6 +79,16 @@ export function handleKey(engine, k, hooks = {}) {
       return true;
     case 'KeyN':
       if (blitzRunning) engine.blitzSkip();
+      else if (!onBoard) engine.judge(false);
+      return true;
+    case 'KeyJ':
+    case 'KeyR':
+      if (blitzRunning) engine.blitzCorrect();
+      else if (!onBoard) engine.judge(true);
+      return true;
+    case 'KeyL':
+      if (cur?.audioFull) engine.stopAudio();
+      else engine.playFullSong();
       return true;
     case 'Escape':
     case 'Backspace':

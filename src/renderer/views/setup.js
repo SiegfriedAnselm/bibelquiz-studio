@@ -18,6 +18,7 @@ export async function showSetup(root, quizId) {
       color: t.color || TEAM_COLORS[i % TEAM_COLORS.length],
     })),
     kids: saved ? Boolean(saved.kids) : false,
+    startTeam: 0, // Index des Teams, das beginnt; -1 = Zufall
     mode: info.displays > 1 ? 'beamer' : 'solo',
   };
 
@@ -26,7 +27,16 @@ export async function showSetup(root, quizId) {
     location.hash = `${state.mode === 'beamer' ? 'play' : 'solo'}/${quiz.id}`;
   };
 
+  const startSelect = h('select', { class: 'start-team', onchange: (e) => (state.startTeam = Number(e.target.value)) });
+  function renderStartOptions() {
+    startSelect.replaceChildren(
+      ...state.teams.map((t, i) => h('option', { value: i, selected: state.startTeam === i }, t.name.trim() || `Team ${i + 1}`)),
+      h('option', { value: -1, selected: state.startTeam === -1 }, '🎲 Zufällig'),
+    );
+  }
+
   function render() {
+    renderStartOptions();
     const savedInfo = saved && (saved.log?.length || Object.keys(saved.played || {}).length)
       ? (() => {
           const scores = teamScores(saved);
@@ -57,11 +67,15 @@ export async function showSetup(root, quizId) {
                 h('input', { type: 'color', value: t.color, oninput: (e) => (t.color = e.target.value) }),
                 h('input', {
                   type: 'text', value: t.name, placeholder: `Team ${i + 1}`,
-                  oninput: (e) => (t.name = e.target.value),
+                  oninput: (e) => { t.name = e.target.value; renderStartOptions(); },
                 }),
                 h('button', {
                   class: 'icon', title: 'Team entfernen', disabled: state.teams.length <= 2,
-                  onclick: () => { state.teams.splice(i, 1); render(); },
+                  onclick: () => {
+                    state.teams.splice(i, 1);
+                    if (state.startTeam >= state.teams.length) state.startTeam = 0;
+                    render();
+                  },
                 }, '✕'),
               ),
             ),
@@ -75,6 +89,12 @@ export async function showSetup(root, quizId) {
             },
           }, '+ Team hinzufügen'),
           h('p', { class: 'muted small' }, 'Die Teams bekommen die Tasten 1–9 für die Punktevergabe.'),
+        ),
+
+        h('section', { class: 'card' },
+          h('h3', {}, 'Wer beginnt?'),
+          h('div', { class: 'row' }, startSelect,
+            h('span', { class: 'muted small' }, 'Danach ist reihum das nächste Team dran. Im Spiel kann man das jederzeit ändern.')),
         ),
 
         h('section', { class: 'card' },
@@ -109,7 +129,8 @@ export async function showSetup(root, quizId) {
             onclick: () => {
               if (savedInfo && !confirm('Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?')) return;
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
-              start(createGame(quiz, { teams, kids: state.kids }));
+              const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
+              start(createGame(quiz, { teams, kids: state.kids, startTeam }));
             },
           }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
         ),

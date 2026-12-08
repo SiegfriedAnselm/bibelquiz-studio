@@ -31,6 +31,11 @@ Alle Medien stecken in der Datei.
 Links stehen die **Kategorien**: hinzufügen, umbenennen, Farbe wählen, verschieben, löschen.
 Kategorien und Fragen pro Kategorie sind frei wählbar.
 
+Pro Kategorie stellst du ein, **wer antwortet**:
+
+- **Nur das wählende Team** (Standard): Das Team, das dran ist, antwortet.
+- **Alle Teams:** Alle antworten gleichzeitig (z. B. auf Zettel). Beim Spielen kreuzt du an, welche Teams richtig lagen. Jedes davon bekommt die vollen Punkte.
+
 In der Mitte stehen die **Fragen** der gewählten Kategorie, mit zwei Reitern:
 
 - **Fragen:** die normalen Felder auf dem Brett.
@@ -53,6 +58,7 @@ Bei jeder Frage kannst du eintragen:
 - Antwort und Bibelstelle
 - Bild
 - **Bonus**, z. B. +50 für die Bibelstelle
+- **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 
 Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „Aktuelle Player-Position übernehmen“ hilft dabei.
@@ -69,14 +75,31 @@ Alles wird automatisch gespeichert.
 
 1. **▶ Spielen** klicken.
 2. Teams anlegen (2–9) mit Namen und Farbe.
-3. Optional **Kinder spielen mit** einschalten.
-4. Den Modus wählen:
+3. Unter **Wer beginnt?** das Startteam wählen (oder 🎲 Zufällig). Danach ist reihum das nächste Team dran.
+   Oben auf dem Beamer steht immer „*Team …* ist an der Reihe“. In der Moderator-Ansicht lässt sich das jederzeit ändern
+   (Auswahl oben oder Klick auf die Team-Karte unten).
+4. Optional **Kinder spielen mit** einschalten.
+5. Den Modus wählen:
    - **Beamer als zweiter Bildschirm** (empfohlen):
      - Der Beamer zeigt das Quiz im Vollbild.
      - Der Laptop zeigt die Moderator-Ansicht mit Antworten, Notizen, Blitzrunden-Fragen und Punkteknöpfen.
      - Im Browser öffnet sich der Beamer als eigenes Fenster. Dieses Fenster auf den Beamer ziehen und dort doppelklicken oder **F** drücken für Vollbild.
    - **Nur ein Bildschirm / gespiegelt:** Nur die Quiz-Ansicht. Die Steuerung läuft komplett über die Tastatur.
-5. Der Spielstand wird laufend gespeichert. Nach einem Absturz oder Neustart bietet das Programm **Fortsetzen** an.
+6. Der Spielstand wird laufend gespeichert. Nach einem Absturz oder Neustart bietet das Programm **Fortsetzen** an.
+
+### Richtig oder falsch?
+
+In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **✔ Richtig** und **✘ Falsch**:
+
+- **Richtig:** Der Beamer leuchtet grün auf, die Punkte gehen automatisch an das Team und die Antwort erscheint. Danach geht es mit „Zurück zum Brett“ weiter.
+- **Falsch:** Der Beamer leuchtet rot auf.
+  - Ist bei der Frage „andere Teams dürfen antworten“ angehakt, steht auf dem Beamer „Die anderen Teams dürfen antworten“.
+    Du klickst die Teams an, die richtig lagen (halbe Punkte), dann **Fertig – Antwort zeigen**.
+  - Sonst erscheint direkt die Antwort.
+- In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
+- Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
+
+Beim **Ohrwurm** gibt es außerdem **♫ Ganzes Lied abspielen**: Das spielt das Lied von Anfang an, z. B. wenn keiner draufkommt oder nach der Auflösung.
 
 ### Tasten
 
@@ -86,13 +109,16 @@ Alles wird automatisch gespeichert.
 | ← / Bild↑ | Einen Schritt zurück |
 | Esc | Zurück zum Brett |
 | Pfeiltasten + Enter | Am Brett ein Feld auswählen und öffnen |
-| 1 – 9 | Punkte der Frage an Team 1–9 |
+| J oder R | Antwort richtig |
+| N | Antwort falsch |
+| 1 – 9 | Punkte der Frage an Team 1–9. Bei „Alle Teams“ oder wenn die anderen Teams antworten dürfen: Team 1–9 als richtig markieren |
 | Umschalt + 1 – 9 | Punkte bei Team 1–9 abziehen |
 | Alt + 1 – 9 | Bonuspunkte an Team 1–9 |
 | Z | Letzte Punktebuchung rückgängig machen |
 | S | Punktestand ein/aus |
 | T | Timer starten/stoppen |
 | P | Ohrwurm: Ausschnitt wiederholen |
+| L | Ohrwurm: ganzes Lied abspielen / stoppen |
 | Enter / N | Blitzrunde: richtig / weiter |
 | F | Vollbild |
 | H | Hilfe |

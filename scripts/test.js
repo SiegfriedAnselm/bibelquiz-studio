@@ -140,4 +140,80 @@ await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () =
   assert.deepEqual(q.categories[0].questions[1].blitz.items, []);
 });
 
+// ---------- Spiel-Engine (ohne Fenster: Audio und Speichern werden ersetzt) ----------
+globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Promise.resolve(); } };
+globalThis.window ||= { studio: { saveGame: async () => {} } };
+const { GameEngine, createGame, teamScores } = await import('../src/renderer/game/engine.js');
+
+function engineFor(answerMode = 'team', othersCanAnswer = false) {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', answerMode, questions: [{ id: 'q1', points: 100, answer: 'x', othersCanAnswer }, { id: 'q2', points: 200, answer: 'y' }] }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], startTeam: 1 });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau, gruen] = game.teams.map((t) => t.id);
+  return { engine, game, rot, blau, gruen, done: () => engine.dispose() };
+}
+
+await test('Startteam und reihum weiter', () => {
+  const { engine, game, blau, gruen, rot, done } = engineFor();
+  assert.equal(game.turnTeamId, blau);
+  engine.openQuestion('q1'); engine.next(); engine.judge(true); engine.closeQuestion();
+  assert.equal(game.turnTeamId, gruen);
+  engine.openQuestion('q2'); engine.closeQuestion(); // nicht gespielt → bleibt dran
+  assert.equal(game.turnTeamId, gruen);
+  engine.openQuestion('q2'); engine.next(); engine.judge(false); engine.closeQuestion();
+  assert.equal(game.turnTeamId, rot);
+  done();
+});
+
+await test('Richtig bucht Punkte automatisch und zeigt die Antwort', () => {
+  const { engine, game, blau, done } = engineFor();
+  engine.openQuestion('q1'); engine.next(); engine.judge(true);
+  assert.equal(teamScores(game)[blau], 100);
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(game.flash.kind, 'good');
+  engine.judge(true); // doppelt drücken bucht nicht doppelt
+  assert.equal(teamScores(game)[blau], 100);
+  engine.resetJudging();
+  assert.equal(teamScores(game)[blau], 0);
+  done();
+});
+
+await test('Falsch mit Klau-Runde: andere Teams bekommen halbe Punkte', () => {
+  const { engine, game, rot, blau, gruen, done } = engineFor('team', true);
+  engine.openQuestion('q1'); engine.next(); engine.judge(false);
+  assert.equal(game.flash.kind, 'bad');
+  assert.equal(game.current.phase, 'question');
+  engine.toggleTeamCorrect(blau); // Team, das dran war, darf nicht klauen
+  engine.toggleTeamCorrect(rot);
+  engine.toggleTeamCorrect(gruen);
+  engine.toggleTeamCorrect(gruen); // wieder abgewählt
+  engine.next(); // = Fertig
+  assert.equal(game.current.phase, 'answer');
+  assert.deepEqual(teamScores(game), { [rot]: 50, [blau]: 0, [gruen]: 0 });
+  done();
+});
+
+await test('Falsch ohne Klau-Runde zeigt direkt die Antwort', () => {
+  const { engine, game, done } = engineFor('team', false);
+  engine.openQuestion('q1'); engine.next(); engine.judge(false);
+  assert.equal(game.current.phase, 'answer');
+  done();
+});
+
+await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte', () => {
+  const { engine, game, rot, blau, gruen, done } = engineFor('all');
+  engine.openQuestion('q1'); engine.next();
+  engine.judge(true); // gilt hier nicht
+  engine.toggleTeamCorrect(rot); engine.toggleTeamCorrect(gruen);
+  engine.finishJudging();
+  assert.deepEqual(teamScores(game), { [rot]: 100, [blau]: 0, [gruen]: 100 });
+  assert.equal(game.current.phase, 'answer');
+  done();
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

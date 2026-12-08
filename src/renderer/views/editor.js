@@ -1,7 +1,7 @@
 // Editor: Quiz, Kategorien, Fragen und Kinderfragen bearbeiten. Speichert automatisch.
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
-  QUESTION_TYPES, DEFAULT_COLORS, createCategory, createQuestion, newId, boardLabel, validateQuiz,
+  QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { renderStage } from '../game/stage.js';
@@ -207,6 +207,15 @@ export async function showEditor(root, quizId) {
         h('input', { type: 'color', value: c.color, title: 'Farbe', oninput: (e) => { c.color = e.target.value; touch(); } }),
         h('button', { class: 'icon', title: 'Kategorie löschen', onclick: () => deleteCategory(c) }, '🗑'),
       ),
+      h('label', { class: 'row answer-mode' },
+        h('span', { class: 'muted small' }, 'Wer antwortet?'),
+        h('select', {
+          onchange: (e) => { c.answerMode = e.target.value; touch(); renderForm(); },
+        }, Object.entries(ANSWER_MODES).map(([k, label]) => h('option', { value: k, selected: (c.answerMode || 'team') === k }, label))),
+        h('span', { class: 'muted small' }, c.answerMode === 'all'
+          ? 'Alle Teams antworten (z. B. auf Zettel) – jedes richtige Team bekommt die Punkte.'
+          : 'Nur das Team, das das Feld gewählt hat, antwortet.'),
+      ),
     );
   }
 
@@ -360,6 +369,18 @@ export async function showEditor(root, quizId) {
         field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
         field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
         bonusFields(q),
+        c.answerMode === 'all'
+          ? h('p', { class: 'muted small' }, '👥 In dieser Kategorie antworten alle Teams – beim Spielen kreuzt du an, welche Teams richtig lagen.')
+          : h('div', { class: 'sub-box' },
+              h('label', { class: 'check' },
+                h('input', {
+                  type: 'checkbox', checked: q.othersCanAnswer,
+                  onchange: (e) => { q.othersCanAnswer = e.target.checked; touch(); },
+                }),
+                h('span', {}, 'Bei falsch dürfen die anderen Teams antworten',
+                  h('br'), h('span', { class: 'muted small' }, `Wer dann richtig antwortet, bekommt die halben Punkte (${halfPoints(q.points)}).`)),
+              ),
+            ),
       );
     }
     parts.push(field('Notizen für die Moderation', input(q, 'notes', { rows: 2 }), 'Nur in der Moderator-Ansicht sichtbar.'));
@@ -381,7 +402,7 @@ export async function showEditor(root, quizId) {
 
   function changeType(arr, q, type) {
     const fresh = createQuestion(type, q.points);
-    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints'];
+    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer'];
     for (const k of keep) fresh[k] = q[k];
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;

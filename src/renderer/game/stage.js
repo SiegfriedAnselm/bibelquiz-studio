@@ -3,8 +3,8 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel } from '../../shared/model.js';
-import { findQuestion, teamScores, currentPoints } from './engine.js';
+import { boardLabel, halfPoints } from '../../shared/model.js';
+import { findQuestion, teamScores, currentPoints, judgeState } from './engine.js';
 
 /**
  * @param {object} opts
@@ -22,6 +22,11 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
 
   if (game.timer) stage.append(renderTimer(game.timer));
   if (game.showScores) stage.append(renderScores(game));
+  // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
+  if (game.flash && Date.now() - game.flash.at < 1500) {
+    stage.append(h('div', { class: `flash flash-${game.flash.kind}` },
+      h('span', {}, game.flash.kind === 'good' ? '✔' : '✘')));
+  }
   return stage;
 }
 
@@ -31,8 +36,11 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
  * so laufen Animationen nicht erneut ab.
  */
 export function stageKey(game, selected = null) {
+  // Das Ankreuzen einzelner Teams sieht das Publikum erst bei der Auflösung.
+  const j = game.current?.judge;
+  const current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
   return JSON.stringify([
-    game.current, game.timer, game.kids, game.played, game.teams, selected,
+    current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null,
   ]);
 }
@@ -66,12 +74,43 @@ function renderBoard({ quiz, game, onCellClick, selected }) {
       h('span', { class: 'cell-label' }, boardLabel(q)),
     );
   };
+  const turn = turnTeam(game);
   return h(
     'div',
-    { class: 'board', style: { '--cols': cats.length, '--rows': rows + kidsRows } },
+    { class: `board${turn ? ' with-turn' : ''}`, style: { '--cols': cats.length, '--rows': rows + kidsRows } },
+    turn ? h('div', { class: 'turn-banner', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist an der Reihe') : null,
     cats.map((cat) => h('div', { class: 'cat-head', style: { '--cat': cat.color } }, cat.name)),
     Array.from({ length: rows }, (_, r) => cats.map((cat) => cell(cat, cat.questions[r], false))),
     Array.from({ length: kidsRows }, (_, r) => cats.map((cat) => cell(cat, cat.kidsQuestions[r], true))),
+  );
+}
+
+function turnTeam(game) {
+  return game.teams?.find((t) => t.id === game.turnTeamId) || null;
+}
+
+/** Wer antwortet gerade? Wird oben auf dem Frage-Bildschirm angezeigt. */
+function renderTurnTag(quiz, game, found) {
+  if (found.q.type === 'blitz') return null;
+  const st = judgeState(quiz, game);
+  const turn = turnTeam(game);
+  if (!st || (!turn && st.mode === 'team')) return null;
+  if (st.mode === 'all') return h('div', { class: 'turn-tag all' }, '👥 Alle Teams antworten!');
+  if (st.stealOpen) {
+    return h('div', { class: 'turn-tag steal' },
+      `🔁 Die anderen Teams dürfen antworten – ${halfPoints(found.q.points)} Punkte`);
+  }
+  return h('div', { class: 'turn-tag', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist dran');
+}
+
+/** Nach der Auflösung: welche Teams haben wie viele Punkte bekommen? */
+function renderResults(game, qid) {
+  const teams = Object.fromEntries(game.teams.map((t) => [t.id, t]));
+  const got = game.log.filter((e) => e.qid === qid && e.auto && teams[e.teamId]);
+  if (!got.length) return null;
+  return h('div', { class: 'results' },
+    got.map((e) => h('span', { class: 'result', style: { '--team': teams[e.teamId].color } },
+      `${teams[e.teamId].name} +${e.delta}`)),
   );
 }
 
@@ -88,6 +127,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
         h('div', { class: 'intro-cat' }, cat.name),
         h('div', { class: 'intro-points' }, boardLabel(q)),
         isKids ? h('div', { class: 'intro-kids' }, '🧒 Kinderfrage') : null,
+        renderTurnTag(quiz, game, found),
       ),
     );
     return wrap;
@@ -100,6 +140,10 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       h('span', { class: 'q-points' }, q.type === 'blitz' ? '⚡ ' + boardLabel(q) : boardLabel(q)),
     ),
   );
+  if (cur.phase !== 'answer') {
+    const tag = renderTurnTag(quiz, game, found);
+    if (tag) wrap.append(h('div', { class: 'turn-row' }, tag));
+  }
 
   const body = h('div', { class: 'q-body' });
   wrap.append(body);
@@ -135,7 +179,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
 
     case 'audio': {
       const stages = q.audio?.stages || [];
-      const playing = cur.audioPlayingUntil > Date.now();
+      const playing = cur.audioPlayingUntil > Date.now() || Boolean(cur.audioFull);
       body.append(
         h('div', { class: 'q-prompt' }, q.prompt || 'Welches Lied ist das?'),
         h('div', { class: `audio-viz${playing ? ' playing' : ''}` },
@@ -175,6 +219,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
           ? h('div', { class: 'answer-bonus' }, `+${q.bonus.points} Bonus: `, multiline(q.bonus.text))
           : null,
       ),
+      renderResults(game, cur.qid),
     );
   }
   return wrap;

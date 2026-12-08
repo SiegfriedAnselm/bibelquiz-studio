@@ -137,6 +137,30 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 .got { margin-left: auto; color: var(--accent); font-weight: 750; }
 .teams-bar .undo { align-self: center; font-size: 1.2rem; }
 
+/* Wer ist dran? */
+.turn-pick { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: var(--muted); white-space: nowrap; }
+.turn-pick select { border-color: var(--team); border-width: 2px; color: var(--text); font-weight: 650; }
+.turn-line { margin: 0; padding: 0.5rem 0.7rem; border-radius: 8px; border-left: 5px solid var(--team); background: var(--panel-2); }
+.team-card.turn { background: color-mix(in srgb, var(--team) 18%, var(--panel)); box-shadow: 0 0 0 2px var(--team) inset; }
+.team-top { cursor: pointer; }
+
+/* Richtig / Falsch */
+.judge-box { display: flex; flex-direction: column; gap: 0.55rem; background: var(--panel-2); border-radius: 8px; padding: 0.7rem 0.8rem; }
+.judge-title { font-weight: 700; display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.judge-title.good { color: var(--good); }
+.judge-title.bad { color: var(--danger); }
+.team-dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; display: inline-block; }
+.judge-buttons button { flex: 1; font-size: 1.15rem; font-weight: 700; padding: 0.75rem 1rem; }
+.pick-teams { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pick { border-left: 5px solid var(--team); }
+.pick .pick-mark { display: inline-block; width: 1.1em; }
+.pick.on-good { background: color-mix(in srgb, var(--good) 35%, var(--panel-2)); border-color: var(--good); border-left-color: var(--team); font-weight: 650; }
+.judge-box .small-btn { align-self: flex-start; margin-top: 0; }
+
+/* Ohrwurm: ganzes Lied */
+.full-song { font-size: 1.05rem; padding: 0.65rem 1rem; border-color: var(--accent); }
+.full-song.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel-2)); color: var(--text); }
+
 /* ---------- Einzelbildschirm & Hilfe ---------- */
 .solo { position: relative; width: 100%; height: 100%; }
 .solo-exit {
@@ -232,3 +256,5 @@ input[type='number'] { font: inherit; color: var(--text); background: var(--bg);
 .form-foot { border-top: 1px solid var(--line); padding-top: 0.7rem; }
 .ed-settings { display: flex; flex-direction: column; gap: 0.6rem; }
 .ed-settings .media-field audio { width: 100%; }
+
+.answer-mode { margin-top: 0.5rem; gap: 0.6rem; }

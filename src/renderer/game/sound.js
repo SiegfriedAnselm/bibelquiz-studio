@@ -6,6 +6,36 @@ export class SoundPlayer {
     this.clip.preload = 'auto';
     this.clipTimer = null;
     this.effects = new Map();
+    this.onClipEnded = null;
+    this.clip.addEventListener('ended', () => this.onClipEnded?.());
+    this.ctx = null;
+  }
+
+  /** Kurzer Erkennungston: 'good' = aufsteigendes Ding-Ding, 'bad' = tiefer Summer. */
+  playJingle(kind) {
+    try {
+      this.ctx ||= new AudioContext();
+      const ctx = this.ctx;
+      if (ctx.state === 'suspended') ctx.resume();
+      const t0 = ctx.currentTime + 0.02;
+      const notes = kind === 'good'
+        ? [[880, 0, 0.14, 'triangle'], [1318.5, 0.12, 0.35, 'triangle']]
+        : [[155, 0, 0.55, 'sawtooth'], [148, 0, 0.55, 'square']];
+      for (const [freq, at, dur, type] of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(kind === 'good' ? 0.35 : 0.12, t0 + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + dur + 0.05);
+      }
+    } catch (err) {
+      console.warn('Ton konnte nicht abgespielt werden', err);
+    }
   }
 
   playEffect(relPath) {

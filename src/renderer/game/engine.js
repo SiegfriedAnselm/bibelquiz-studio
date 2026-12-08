@@ -2,24 +2,27 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId } from '../../shared/model.js';
+import { newId, halfPoints } from '../../shared/model.js';
 import { SoundPlayer } from './sound.js';
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
 
-export function createGame(quiz, { teams, kids }) {
+export function createGame(quiz, { teams, kids, startTeam = 0 }) {
+  const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
     id: newId('game'),
     quizId: quiz.id,
     startedAt: new Date().toISOString(),
     kids: Boolean(kids),
-    teams: teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] })),
+    teams: list,
+    turnTeamId: (list[startTeam] || list[0])?.id || null,
     played: {},
     log: [],
     current: null,
     timer: null,
     showScores: false,
+    flash: null,
   };
 }
 
@@ -37,6 +40,35 @@ export function teamScores(game) {
   const scores = Object.fromEntries(game.teams.map((t) => [t.id, 0]));
   for (const e of game.log) if (e.teamId in scores) scores[e.teamId] += e.delta;
   return scores;
+}
+
+/** Antwortet nur das wählende Team ('team') oder alle Teams ('all')? */
+export function answerMode(found) {
+  return found?.cat?.answerMode === 'all' ? 'all' : 'team';
+}
+
+/**
+ * Bewertungsstand der offenen Frage (für Moderation und Bühne):
+ *  - mode       'team' | 'all'
+ *  - first      'correct' | 'wrong' | null   (Antwort des Teams, das dran ist)
+ *  - stealOpen  andere Teams dürfen gerade antworten (halbe Punkte)
+ *  - picking    Teams können gerade als richtig markiert werden (Klau-Runde oder „Alle Teams“)
+ */
+export function judgeState(quiz, game) {
+  const cur = game.current;
+  const found = cur ? findQuestion(quiz, cur.qid) : null;
+  if (!found || found.q.type === 'blitz') return null;
+  const mode = answerMode(found);
+  const j = cur.judge || {};
+  const stealOpen = mode === 'team' && Boolean(j.steal);
+  return {
+    mode,
+    first: j.first || null,
+    stealOpen,
+    picking: !j.done && (stealOpen || (mode === 'all' && cur.phase !== 'intro')),
+    others: j.others || [],
+    done: Boolean(j.done),
+  };
 }
 
 /** Wie viele Hinweise/Stufen hat die Frage (für "Weiter")? */
@@ -63,6 +95,14 @@ export class GameEngine {
     this.onChange = onChange;
     this.sound = new SoundPlayer(mediaUrl);
     this.saveTimer = null;
+    // Ältere Spielstände kennen noch kein „Team ist dran“
+    if (!game.teams.some((t) => t.id === game.turnTeamId)) game.turnTeamId = game.teams[0]?.id || null;
+    this.sound.onClipEnded = () => {
+      if (this.game.current?.audioFull) {
+        this.game.current.audioFull = false;
+        this.changed();
+      }
+    };
     this.tick = setInterval(() => this.checkTimers(), 200);
   }
 
@@ -95,9 +135,10 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, audioStage: -1, audioPlayingUntil: 0, blitz: null };
+    this.game.current = { qid, phase: 'intro', step: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.flash = null;
     if (found.q.type === 'blitz') {
-      this.game.current.blitz = { teamId: null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
+      this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
     }
     this.game.timer = null;
     this.changed();
@@ -120,6 +161,7 @@ export class GameEngine {
       cur.phase = 'question';
       cur.step = 0;
     } else if (cur.phase === 'question') {
+      if (judgeState(this.quiz, this.game)?.picking) return this.finishJudging();
       if (q.type === 'audio') {
         if (cur.audioStage < stepCount(q) - 1 && q.audio?.file) {
           this.playAudioStage(cur.audioStage + 1);
@@ -155,10 +197,120 @@ export class GameEngine {
     if (!cur) return;
     const found = this.currentQuestion;
     const done = cur.phase === 'answer' || (found?.q.type === 'blitz' && cur.phase !== 'intro' && cur.phase !== 'ready');
-    if (done) this.game.played[cur.qid] = true;
+    if (done) {
+      this.game.played[cur.qid] = true;
+      this.advanceTurn();
+    }
     this.sound.stop();
     this.game.current = null;
     this.game.timer = null;
+    this.game.flash = null;
+    this.changed();
+  }
+
+  // ---------- Wer ist dran? ----------
+
+  get turnTeam() {
+    return this.game.teams.find((t) => t.id === this.game.turnTeamId) || null;
+  }
+
+  setTurn(teamId) {
+    if (!this.game.teams.some((t) => t.id === teamId)) return;
+    this.game.turnTeamId = teamId;
+    const b = this.game.current?.blitz;
+    if (b && this.game.current.phase === 'intro') b.teamId = teamId;
+    this.changed();
+  }
+
+  /** Nächstes Team ist dran (reihum). */
+  advanceTurn() {
+    const teams = this.game.teams;
+    if (!teams.length) return;
+    const i = teams.findIndex((t) => t.id === this.game.turnTeamId);
+    this.game.turnTeamId = teams[(i + 1) % teams.length].id;
+  }
+
+  // ---------- Richtig / Falsch ----------
+
+  flash(kind) {
+    this.game.flash = { kind, at: Date.now() };
+    this.sound.playJingle(kind);
+  }
+
+  /** Antwort des Teams, das dran ist, bewerten. Richtig → Punkte automatisch buchen. */
+  judge(correct) {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    const st = judgeState(this.quiz, this.game);
+    if (!cur || !found || !st || st.mode !== 'team' || st.first) return;
+    const { q } = found;
+    if (q.type === 'audio') this.stopAudioSilently();
+    cur.judge = { first: correct ? 'correct' : 'wrong', steal: false, others: [], done: false };
+    if (correct) {
+      const team = this.turnTeam;
+      if (team && q.points) this.award(team.id, q.points, 'richtig', true);
+      cur.judge.done = true;
+      cur.phase = 'answer';
+      this.flash('good');
+    } else {
+      this.flash('bad');
+      if (q.othersCanAnswer && this.game.teams.length > 1) {
+        cur.judge.steal = true;
+        if (cur.phase === 'intro') cur.phase = 'question';
+      } else {
+        cur.judge.done = true;
+        cur.phase = 'answer';
+      }
+    }
+    this.changed();
+  }
+
+  /** Klau-Runde bzw. „Alle Teams“: ein Team als richtig markieren oder die Markierung zurücknehmen. */
+  toggleTeamCorrect(teamId) {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    const st = judgeState(this.quiz, this.game);
+    if (!cur || !found || !st?.picking) return;
+    if (st.stealOpen && teamId === this.game.turnTeamId) return;
+    if (!this.game.teams.some((t) => t.id === teamId)) return;
+    cur.judge ||= { first: null, steal: false, others: [], done: false };
+    const others = cur.judge.others;
+    const i = others.indexOf(teamId);
+    if (i >= 0) {
+      others.splice(i, 1);
+      const k = this.game.log.findLastIndex((e) => e.qid === cur.qid && e.teamId === teamId && e.auto);
+      if (k >= 0) this.game.log.splice(k, 1);
+    } else {
+      others.push(teamId);
+      const pts = st.stealOpen ? halfPoints(found.q.points) : found.q.points;
+      if (pts) this.award(teamId, pts, st.stealOpen ? 'halbe Punkte' : 'richtig', true);
+    }
+    this.changed();
+  }
+
+  /** Klau-Runde / „Alle Teams“ abschließen und die Antwort zeigen. */
+  finishJudging() {
+    const cur = this.game.current;
+    const st = judgeState(this.quiz, this.game);
+    if (!cur || !st?.picking) return;
+    cur.judge ||= { first: null, steal: false, others: [], done: false };
+    cur.judge.steal = false;
+    cur.judge.done = true;
+    if (this.currentQuestion?.q.type === 'audio') this.stopAudioSilently();
+    cur.phase = 'answer';
+    if (st.others.length) this.flash('good');
+    else if (st.mode === 'all') this.flash('bad');
+    this.changed();
+  }
+
+  /** Bewertung der offenen Frage zurücknehmen (inkl. automatisch gebuchter Punkte). */
+  resetJudging() {
+    const cur = this.game.current;
+    if (!cur?.judge) return;
+    this.game.log = this.game.log.filter((e) => !(e.qid === cur.qid && e.auto));
+    cur.judge = null;
+    this.game.flash = null;
+    if (cur.phase === 'answer') cur.phase = 'question';
     this.changed();
   }
 
@@ -170,9 +322,11 @@ export class GameEngine {
 
   // ---------- Punkte ----------
 
-  award(teamId, delta, reason = '') {
+  award(teamId, delta, reason = '', auto = false) {
     if (!this.game.teams.some((t) => t.id === teamId) || !delta) return;
-    this.game.log.push({ id: newId('e'), teamId, delta, qid: this.game.current?.qid || null, reason, at: Date.now() });
+    const e = { id: newId('e'), teamId, delta, qid: this.game.current?.qid || null, reason, at: Date.now() };
+    if (auto) e.auto = true;
+    this.game.log.push(e);
     this.changed();
   }
 
@@ -191,7 +345,9 @@ export class GameEngine {
 
   undo() {
     if (!this.game.log.length) return;
-    this.game.log.pop();
+    const e = this.game.log.pop();
+    const j = this.game.current?.judge;
+    if (e.auto && j && e.qid === this.game.current.qid) j.others = j.others.filter((id) => id !== e.teamId);
     this.changed();
   }
 
@@ -244,7 +400,8 @@ export class GameEngine {
     const stages = q.audio.stages || [];
     const i = Math.max(0, Math.min(stage, stages.length - 1));
     const seconds = Number(stages[i]) || 3;
-    cur.phase = 'question';
+    if (cur.phase === 'intro') cur.phase = 'question';
+    cur.audioFull = false;
     cur.audioStage = Math.max(cur.audioStage, i);
     cur.audioPlayingUntil = Date.now() + seconds * 1000;
     this.sound.playClip(q.audio.file, Number(q.audio.start) || 0, seconds);
@@ -256,15 +413,25 @@ export class GameEngine {
     if (cur) this.playAudioStage(Math.max(0, cur.audioStage));
   }
 
-  /** Ganzes Lied ab Startpunkt (z. B. nach der Auflösung). */
+  /** Ganzes Lied von Anfang an (z. B. nach der Auflösung oder wenn keiner draufkommt). */
   playFullSong() {
+    const cur = this.game.current;
     const q = this.currentQuestion?.q;
-    if (q?.type === 'audio' && q.audio?.file) this.sound.playClip(q.audio.file, Number(q.audio.start) || 0, 0);
+    if (!cur || q?.type !== 'audio' || !q.audio?.file) return;
+    if (cur.phase === 'intro') cur.phase = 'question';
+    cur.audioPlayingUntil = 0;
+    cur.audioFull = true;
+    this.sound.playClip(q.audio.file, 0, 0);
+    this.changed();
+  }
+
+  stopAudioSilently() {
+    this.sound.stop();
+    if (this.game.current) Object.assign(this.game.current, { audioPlayingUntil: 0, audioFull: false });
   }
 
   stopAudio() {
-    this.sound.stop();
-    if (this.game.current) this.game.current.audioPlayingUntil = 0;
+    this.stopAudioSilently();
     this.changed();
   }
 
