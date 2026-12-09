@@ -49,34 +49,35 @@ const weihnachten = {
   ],
 };
 
-// 2) Welches Lied? – Wörter aus dem Text, das Lied erraten.
+// 2) Welches Lied? – Wörter aus dem Text, das Lied erraten. Der letzte Hinweis ist immer
+// der Anfang der ersten Strophe (oder des Refrains).
 // Texte abgeglichen mit den Noten der Gemeinde (Dropbox „Lieder/Vorsortiert/Weihnachten“).
 // Jedes Lied kommt im ganzen Quiz nur einmal vor.
 const welchesLied = {
   id: 'cat_welcheslied', name: 'Welches Lied?', color: '#00A651',
   questions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', 'einen andern Ort', '„Kein Raum!“'],
+      ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', '„Kein Raum!“', 'Wir sind müde vom langen Weg …'],
       'Wir sind müde vom langen Weg', 'V. Stein'),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Jammer und Pein', 'in Christo geborgen', 'Dunkel und Schatten', 'am Morgen', 'klingt fröhlich'],
+      ['Jammer und Pein', 'in Christo geborgen', 'Dunkel und Schatten', 'Klingt fröhlich, ihr Glocken am Morgen …'],
       'Klingt fröhlich, ihr Glocken', 'E. C. Magaret / L. E. Jones'),
     reveal(300, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Sündenmeer', 'Richte deinen Blick empor', 'Himmelszelt', 'Wache auf!', 'schlummert'],
+      ['Sündenmeer', 'Richte deinen Blick empor', 'Wache auf!', 'Leise schlummert Bethlehem …'],
       'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht'),
     reveal(400, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['reinlichen Windeln', 'Lichtleins', 'redlichen Hirten', 'Händlein', 'der Engelein Chor'],
+      ['reinlichen Windeln', 'Lichtleins', 'redlichen Hirten', 'der Engelein Chor', 'Ihr Kinderlein, kommet, o kommet doch all …'],
       'Ihr Kinderlein, kommet', 'Strophen 2–4'),
     reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Susaninne', 'Sammet und Seide', 'Wiegelein', 'Edelstein und Gold', 'gute neue Mär'],
+      ['Susaninne', 'Sammet und Seide', 'Wiegelein', 'Edelstein und Gold', 'Vom Himmel hoch, da komm ich her …'],
       'Vom Himmel hoch, da komm ich her', 'Strophen 1, 10, 11, 14', { notes: 'Martin Luther, 15 Strophen.' }),
   ],
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['einsam wacht', 'das traute hochheilige Paar', 'bei dem himmlischen Kind', 'Alles schläft'],
+      ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'einsam wacht', 'Stille Nacht, heilige Nacht …'],
       'Stille Nacht, heilige Nacht', 'Fassung aus dem Russischen (Gemeinde-Noten)'),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Erde nieder', 'unerkannt', 'an der lieben Hand', 'Christuskind'], 'Alle Jahre wieder', 'Strophen 1 und 3'),
+      ['unerkannt', 'an der lieben Hand', 'Erde nieder', 'Alle Jahre wieder …'], 'Alle Jahre wieder', 'Strophen 1 und 3'),
   ],
 };
 
@@ -489,7 +490,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 3,
+  templateVersion: 4,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

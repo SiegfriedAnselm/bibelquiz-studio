@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 3,
+  "templateVersion": 4,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -108,8 +108,8 @@
           "hints": [
             "das Reisen fällt so schwer",
             "Ist ein Platz noch für uns frei?",
-            "einen andern Ort",
-            "„Kein Raum!“"
+            "„Kein Raum!“",
+            "Wir sind müde vom langen Weg …"
           ],
           "answer": "Wir sind müde vom langen Weg",
           "reference": "V. Stein",
@@ -124,8 +124,7 @@
             "Jammer und Pein",
             "in Christo geborgen",
             "Dunkel und Schatten",
-            "am Morgen",
-            "klingt fröhlich"
+            "Klingt fröhlich, ihr Glocken am Morgen …"
           ],
           "answer": "Klingt fröhlich, ihr Glocken",
           "reference": "E. C. Magaret / L. E. Jones",
@@ -139,9 +138,8 @@
           "hints": [
             "Sündenmeer",
             "Richte deinen Blick empor",
-            "Himmelszelt",
             "Wache auf!",
-            "schlummert"
+            "Leise schlummert Bethlehem …"
           ],
           "answer": "Leise schlummert Bethlehem",
           "reference": "W. Fomin / E. Engbrecht",
@@ -156,8 +154,8 @@
             "reinlichen Windeln",
             "Lichtleins",
             "redlichen Hirten",
-            "Händlein",
-            "der Engelein Chor"
+            "der Engelein Chor",
+            "Ihr Kinderlein, kommet, o kommet doch all …"
           ],
           "answer": "Ihr Kinderlein, kommet",
           "reference": "Strophen 2–4",
@@ -173,7 +171,7 @@
             "Sammet und Seide",
             "Wiegelein",
             "Edelstein und Gold",
-            "gute neue Mär"
+            "Vom Himmel hoch, da komm ich her …"
           ],
           "answer": "Vom Himmel hoch, da komm ich her",
           "reference": "Strophen 1, 10, 11, 14",
@@ -188,10 +186,10 @@
           "points": 100,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "einsam wacht",
             "das traute hochheilige Paar",
             "bei dem himmlischen Kind",
-            "Alles schläft"
+            "einsam wacht",
+            "Stille Nacht, heilige Nacht …"
           ],
           "answer": "Stille Nacht, heilige Nacht",
           "reference": "Fassung aus dem Russischen (Gemeinde-Noten)",
@@ -203,10 +201,10 @@
           "points": 200,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "Erde nieder",
             "unerkannt",
             "an der lieben Hand",
-            "Christuskind"
+            "Erde nieder",
+            "Alle Jahre wieder …"
           ],
           "answer": "Alle Jahre wieder",
           "reference": "Strophen 1 und 3",
