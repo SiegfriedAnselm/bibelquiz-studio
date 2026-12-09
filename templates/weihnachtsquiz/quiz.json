@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 5,
+  "templateVersion": 6,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -166,16 +166,14 @@
           "points": 500,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "Susaninne",
-            "Sammet und Seide",
-            "Wiegelein",
-            "Edelstein und Gold",
-            "Vom Himmel hoch, da komm ich her …"
+            "Gnadenborn",
+            "der Schafe dunklem Stall",
+            "freuen wir uns noch viel mehr",
+            "Heil’ge Nacht, sei uns willkomm …"
           ],
-          "answer": "Vom Himmel hoch, da komm ich her",
-          "reference": "Strophen 1, 10, 11, 14",
-          "othersCanAnswer": true,
-          "notes": "Martin Luther, 15 Strophen."
+          "answer": "Heil’ge Nacht, sei uns willkomm!",
+          "reference": "Evangeliumsklänge 549",
+          "othersCanAnswer": true
         }
       ],
       "kidsQuestions": [

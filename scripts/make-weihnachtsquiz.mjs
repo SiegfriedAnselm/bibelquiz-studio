@@ -70,8 +70,8 @@ const welchesLied = {
       ['Sündenmeer', 'Richte deinen Blick empor', 'Wache auf!', 'Leise schlummert Bethlehem …'],
       'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht'),
     reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Susaninne', 'Sammet und Seide', 'Wiegelein', 'Edelstein und Gold', 'Vom Himmel hoch, da komm ich her …'],
-      'Vom Himmel hoch, da komm ich her', 'Strophen 1, 10, 11, 14', { notes: 'Martin Luther, 15 Strophen.' }),
+      ['Gnadenborn', 'der Schafe dunklem Stall', 'freuen wir uns noch viel mehr', 'Heil’ge Nacht, sei uns willkomm …'],
+      'Heil’ge Nacht, sei uns willkomm!', 'Evangeliumsklänge 549'),
   ],
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
@@ -492,7 +492,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 5,
+  templateVersion: 6,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },
