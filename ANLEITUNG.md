@@ -25,7 +25,8 @@ fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes erset
 
 **Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel – dazu 5 Blitzrunden
-mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden. Keine Person, Geschichte oder Liedzeile kommt doppelt vor.
+mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden. Keine Person, Geschichte oder Liedzeile kommt doppelt vor,
+jedes Lied nur einmal. Die Liedtexte sind mit den Noten der Gemeinde abgeglichen (z. B. „Stille Nacht“ in der Fassung aus dem Russischen).
 Neue mitgelieferte Quizze erscheinen nach einem Update automatisch in der Liste; ein gelöschtes kommt nicht wieder.
 Gibt es eine neue Fassung eines mitgelieferten Quiz, wird es ersetzt – aber nur, wenn du es nicht selbst bearbeitet hast.
 Sonst bleibt deine Fassung, und die neue kommt zusätzlich dazu.

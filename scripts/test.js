@@ -114,6 +114,14 @@ await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', ()
     }
   }
   for (const [a, where] of answers) assert.ok(!blitzAnswers.has(a), `„${a}“ (${where}) ist auch eine Blitz-Antwort`);
+
+  // Jedes Lied nur einmal: „Welches Lied?“ hat den Titel als Antwort, „Lied ergänzen“ als Quelle.
+  const cat = (id) => quiz.categories.find((c) => c.id === id);
+  const songs = [
+    ...[...cat('cat_welcheslied').questions, ...cat('cat_welcheslied').kidsQuestions].map((q) => q.answer),
+    ...[...cat('cat_ergaenzen').questions, ...cat('cat_ergaenzen').kidsQuestions].map((q) => q.reference.split(/[,(]/)[0].trim()),
+  ].map((t) => t.toLowerCase().replace(/[’']/g, '').split(/[,]/)[0].trim());
+  assert.equal(new Set(songs).size, songs.length, `Lied doppelt: ${songs.join(' | ')}`);
 });
 
 await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {
