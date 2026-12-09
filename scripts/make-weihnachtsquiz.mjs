@@ -59,19 +59,24 @@ const welchesLied = {
   questions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['uns zu versühnen', 'Himmlische Heere', 'gnadenbringende Weihnachtszeit', 'Freue, freue dich, o Christenheit!'],
-      'O du fröhliche', 'Evangeliumsklänge 544'),
+      'O du fröhliche', 'Evangeliumsklänge 544',
+      { extraHints: ['O du fröhliche, o du selige, gnadenbringende Weihnachtszeit!', 'Welt ging verloren, Christ ward geboren:'] }),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', 'einen andern Ort', 'Doch es ist noch kein Raum in Sicht …'],
-      'Wir sind müde vom langen Weg', 'V. Stein'),
+      'Wir sind müde vom langen Weg', 'V. Stein',
+      { extraHints: ['Wir sind müde vom langen Weg und das Reisen fällt so schwer.', 'Viele Stunden sind wir unterwegs und schon bald kommt der Herr.'] }),
     reveal(300, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['Erdental', 'Engelchöre', 'Frohlocket, ihr Seligen', 'O lasset uns anbeten den König, den Herrn!'],
-      'Herbei, o ihr Gläubigen', 'Evangeliumsklänge 543'),
+      'Herbei, o ihr Gläubigen', 'Evangeliumsklänge 543',
+      { extraHints: ['Herbei, o ihr Gläubigen, fröhlich triumphierend,', 'o kommet, o kommet nach Bethlehem!', 'Sehet das Kindlein, uns zum Heil geboren!'] }),
     reveal(400, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['Sündenmeer', 'Richte deinen Blick empor', 'hell erstrahlt das Himmelszelt', 'Euch ist heute geboren der Heiland, der Retter der Welt!'],
-      'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht'),
+      'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht',
+      { extraHints: ['Leise schlummert Bethlehem, hell erstrahlt das Himmelszelt.', 'Von den Engeln aus der Fern tönt die Botschaft für die Welt:'] }),
     reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['Gnadenborn', 'der Schafe dunklem Stall', 'freuen wir uns noch viel mehr', 'Sei willkomm, geweihte Nacht, hast den Heiland uns gebracht!'],
-      'Heil’ge Nacht, sei uns willkomm!', 'Evangeliumsklänge 549'),
+      'Heil’ge Nacht, sei uns willkomm!', 'Evangeliumsklänge 549',
+      { extraHints: ['Heil’ge Nacht, sei uns willkomm! Als ein Kindlein lieb und fromm', 'liegt der Retter von dem Fall in der Schafe dunklem Stall.'] }),
   ],
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
@@ -81,7 +86,7 @@ const welchesLied = {
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'Christ, der Retter, ist da!', 'Alles schläft, einsam wacht …'],
       'Stille Nacht, heilige Nacht', 'Evangeliumsklänge 548',
-      { extraHints: ['Stille Nacht, heilige Nacht!'] }),
+      { extraHints: ['Stille Nacht, heilige Nacht!'] }), // danach folgt der letzte Hinweis „Alles schläft, einsam wacht“
   ],
 };
 
@@ -206,19 +211,25 @@ const emojis = {
   ],
 };
 
-// 7) Schätzen – alle Teams schreiben eine Zahl auf, wer am nächsten dran ist, gewinnt
+// 7) Schätzen – alle Teams schreiben eine Zahl auf, wer am nächsten dran ist, gewinnt.
+// Wie in der eigenen Vorlage (Bibelquiz 2025): Zahlen, die man nicht auswendig weiß, sondern wirklich schätzen muss.
 const schaetzen = {
   id: 'cat_schaetzen', name: 'Schätzen', color: '#E02020', answerMode: 'all',
   questions: [
-    est(100, 'Wie alt war Abraham, als sein Sohn der Verheißung geboren wurde?', '100 Jahre', '1. Mose 21,5'),
-    est(200, 'Wie alt wurde Mose?', '120 Jahre', '5. Mose 34,7'),
-    est(300, 'Wie viele Menschen ließen sich an Pfingsten nach der Predigt des Petrus taufen?', 'Etwa 3000', 'Apostelgeschichte 2,41'),
-    est(400, 'Wie viele Jahre wohnte Israel in Ägypten?', '430 Jahre', '2. Mose 12,40'),
-    est(500, 'Wie viele Jahre dauerte der Bau des ersten Tempels in Jerusalem?', '7 Jahre', '1. Könige 6,38'),
+    est(100, 'Wie viele Verse hat das längste Kapitel der Bibel, Psalm 119?', '176 Verse', 'Psalm 119',
+      { notes: '22 Abschnitte (einer pro hebräischem Buchstaben) zu je 8 Versen.' }),
+    est(200, 'Wie viele Generationen zählt Matthäus im Stammbaum Jesu von Abraham bis Christus?', '42 Generationen (3 × 14)', 'Matthäus 1,17'),
+    est(300, 'Wie viele Jahre liegen ungefähr zwischen dem letzten Propheten des Alten Testaments (Maleachi) und der Geburt Jesu?', 'Etwa 400 Jahre',
+      'Maleachi ca. 430 v. Chr.', { notes: 'Die „400 stillen Jahre“ – Maleachi wirkte um 450–430 v. Chr.' }),
+    est(400, 'Wie viele Kapitel hat die ganze Bibel?', '1189 Kapitel', '929 im Alten, 260 im Neuen Testament'),
+    est(500, 'Wie viele Verse hat die ganze Bibel?', 'Etwa 31.100 Verse', '',
+      { notes: 'Je nach Übersetzung/Verszählung leicht unterschiedlich (z. B. 31.102 in der King-James-Zählung). Wer am nächsten dran ist, gewinnt.' }),
   ],
   kidsQuestions: [
-    est(100, 'Wie alt war Noah, als die Sintflut kam?', '600 Jahre', '1. Mose 7,6'),
-    est(200, 'Wie viele Jahre arbeitete Jakob insgesamt für seine beiden Frauen Lea und Rahel?', '14 Jahre (zweimal 7)', '1. Mose 29,18–30'),
+    est(100, 'Wie oft kommt das Wort „Weihnachten“ in der Bibel vor?', 'Kein einziges Mal!', '',
+      { notes: 'Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht.' }),
+    est(200, 'Wie viele Kilometer ist es ungefähr von Nazareth nach Bethlehem – den Weg, den Maria und Josef gingen?', 'Etwa 150 km',
+      'Lukas 2,4–5', { notes: 'Luftlinie ca. 110 km; auf den damaligen Wegen etwa 150 km – mehrere Tage zu Fuß.' }),
   ],
 };
 
@@ -494,7 +505,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 8,
+  templateVersion: 9,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

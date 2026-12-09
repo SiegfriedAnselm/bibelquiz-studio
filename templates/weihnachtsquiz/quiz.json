@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 8,
+  "templateVersion": 9,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -113,7 +113,11 @@
           ],
           "answer": "O du fröhliche",
           "reference": "Evangeliumsklänge 544",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "O du fröhliche, o du selige, gnadenbringende Weihnachtszeit!",
+            "Welt ging verloren, Christ ward geboren:"
+          ]
         },
         {
           "id": "q_009",
@@ -128,7 +132,11 @@
           ],
           "answer": "Wir sind müde vom langen Weg",
           "reference": "V. Stein",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Wir sind müde vom langen Weg und das Reisen fällt so schwer.",
+            "Viele Stunden sind wir unterwegs und schon bald kommt der Herr."
+          ]
         },
         {
           "id": "q_010",
@@ -143,7 +151,12 @@
           ],
           "answer": "Herbei, o ihr Gläubigen",
           "reference": "Evangeliumsklänge 543",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Herbei, o ihr Gläubigen, fröhlich triumphierend,",
+            "o kommet, o kommet nach Bethlehem!",
+            "Sehet das Kindlein, uns zum Heil geboren!"
+          ]
         },
         {
           "id": "q_011",
@@ -158,7 +171,11 @@
           ],
           "answer": "Leise schlummert Bethlehem",
           "reference": "W. Fomin / E. Engbrecht",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Leise schlummert Bethlehem, hell erstrahlt das Himmelszelt.",
+            "Von den Engeln aus der Fern tönt die Botschaft für die Welt:"
+          ]
         },
         {
           "id": "q_012",
@@ -173,7 +190,11 @@
           ],
           "answer": "Heil’ge Nacht, sei uns willkomm!",
           "reference": "Evangeliumsklänge 549",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Heil’ge Nacht, sei uns willkomm! Als ein Kindlein lieb und fromm",
+            "liegt der Retter von dem Fall in der Schafe dunklem Stall."
+          ]
         }
       ],
       "kidsQuestions": [
@@ -631,41 +652,44 @@
           "id": "q_043",
           "type": "estimate",
           "points": 100,
-          "prompt": "Wie alt war Abraham, als sein Sohn der Verheißung geboren wurde?",
-          "answer": "100 Jahre",
-          "reference": "1. Mose 21,5"
+          "prompt": "Wie viele Verse hat das längste Kapitel der Bibel, Psalm 119?",
+          "answer": "176 Verse",
+          "reference": "Psalm 119",
+          "notes": "22 Abschnitte (einer pro hebräischem Buchstaben) zu je 8 Versen."
         },
         {
           "id": "q_044",
           "type": "estimate",
           "points": 200,
-          "prompt": "Wie alt wurde Mose?",
-          "answer": "120 Jahre",
-          "reference": "5. Mose 34,7"
+          "prompt": "Wie viele Generationen zählt Matthäus im Stammbaum Jesu von Abraham bis Christus?",
+          "answer": "42 Generationen (3 × 14)",
+          "reference": "Matthäus 1,17"
         },
         {
           "id": "q_045",
           "type": "estimate",
           "points": 300,
-          "prompt": "Wie viele Menschen ließen sich an Pfingsten nach der Predigt des Petrus taufen?",
-          "answer": "Etwa 3000",
-          "reference": "Apostelgeschichte 2,41"
+          "prompt": "Wie viele Jahre liegen ungefähr zwischen dem letzten Propheten des Alten Testaments (Maleachi) und der Geburt Jesu?",
+          "answer": "Etwa 400 Jahre",
+          "reference": "Maleachi ca. 430 v. Chr.",
+          "notes": "Die „400 stillen Jahre“ – Maleachi wirkte um 450–430 v. Chr."
         },
         {
           "id": "q_046",
           "type": "estimate",
           "points": 400,
-          "prompt": "Wie viele Jahre wohnte Israel in Ägypten?",
-          "answer": "430 Jahre",
-          "reference": "2. Mose 12,40"
+          "prompt": "Wie viele Kapitel hat die ganze Bibel?",
+          "answer": "1189 Kapitel",
+          "reference": "929 im Alten, 260 im Neuen Testament"
         },
         {
           "id": "q_047",
           "type": "estimate",
           "points": 500,
-          "prompt": "Wie viele Jahre dauerte der Bau des ersten Tempels in Jerusalem?",
-          "answer": "7 Jahre",
-          "reference": "1. Könige 6,38"
+          "prompt": "Wie viele Verse hat die ganze Bibel?",
+          "answer": "Etwa 31.100 Verse",
+          "reference": "",
+          "notes": "Je nach Übersetzung/Verszählung leicht unterschiedlich (z. B. 31.102 in der King-James-Zählung). Wer am nächsten dran ist, gewinnt."
         }
       ],
       "kidsQuestions": [
@@ -673,17 +697,19 @@
           "id": "q_048",
           "type": "estimate",
           "points": 100,
-          "prompt": "Wie alt war Noah, als die Sintflut kam?",
-          "answer": "600 Jahre",
-          "reference": "1. Mose 7,6"
+          "prompt": "Wie oft kommt das Wort „Weihnachten“ in der Bibel vor?",
+          "answer": "Kein einziges Mal!",
+          "reference": "",
+          "notes": "Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht."
         },
         {
           "id": "q_049",
           "type": "estimate",
           "points": 200,
-          "prompt": "Wie viele Jahre arbeitete Jakob insgesamt für seine beiden Frauen Lea und Rahel?",
-          "answer": "14 Jahre (zweimal 7)",
-          "reference": "1. Mose 29,18–30"
+          "prompt": "Wie viele Kilometer ist es ungefähr von Nazareth nach Bethlehem – den Weg, den Maria und Josef gingen?",
+          "answer": "Etwa 150 km",
+          "reference": "Lukas 2,4–5",
+          "notes": "Luftlinie ca. 110 km; auf den damaligen Wegen etwa 150 km – mehrere Tage zu Fuß."
         }
       ]
     },
