@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 7,
+  "templateVersion": 8,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -190,7 +190,10 @@
           ],
           "answer": "Ihr Kinderlein, kommet",
           "reference": "Evangeliumsklänge 546",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Ihr Kinderlein, kommet, o kommet doch all!"
+          ]
         },
         {
           "id": "q_014",
@@ -205,7 +208,10 @@
           ],
           "answer": "Stille Nacht, heilige Nacht",
           "reference": "Evangeliumsklänge 548",
-          "othersCanAnswer": true
+          "othersCanAnswer": true,
+          "extraHints": [
+            "Stille Nacht, heilige Nacht!"
+          ]
         }
       ]
     },

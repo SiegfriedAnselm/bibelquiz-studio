@@ -45,6 +45,40 @@ export function stageKey(game, selected = null) {
   ]);
 }
 
+/**
+ * Tauscht die Bühne in `container` gegen `next` aus. Elemente mit gleichem data-flip-Schlüssel
+ * (Emojis, Hinweise, Zusatzzeilen) gleiten dabei von ihrer alten an die neue Stelle und Größe,
+ * statt zu springen – neu hinzugekommene blenden mit ihrer eigenen Animation ein.
+ */
+export function swapStage(container, next) {
+  const before = new Map();
+  for (const el of container.querySelectorAll('[data-flip]')) before.set(el.dataset.flip, el.getBoundingClientRect());
+  container.replaceChildren(next);
+  if (!before.size || typeof next.animate !== 'function') return;
+  for (const el of next.querySelectorAll('[data-flip]')) {
+    const a = before.get(el.dataset.flip);
+    if (!a || !a.width) continue;
+    el.classList.add('kept'); // war schon zu sehen: Einblend-Animation nicht wiederholen
+    const b = el.getBoundingClientRect();
+    if (!b.width || !b.height) continue;
+    const dx = a.left - b.left;
+    const dy = a.top - b.top;
+    const sx = a.width / b.width;
+    const sy = a.height / b.height;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue;
+    // Emojis und Bilder wachsen/schrumpfen mit; Text wird nur verschoben (Verzerren sähe unschön aus).
+    const scalable = el.matches('.emoji, .reveal-image, .q-image');
+    const scale = scalable ? ` scale(${sx}, ${sy})` : '';
+    el.animate(
+      [
+        { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px)${scale}` },
+        { transformOrigin: 'top left', transform: 'none' },
+      ],
+      { duration: 650, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)' },
+    );
+  }
+}
+
 // ---------------------------------------------------------------- Brett
 
 export function boardLayout(quiz, game) {
@@ -146,16 +180,17 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   }
 
   const body = h('div', { class: 'q-body' });
+  const add = (...els) => body.append(...els.filter(Boolean)); // null würde sonst als Text „null“ erscheinen
   wrap.append(body);
   const showAnswer = cur.phase === 'answer';
 
   switch (q.type) {
     case 'emoji':
-      body.append(
+      add(
         q.prompt ? h('div', { class: 'q-prompt small' }, q.prompt) : null,
         h('div', { class: 'emoji-row' },
           q.hints.slice(0, showAnswer ? q.hints.length : cur.step).map((e, i) =>
-            h('span', { class: `emoji${!showAnswer && i === cur.step - 1 ? ' new' : ''}` }, e),
+            h('span', { class: `emoji${!showAnswer && i === cur.step - 1 ? ' new' : ''}`, 'data-flip': `${q.id}:h${i}` }, e),
           ),
         ),
       );
@@ -163,13 +198,13 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
 
     case 'reveal': {
       const hints = q.hints.slice(0, showAnswer ? q.hints.length : cur.step);
-      body.append(
+      add(
         h('div', { class: `reveal${q.image ? ' with-image' : ''}` },
           q.image ? h('div', { class: 'reveal-image' }, h('img', { src: mediaUrl(q.image), alt: '' })) : null,
           h('div', { class: 'reveal-side' },
             q.prompt ? h('div', { class: 'q-prompt' + (q.image ? ' small' : '') }, q.prompt) : null,
             h('ul', { class: 'hint-list' },
-              hints.map((t, i) => h('li', { class: !showAnswer && i === cur.step - 1 ? 'new' : '' }, t)),
+              hints.map((t, i) => h('li', { class: !showAnswer && i === cur.step - 1 ? 'new' : '', 'data-flip': `${q.id}:h${i}` }, t)),
             ),
           ),
         ),
@@ -180,7 +215,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     case 'audio': {
       const stages = q.audio?.stages || [];
       const playing = cur.audioPlayingUntil > Date.now() || Boolean(cur.audioFull);
-      body.append(
+      add(
         h('div', { class: 'q-prompt' }, q.prompt || 'Welches Lied ist das?'),
         h('div', { class: `audio-viz${playing ? ' playing' : ''}` },
           h('span', { class: 'note' }, '🎵'),
@@ -198,21 +233,39 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     }
 
     case 'blitz':
-      body.append(renderBlitz(quiz, game, q));
+      add(renderBlitz(quiz, game, q));
       break;
 
     case 'estimate':
-      body.append(h('div', { class: 'tag' }, 'Schätz mal!'), h('div', { class: 'q-prompt' }, q.prompt));
+      add(h('div', { class: 'tag' }, 'Schätz mal!'), h('div', { class: 'q-prompt' }, q.prompt));
       break;
 
     default:
-      if (q.image) body.append(h('div', { class: 'q-image' }, h('img', { src: mediaUrl(q.image), alt: '' })));
-      body.append(h('div', { class: 'q-prompt' }, multiline(q.prompt)));
+      if (q.image) add(h('div', { class: 'q-image' }, h('img', { src: mediaUrl(q.image), alt: '' })));
+      add(h('div', { class: 'q-prompt' }, multiline(q.prompt)));
+  }
+
+  const extra = q.type === 'blitz' ? [] : (q.extraHints || []).slice(0, cur.extra || 0);
+  if (extra.length) {
+    add(
+      h('div', { class: 'extra-lines' },
+        extra.map((t, i) => h('div', { class: 'extra-line new-line', 'data-flip': `${q.id}:x${i}` }, t)),
+      ),
+    );
+  }
+  if (cur.audioFull && q.type !== 'audio') {
+    wrap.append(h('div', { class: 'song-badge' }, h('span', {}, '♫'), h('div', { class: 'bars' }, Array.from({ length: 5 }, () => h('i')))));
+  }
+
+  // Feste Teile gleiten beim Weiterschalten mit (siehe swapStage)
+  for (const sel of ['.q-prompt', '.audio-viz', '.stage-dots', '.reveal-image', '.q-image', '.tag']) {
+    const el = body.querySelector(sel);
+    if (el && !el.dataset.flip) el.dataset.flip = `${q.id}:${sel}`;
   }
 
   if (showAnswer && q.type !== 'blitz') {
-    body.append(
-      h('div', { class: 'answer' },
+    add(
+      h('div', { class: 'answer', 'data-flip': `${q.id}:answer` },
         h('div', { class: 'answer-text' }, multiline(q.answer)),
         q.reference ? h('div', { class: 'answer-ref' }, q.reference) : null,
         q.bonus?.points

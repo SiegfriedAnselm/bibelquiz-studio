@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('studio', {
   pruneMedia: (quizId) => ipcRenderer.invoke('media:prune', quizId),
   saveFile: (fileName, bytes) => ipcRenderer.invoke('file:save', fileName, bytes),
   appInfo: () => ipcRenderer.invoke('app:info'),
+  openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   mediaUrl: (quizId, relPath) =>
     relPath ? `quiz://media/${encodeURIComponent(quizId)}/${relPath.split('/').map(encodeURIComponent).join('/')}` : null,
 

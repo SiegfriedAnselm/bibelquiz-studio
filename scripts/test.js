@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip, readZip, crc32 } from '../src/shared/zip.js';
-import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz } from '../src/shared/model.js';
+import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl } from '../src/shared/model.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz, mediaFileName, isSafeMediaPath } from '../src/shared/transfer.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -324,6 +324,47 @@ await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte
   assert.deepEqual(teamScores(game), { [rot]: 100, [blau]: 0, [gruen]: 100 });
   assert.equal(game.current.phase, 'answer');
   done();
+});
+
+await test('Zusatzhilfe und Lied zur Auflösung', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', questions: [
+      { id: 'q1', type: 'reveal', points: 100, answer: 'x', hints: ['a', 'b'], extraHints: ['Zeile 1', 'Zeile 2'], song: { file: 'media/lied.mp3', url: 'https://youtu.be/abc' } },
+      { id: 'q2', type: 'audio', points: 100, answer: 'y', audio: { file: 'media/ohrwurm.mp3' } },
+      { id: 'q3', points: 100, answer: 'z', song: { url: 'javascript:alert(1)' } },
+    ] }],
+  });
+  const [q1, q2, q3] = quiz.categories[0].questions;
+  assert.deepEqual(collectMedia(quiz).sort(), ['media/lied.mp3', 'media/ohrwurm.mp3']);
+  assert.equal(songFile(q1), 'media/lied.mp3');
+  assert.equal(songFile(q2), 'media/ohrwurm.mp3');
+  assert.equal(songUrl(q1), 'https://youtu.be/abc');
+  assert.equal(songUrl(q3), null);
+  assert.deepEqual(createQuestion('emoji').extraHints, []);
+
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }] });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  const played = [];
+  engine.sound.playClip = (file, start, secs) => played.push([file, start, secs]);
+  engine.openQuestion('q1');
+  engine.showExtra(1);
+  assert.equal(game.current.phase, 'question');
+  assert.equal(game.current.extra, 1);
+  engine.showExtra(1); engine.showExtra(1);
+  assert.equal(game.current.extra, 2); // nicht mehr als vorhanden
+  engine.next();
+  assert.equal(game.current.step, 1); // „Weiter“ deckt weiter nur die normalen Hinweise auf
+  engine.showExtra(-1);
+  assert.equal(game.current.extra, 1);
+  engine.playFullSong();
+  assert.deepEqual(played.at(-1), ['media/lied.mp3', 0, 0]);
+  assert.equal(game.current.audioFull, true);
+  engine.openQuestion('q3');
+  engine.playFullSong(); // keine Datei → nichts
+  assert.equal(played.length, 1);
+  engine.dispose();
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

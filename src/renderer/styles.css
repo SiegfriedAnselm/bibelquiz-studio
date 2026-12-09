@@ -100,6 +100,12 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 .answer-main { font-size: 1.3rem; font-weight: 750; margin: 0.15rem 0; }
 .answer-box .muted { color: #6b6658; }
 .bonus { margin-top: 0.35rem; color: #7a4d00; font-weight: 600; }
+.extra-box, .song-box {
+  display: flex; flex-direction: column; gap: 0.45rem;
+  background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--accent);
+}
+.extra-box .label, .song-box .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
 .notes { background: var(--panel-2); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.9rem; }
 
 .hint-steps { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.2rem; }

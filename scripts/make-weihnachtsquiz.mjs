@@ -76,10 +76,12 @@ const welchesLied = {
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['auf Heu und auf Stroh', 'die redlichen Hirten', 'der Engelein Chor', 'Zur Krippe her kommet in Bethlehems Stall …'],
-      'Ihr Kinderlein, kommet', 'Evangeliumsklänge 546'),
+      'Ihr Kinderlein, kommet', 'Evangeliumsklänge 546',
+      { extraHints: ['Ihr Kinderlein, kommet, o kommet doch all!'] }),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'Christ, der Retter, ist da!', 'Alles schläft, einsam wacht …'],
-      'Stille Nacht, heilige Nacht', 'Evangeliumsklänge 548'),
+      'Stille Nacht, heilige Nacht', 'Evangeliumsklänge 548',
+      { extraHints: ['Stille Nacht, heilige Nacht!'] }),
   ],
 };
 
@@ -492,7 +494,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 7,
+  templateVersion: 8,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

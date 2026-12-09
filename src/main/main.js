@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, screen } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, screen, shell } from 'electron';
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -204,6 +204,10 @@ function registerIpc() {
     displays: screen.getAllDisplays().length,
   }));
 
+  // Links (z. B. YouTube-Video zum Lied) im normalen Browser öffnen – nur http(s)
+  ipcMain.handle('app:open-external', (_e, url) => {
+    if (/^https?:\/\//i.test(String(url))) return shell.openExternal(String(url));
+  });
   ipcMain.handle('game:load', (_e, quizId) => games.load(quizId));
   ipcMain.handle('game:save', (_e, quizId, game) => games.save(quizId, game));
   ipcMain.handle('game:delete', (_e, quizId) => games.remove(quizId));

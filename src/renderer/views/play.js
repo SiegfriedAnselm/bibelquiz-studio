@@ -1,8 +1,8 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl } from '../../shared/model.js';
 import { GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState } from '../game/engine.js';
-import { renderStage, stageKey, boardLayout, startCountdownTicker } from '../game/stage.js';
+import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 
 let active = null; // aktuell laufende Ansicht (zum Aufräumen beim Verlassen)
@@ -101,7 +101,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     const key = stageKey(game, selected);
     if (key === lastStageKey) return;
     lastStageKey = key;
-    container.replaceChildren(renderStage({ quiz, game, mediaUrl, onCellClick, selected }));
+    swapStage(container, renderStage({ quiz, game, mediaUrl, onCellClick, selected }));
   }
 
   function renderSolo() {
@@ -223,6 +223,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       q.type === 'blitz' ? null : renderJudgeBox(q),
       q.type === 'emoji' || q.type === 'reveal' ? renderHints(q, cur) : null,
       q.type === 'audio' ? renderAudioPanel(q, cur) : null,
+      q.type === 'blitz' ? null : renderExtraBox(q, cur),
+      q.type === 'blitz' ? null : renderSongBox(q, cur),
       q.notes ? h('div', { class: 'notes' }, '📝 ', multiline(q.notes)) : null,
       renderStepButtons(q, cur),
     ];
@@ -322,9 +324,43 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
         h('button', { onclick: () => engine.replayAudio(), title: 'P' }, '↻ Wiederholen'),
         h('button', { onclick: () => engine.stopAudio() }, '■ Stopp'),
       ),
-      cur.audioFull
-        ? h('button', { class: 'full-song on', onclick: () => engine.stopAudio(), title: 'L' }, '■ Ganzes Lied stoppen')
-        : h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' }, '♫ Ganzes Lied abspielen (von Anfang an)'),
+    );
+  }
+
+  /** Zusatzhilfe: Zeilen, die nur bei Bedarf eingeblendet werden (z. B. Liedanfang für Kinder). */
+  function renderExtraBox(q, cur) {
+    const lines = q.extraHints || [];
+    if (!lines.length) return null;
+    const shown = cur.extra || 0;
+    return h('div', { class: 'extra-box' },
+      h('div', { class: 'label' }, `💡 Zusatzhilfe – nur bei Bedarf (${shown}/${lines.length})`),
+      h('ol', { class: 'hint-steps' }, lines.map((t, i) => h('li', { class: i < shown ? 'shown' : '' }, t))),
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', disabled: shown >= lines.length, onclick: () => engine.showExtra(1), title: 'E' },
+          shown ? '＋ Nächste Zeile einblenden' : '💡 Erste Zeile einblenden'),
+        h('button', { disabled: !shown, onclick: () => engine.showExtra(-1), title: 'Umschalt+E' }, '− Ausblenden'),
+      ),
+    );
+  }
+
+  /** Lied zur Auflösung: ganze Audiodatei abspielen und/oder Link (z. B. YouTube) öffnen. */
+  function renderSongBox(q, cur) {
+    const file = songFile(q);
+    const url = songUrl(q);
+    if (!file && !url) return null;
+    return h('div', { class: 'song-box' },
+      h('div', { class: 'label' }, '♫ Lied zur Auflösung'),
+      h('div', { class: 'row' },
+        file
+          ? cur.audioFull
+            ? h('button', { class: 'full-song on', onclick: () => engine.stopAudio(), title: 'L' }, '■ Lied stoppen')
+            : h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' }, '♫ Ganzes Lied abspielen')
+          : null,
+        url
+          ? h('button', { onclick: () => { engine.stopAudio(); window.studio.openExternal(url); }, title: url },
+              /youtu\.?be/i.test(url) ? '▶ YouTube-Video öffnen' : '🔗 Link öffnen')
+          : null,
+      ),
     );
   }
 

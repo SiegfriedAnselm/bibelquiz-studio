@@ -369,6 +369,9 @@ export async function showEditor(root, quizId) {
         field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
         field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
         bonusFields(q),
+        field('Zusatzhilfe – nur bei Bedarf (optional)', linesInput(q, 'extraHints', 'z. B. die Liedzeilen vor dem letzten Hinweis:\nIhr Kinderlein, kommet, o kommet doch all!'),
+          'Erscheint nicht mit „Weiter“. Beim Spielen blendest du die Zeilen nur ein, wenn keiner draufkommt (Taste E).'),
+        songFields(q),
         c.answerMode === 'all'
           ? h('p', { class: 'muted small' }, '👥 In dieser Kategorie antworten alle Teams – beim Spielen kreuzt du an, welche Teams richtig lagen.')
           : h('div', { class: 'sub-box' },
@@ -402,7 +405,7 @@ export async function showEditor(root, quizId) {
 
   function changeType(arr, q, type) {
     const fresh = createQuestion(type, q.points);
-    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer'];
+    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer', 'extraHints', 'song'];
     for (const k of keep) fresh[k] = q[k];
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
@@ -419,6 +422,51 @@ export async function showEditor(root, quizId) {
       touch();
     });
     return el;
+  }
+
+  function linesInput(q, key, placeholder) {
+    const el = h('textarea', { rows: 3, placeholder, class: 'hints' });
+    el.value = (q[key] || []).join('\n');
+    el.addEventListener('input', () => {
+      q[key] = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
+      touch();
+    });
+    return el;
+  }
+
+  /** Lied zur Auflösung: Audiodatei und/oder Link (z. B. YouTube) – bei jedem Fragetyp. */
+  function songFields(q) {
+    const song = q.song || { file: null, url: '' };
+    const commit = () => {
+      q.song = song.file || song.url?.trim() ? song : null;
+      touch();
+    };
+    const url = h('input', { type: 'url', placeholder: 'https://www.youtube.com/watch?v=…' });
+    url.value = song.url || '';
+    url.addEventListener('input', () => { song.url = url.value.trim(); commit(); });
+    return h('div', { class: 'sub-box' },
+      h('div', { class: 'field-label' }, '♫ Lied zur Auflösung (optional)'),
+      h('p', { class: 'muted small' },
+        q.type === 'audio'
+          ? 'Ohne eigene Datei wird beim Spielen die Ohrwurm-Datei ganz abgespielt.'
+          : 'Nach dem Erraten kannst du beim Spielen das Lied abspielen (Taste L) oder das Video öffnen.'),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Audiodatei'),
+        h('div', { class: 'media-field' },
+          song.file ? h('audio', { src: mediaUrl(song.file), controls: true, preload: 'metadata' }) : h('span', { class: 'muted small' }, 'keine Datei'),
+          h('button', {
+            onclick: async () => {
+              const rel = await upload('audio/*');
+              if (!rel) return;
+              song.file = rel;
+              commit();
+              renderForm();
+            },
+          }, song.file ? 'Ersetzen …' : 'Datei wählen …'),
+          song.file ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { song.file = null; commit(); renderForm(); } }, '✕') : null,
+        ),
+      ),
+      field('Link (z. B. YouTube)', url, 'Öffnet sich beim Spielen im Browser.'),
+    );
   }
 
   function mediaField(obj, key, label, accept) {

@@ -1,6 +1,6 @@
 // Beamer-Fenster: zeigt nur die Bühne. Tasten werden an die Moderation weitergeleitet.
 import { h } from '../dom.js';
-import { renderStage, stageKey, startCountdownTicker } from '../game/stage.js';
+import { renderStage, stageKey, startCountdownTicker, swapStage } from '../game/stage.js';
 import { keyInfo } from '../game/keys.js';
 
 export async function showBeamer(root) {
@@ -19,7 +19,7 @@ export async function showBeamer(root) {
     lastKey = key;
     if (!quiz || quiz.id !== payload.quizId) quiz = await window.studio.loadQuiz(payload.quizId);
     const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
-    root.replaceChildren(renderStage({ quiz, game: payload.game, mediaUrl }));
+    swapStage(root, renderStage({ quiz, game: payload.game, mediaUrl }));
   }
 
   window.studio.onGameState(render);

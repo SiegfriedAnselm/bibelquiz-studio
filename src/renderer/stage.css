@@ -104,7 +104,10 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 .emoji-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqh 3cqw; max-width: 90cqw; min-height: 18cqh; }
 .emoji { font-size: 16cqh; line-height: 1.1; }
 .phase-answer .emoji { font-size: 9cqh; }
-.new { animation: pop-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+.new { animation: soft-in 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
+.emoji.new { animation-duration: 0.8s; }
+/* Schon sichtbare Teile spielen ihre Einblend-Animation beim Neuzeichnen nicht noch einmal ab */
+.kept { animation: none !important; }
 
 /* Bild + Hinweise */
 .reveal { display: flex; align-items: center; justify-content: center; gap: 4cqw; width: 100%; }
@@ -136,6 +139,29 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 }
 .stage-dots span.done { background: var(--cat); border-color: transparent; color: #fff; }
 .phase-answer .audio-viz { display: none; }
+
+/* Zusatzhilfe (nur auf Wunsch der Moderation eingeblendet) */
+.extra-lines { display: flex; flex-direction: column; align-items: center; gap: 1cqh; max-width: 85cqw; }
+.extra-line {
+  font-size: 4.6cqh; font-weight: 700; font-style: italic; line-height: 1.25;
+  padding: 0.8cqh 2.5cqw; border-radius: 1cqh;
+  background: rgb(255 255 255 / 0.12); border: 0.3cqh dashed rgb(255 255 255 / 0.45);
+}
+.new-line { animation: soft-in 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
+.phase-answer .extra-line { font-size: 3cqh; opacity: 0.8; }
+
+/* Lied läuft (bei Fragen ohne eigene Ohrwurm-Anzeige) */
+.song-badge {
+  position: absolute; left: 2cqw; bottom: 3cqh; z-index: 5;
+  display: flex; align-items: center; gap: 1cqw;
+  padding: 1cqh 2cqw; border-radius: 99px;
+  background: rgb(0 0 0 / 0.55); border: 0.3cqh solid var(--cat);
+  font-size: 5cqh; animation: fade-in 0.4s;
+}
+.song-badge .bars { display: flex; align-items: center; gap: 0.5cqw; height: 5cqh; }
+.song-badge .bars i { width: 0.8cqw; height: 30%; background: var(--cat); border-radius: 99px; filter: brightness(1.4); animation: eq 0.7s ease-in-out infinite alternate; }
+.song-badge .bars i:nth-child(2n) { animation-duration: 0.5s; }
+.song-badge .bars i:nth-child(3n) { animation-duration: 0.6s; animation-delay: -0.2s; }
 
 /* Antwort */
 .answer {
@@ -250,6 +276,7 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 @keyframes pop-in { from { transform: scale(0.2) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes flip-in { from { transform: perspective(800px) rotateX(70deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes soft-in { from { opacity: 0; transform: translateY(2cqh) scale(0.85); } to { opacity: 1; transform: none; } }
 @keyframes pulse { 50% { transform: scale(1.06); } }
 @keyframes eq { from { height: 15%; } to { height: 100%; } }
 

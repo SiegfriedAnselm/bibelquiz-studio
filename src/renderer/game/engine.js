@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints } from '../../shared/model.js';
+import { newId, halfPoints, songFile } from '../../shared/model.js';
 import { SoundPlayer } from './sound.js';
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
@@ -135,7 +135,7 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     if (found.q.type === 'blitz') {
       this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
@@ -413,15 +413,31 @@ export class GameEngine {
     if (cur) this.playAudioStage(Math.max(0, cur.audioStage));
   }
 
-  /** Ganzes Lied von Anfang an (z. B. nach der Auflösung oder wenn keiner draufkommt). */
+  /** Ganzes Lied von Anfang an (z. B. nach der Auflösung oder wenn keiner draufkommt) – bei jedem Fragetyp mit Lieddatei. */
   playFullSong() {
     const cur = this.game.current;
     const q = this.currentQuestion?.q;
-    if (!cur || q?.type !== 'audio' || !q.audio?.file) return;
+    const file = songFile(q);
+    if (!cur || !file) return;
     if (cur.phase === 'intro') cur.phase = 'question';
     cur.audioPlayingUntil = 0;
     cur.audioFull = true;
-    this.sound.playClip(q.audio.file, 0, 0);
+    this.sound.playClip(file, 0, 0);
+    this.changed();
+  }
+
+  // ---------- Zusatzhilfe ----------
+
+  /** Nächste Zeile der Zusatzhilfe einblenden (delta = 1) bzw. die letzte wieder ausblenden (delta = -1). */
+  showExtra(delta = 1) {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    const total = q?.extraHints?.length || 0;
+    if (!cur || !total) return;
+    const next = Math.max(0, Math.min(total, (cur.extra || 0) + delta));
+    if (next === (cur.extra || 0)) return;
+    cur.extra = next;
+    if (cur.phase === 'intro') cur.phase = 'question';
     this.changed();
   }
 

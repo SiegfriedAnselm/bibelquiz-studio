@@ -223,6 +223,9 @@ export async function installWebPlatform() {
       await idbPut('quizzes', JSON.parse(JSON.stringify(quiz)));
       return quiz;
     },
+    openExternal(url) {
+      if (/^https?:\/\//i.test(String(url))) window.open(String(url), '_blank', 'noopener');
+    },
     async appInfo() {
       return {
         version: VERSION,

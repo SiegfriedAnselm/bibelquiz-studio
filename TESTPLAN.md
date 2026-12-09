@@ -51,6 +51,10 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] **Falsch** bei einer Frage mit „andere Teams dürfen antworten“: rot, dann ein anderes Team anklicken. Bekommt es die halben Punkte?
    - [ ] Kategorie auf „Alle Teams“ stellen und zwei Teams als richtig markieren.
    - [ ] Ohrwurm: **♫ Ganzes Lied abspielen** und wieder stoppen.
+   - [ ] Emoji-Frage durchklicken: Gleiten die schon sichtbaren Emojis sanft zur Seite, statt zu springen?
+   - [ ] Weihnachtsquiz, Kinderfrage „Welches Lied?“: alle Hinweise zeigen, dann mit **E** die Zusatzhilfe einblenden und mit Umschalt+E wieder aus.
+   - [ ] Bei einer Frage im Editor unter „Lied zur Auflösung“ eine MP3 und einen YouTube-Link eintragen.
+     Beim Spielen: Spielt **♫ Ganzes Lied abspielen** über die Lautsprecher? Öffnet **▶ YouTube-Video öffnen** den Browser?
 8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
 9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?

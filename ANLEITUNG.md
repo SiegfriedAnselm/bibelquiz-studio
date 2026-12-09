@@ -72,6 +72,10 @@ Bei jeder Frage kannst du eintragen:
 - **Bonus**, z. B. +50 für die Bibelstelle
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
+- **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
+  z. B. bei „Welches Lied?“ für die Kinder die Liedzeile vor dem letzten Hinweis („Ihr Kinderlein, kommet, o kommet doch all!“).
+- **Lied zur Auflösung:** Bei jeder Frage (egal ob Liedtext, Melodie oder sonst etwas) kannst du eine Audiodatei hochladen
+  und/oder einen Link eintragen (z. B. ein YouTube-Video). Beim Ohrwurm wird ohne eigene Datei die Ohrwurm-Datei genommen.
 
 Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „Aktuelle Player-Position übernehmen“ hilft dabei.
 Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-Knöpfen aus.
@@ -111,7 +115,13 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
 - In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
 - Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
 
-Beim **Ohrwurm** gibt es außerdem **♫ Ganzes Lied abspielen**: Das spielt das Lied von Anfang an, z. B. wenn keiner draufkommt oder nach der Auflösung.
+Ist bei einer Frage ein **Lied zur Auflösung** hinterlegt (beim Ohrwurm immer), gibt es **♫ Ganzes Lied abspielen**:
+Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist ein Link eingetragen, öffnet **▶ YouTube-Video öffnen** ihn im Browser.
+
+Hat eine Frage eine **💡 Zusatzhilfe**, blendest du mit **Erste Zeile einblenden** (oder Taste **E**) Zeile für Zeile ein,
+mit **− Ausblenden** (Umschalt + E) wieder aus. Sie erscheint gestrichelt unter den Hinweisen.
+
+Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur das neue Teil blendet ein.
 
 ### Tasten
 
@@ -130,7 +140,8 @@ Beim **Ohrwurm** gibt es außerdem **♫ Ganzes Lied abspielen**: Das spielt das
 | S | Punktestand ein/aus |
 | T | Timer starten/stoppen |
 | P | Ohrwurm: Ausschnitt wiederholen |
-| L | Ohrwurm: ganzes Lied abspielen / stoppen |
+| L | Ganzes Lied abspielen / stoppen (Ohrwurm oder Lied zur Auflösung) |
+| E / Umschalt + E | Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden |
 | Enter / N | Blitzrunde: richtig / weiter |
 | F | Vollbild |
 | H | Hilfe |

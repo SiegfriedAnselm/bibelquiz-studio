@@ -71,6 +71,9 @@ export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0
  *  - label      Optionaler Text für das Feld am Brett statt der Punktzahl (z. B. "Blitz")
  *  - notes      Notizen nur für die Moderation
  *  - othersCanAnswer  Bei falscher Antwort dürfen die anderen Teams antworten (halbe Punkte)
+ *  - extraHints Zusatzhilfe: Zeilen, die die Moderation nur bei Bedarf einzeln einblendet
+ *               (z. B. die Liedzeilen vor dem letzten Hinweis, wenn die Kinder nicht draufkommen)
+ *  - song       { file, url } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube)
  */
 export function createQuestion(type = 'standard', points = 100) {
   const q = {
@@ -88,6 +91,8 @@ export function createQuestion(type = 'standard', points = 100) {
     blitz: null,
     notes: '',
     othersCanAnswer: false,
+    extraHints: [],
+    song: null,
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
@@ -128,6 +133,8 @@ function normalizeQuestion(raw) {
   q.points = Number(q.points) || 0;
   q.hints = Array.isArray(q.hints) ? q.hints.map(String) : [];
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
+  q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
+  q.song = q.song && typeof q.song === 'object' ? { file: q.song.file || null, url: String(q.song.url || '') } : null;
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
   return q;
@@ -143,6 +150,7 @@ export function collectMedia(quiz) {
     for (const q of [...cat.questions, ...cat.kidsQuestions]) {
       add(q.image);
       add(q.audio?.file);
+      add(q.song?.file);
     }
   }
   return [...files];
@@ -151,6 +159,17 @@ export function collectMedia(quiz) {
 /** Punkte für ein Team, das nach einer falschen Antwort „klaut“ (halbe Punkte, auf 5 gerundet). */
 export function halfPoints(points) {
   return Math.round((Number(points) || 0) / 10) * 5;
+}
+
+/** Audiodatei für „Lied abspielen“ nach der Auflösung (eigene Datei, sonst die Ohrwurm-Datei). */
+export function songFile(q) {
+  return q?.song?.file || (q?.type === 'audio' ? q.audio?.file : null) || null;
+}
+
+/** Link zum Lied (z. B. YouTube) – nur http(s). */
+export function songUrl(q) {
+  const url = String(q?.song?.url || '').trim();
+  return /^https?:\/\//i.test(url) ? url : null;
 }
 
 /** Text, der am Brett im Feld steht. */

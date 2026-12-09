@@ -17,7 +17,8 @@ export const KEY_HELP = [
   ['S', 'Punktestand ein/aus'],
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
-  ['L', 'Ohrwurm: ganzes Lied abspielen / stoppen'],
+  ['L', 'Ganzes Lied abspielen / stoppen (Ohrwurm oder hinterlegte Lieddatei)'],
+  ['E / Umschalt + E', 'Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
   ['F', 'Vollbild'],
   ['H', 'Diese Hilfe'],
@@ -85,6 +86,9 @@ export function handleKey(engine, k, hooks = {}) {
     case 'KeyR':
       if (blitzRunning) engine.blitzCorrect();
       else if (!onBoard) engine.judge(true);
+      return true;
+    case 'KeyE':
+      if (!onBoard) engine.showExtra(k.shift ? -1 : 1);
       return true;
     case 'KeyL':
       if (cur?.audioFull) engine.stopAudio();
