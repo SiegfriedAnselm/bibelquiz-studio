@@ -51,33 +51,35 @@ const weihnachten = {
 
 // 2) Welches Lied? – Wörter aus dem Text, das Lied erraten. Der letzte Hinweis ist immer
 // der Anfang der ersten Strophe (oder des Refrains).
-// Texte abgeglichen mit den Noten der Gemeinde (Dropbox „Lieder/Vorsortiert/Weihnachten“).
+// Texte abgeglichen mit den Noten der Gemeinde (Dropbox „Lieder/Vorsortiert/Weihnachten“) und den
+// Evangeliumsklängen (Dropbox „GG ERL_SoftProjektor/Evangeliumsklänge/PDF“).
 // Jedes Lied kommt im ganzen Quiz nur einmal vor.
 const welchesLied = {
   id: 'cat_welcheslied', name: 'Welches Lied?', color: '#00A651',
   questions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['uns zu versühnen', 'Himmlische Heere', 'gnadenbringende', 'O du fröhliche, o du selige …'],
+      'O du fröhliche', 'Evangeliumsklänge 544'),
+    reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', '„Kein Raum!“', 'Wir sind müde vom langen Weg …'],
       'Wir sind müde vom langen Weg', 'V. Stein'),
-    reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Jammer und Pein', 'in Christo geborgen', 'Dunkel und Schatten', 'Klingt fröhlich, ihr Glocken am Morgen …'],
-      'Klingt fröhlich, ihr Glocken', 'E. C. Magaret / L. E. Jones'),
     reveal(300, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['Erdental', 'Engelchöre', 'Frohlocket, ihr Seligen', 'Herbei, o ihr Gläubigen, fröhlich triumphierend …'],
+      'Herbei, o ihr Gläubigen', 'Evangeliumsklänge 543'),
+    reveal(400, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['Sündenmeer', 'Richte deinen Blick empor', 'Wache auf!', 'Leise schlummert Bethlehem …'],
       'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht'),
-    reveal(400, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['reinlichen Windeln', 'Lichtleins', 'redlichen Hirten', 'der Engelein Chor', 'Ihr Kinderlein, kommet, o kommet doch all …'],
-      'Ihr Kinderlein, kommet', 'Strophen 2–4'),
     reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['Susaninne', 'Sammet und Seide', 'Wiegelein', 'Edelstein und Gold', 'Vom Himmel hoch, da komm ich her …'],
       'Vom Himmel hoch, da komm ich her', 'Strophen 1, 10, 11, 14', { notes: 'Martin Luther, 15 Strophen.' }),
   ],
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'einsam wacht', 'Stille Nacht, heilige Nacht …'],
-      'Stille Nacht, heilige Nacht', 'Fassung aus dem Russischen (Gemeinde-Noten)'),
+      ['auf Heu und auf Stroh', 'die redlichen Hirten', 'der Engelein Chor', 'Ihr Kinderlein, kommet, o kommet doch all …'],
+      'Ihr Kinderlein, kommet', 'Evangeliumsklänge 546'),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['unerkannt', 'an der lieben Hand', 'Erde nieder', 'Alle Jahre wieder …'], 'Alle Jahre wieder', 'Strophen 1 und 3'),
+      ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'einsam wacht', 'Stille Nacht, heilige Nacht …'],
+      'Stille Nacht, heilige Nacht', 'Evangeliumsklänge 548'),
   ],
 };
 
@@ -94,9 +96,9 @@ const liedErgaenzen = {
     std(400, '„Herr, du kamst in unsre Armut, machtest uns unendlich reich. …“',
       '„… Du, der Schöpfer aller Dinge, wurdest Menschen gleich.“', 'Herr, du kamst in unsre Armut (M. Birkenfeld), Str. 1',
       { bonus: { points: 50, text: 'Welcher Bibelvers steckt dahinter? – 2. Korinther 8,9 („… obwohl er reich ist, wurde er doch arm um euretwillen …“)' } }),
-    std(500, '„Lobt Gott, ihr Christen alle gleich“, 7. Strophe:\n„Er wird ein Knecht und ich ein Herr; …“',
-      '„… das mag ein Wechsel sein! Wie könnt es doch sein freundlicher, das herze Jesulein!“', 'Lobt Gott, ihr Christen, Str. 7',
-      { notes: 'Volle Punkte schon für „das mag ein Wechsel sein“ + sinngemäß den Rest.' }),
+    std(500, '„Lobt Gott, ihr Christen“, 4. Strophe:\n„Heut ist des Paradieses Tor uns wieder aufgetan, …“',
+      '„… der Cherub steht nicht mehr davor: O kommt und betet an!“', 'Lobt Gott, ihr Christen, Evangeliumsklänge 547, Str. 4',
+      { bonus: { points: 50, text: 'Auf welche Bibelstelle spielt der Cherub an? – 1. Mose 3,24 (Cherubim vor dem Garten Eden)' } }),
   ],
   kidsQuestions: [
     std(100, '„Still ist die Nacht und alle Menschen schlafen, …“',
@@ -490,7 +492,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 4,
+  templateVersion: 5,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

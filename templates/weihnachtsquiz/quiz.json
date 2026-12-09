@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 4,
+  "templateVersion": 5,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -106,6 +106,21 @@
           "points": 100,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
+            "uns zu versühnen",
+            "Himmlische Heere",
+            "gnadenbringende",
+            "O du fröhliche, o du selige …"
+          ],
+          "answer": "O du fröhliche",
+          "reference": "Evangeliumsklänge 544",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_009",
+          "type": "reveal",
+          "points": 200,
+          "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
+          "hints": [
             "das Reisen fällt so schwer",
             "Ist ein Platz noch für uns frei?",
             "„Kein Raum!“",
@@ -116,24 +131,24 @@
           "othersCanAnswer": true
         },
         {
-          "id": "q_009",
-          "type": "reveal",
-          "points": 200,
-          "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
-          "hints": [
-            "Jammer und Pein",
-            "in Christo geborgen",
-            "Dunkel und Schatten",
-            "Klingt fröhlich, ihr Glocken am Morgen …"
-          ],
-          "answer": "Klingt fröhlich, ihr Glocken",
-          "reference": "E. C. Magaret / L. E. Jones",
-          "othersCanAnswer": true
-        },
-        {
           "id": "q_010",
           "type": "reveal",
           "points": 300,
+          "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
+          "hints": [
+            "Erdental",
+            "Engelchöre",
+            "Frohlocket, ihr Seligen",
+            "Herbei, o ihr Gläubigen, fröhlich triumphierend …"
+          ],
+          "answer": "Herbei, o ihr Gläubigen",
+          "reference": "Evangeliumsklänge 543",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_011",
+          "type": "reveal",
+          "points": 400,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
             "Sündenmeer",
@@ -143,22 +158,6 @@
           ],
           "answer": "Leise schlummert Bethlehem",
           "reference": "W. Fomin / E. Engbrecht",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_011",
-          "type": "reveal",
-          "points": 400,
-          "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
-          "hints": [
-            "reinlichen Windeln",
-            "Lichtleins",
-            "redlichen Hirten",
-            "der Engelein Chor",
-            "Ihr Kinderlein, kommet, o kommet doch all …"
-          ],
-          "answer": "Ihr Kinderlein, kommet",
-          "reference": "Strophen 2–4",
           "othersCanAnswer": true
         },
         {
@@ -186,13 +185,13 @@
           "points": 100,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "das traute hochheilige Paar",
-            "bei dem himmlischen Kind",
-            "einsam wacht",
-            "Stille Nacht, heilige Nacht …"
+            "auf Heu und auf Stroh",
+            "die redlichen Hirten",
+            "der Engelein Chor",
+            "Ihr Kinderlein, kommet, o kommet doch all …"
           ],
-          "answer": "Stille Nacht, heilige Nacht",
-          "reference": "Fassung aus dem Russischen (Gemeinde-Noten)",
+          "answer": "Ihr Kinderlein, kommet",
+          "reference": "Evangeliumsklänge 546",
           "othersCanAnswer": true
         },
         {
@@ -201,13 +200,13 @@
           "points": 200,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "unerkannt",
-            "an der lieben Hand",
-            "Erde nieder",
-            "Alle Jahre wieder …"
+            "das traute hochheilige Paar",
+            "bei dem himmlischen Kind",
+            "einsam wacht",
+            "Stille Nacht, heilige Nacht …"
           ],
-          "answer": "Alle Jahre wieder",
-          "reference": "Strophen 1 und 3",
+          "answer": "Stille Nacht, heilige Nacht",
+          "reference": "Evangeliumsklänge 548",
           "othersCanAnswer": true
         }
       ]
@@ -261,11 +260,14 @@
           "id": "q_019",
           "type": "standard",
           "points": 500,
-          "prompt": "„Lobt Gott, ihr Christen alle gleich“, 7. Strophe:\n„Er wird ein Knecht und ich ein Herr; …“",
-          "answer": "„… das mag ein Wechsel sein! Wie könnt es doch sein freundlicher, das herze Jesulein!“",
-          "reference": "Lobt Gott, ihr Christen, Str. 7",
+          "prompt": "„Lobt Gott, ihr Christen“, 4. Strophe:\n„Heut ist des Paradieses Tor uns wieder aufgetan, …“",
+          "answer": "„… der Cherub steht nicht mehr davor: O kommt und betet an!“",
+          "reference": "Lobt Gott, ihr Christen, Evangeliumsklänge 547, Str. 4",
           "othersCanAnswer": true,
-          "notes": "Volle Punkte schon für „das mag ein Wechsel sein“ + sinngemäß den Rest."
+          "bonus": {
+            "points": 50,
+            "text": "Auf welche Bibelstelle spielt der Cherub an? – 1. Mose 3,24 (Cherubim vor dem Garten Eden)"
+          }
         }
       ],
       "kidsQuestions": [
