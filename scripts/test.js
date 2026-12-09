@@ -122,6 +122,13 @@ await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', ()
     ...[...cat('cat_ergaenzen').questions, ...cat('cat_ergaenzen').kidsQuestions].map((q) => q.reference.split(/[,(]/)[0].trim()),
   ].map((t) => t.toLowerCase().replace(/[’']/g, '').split(/[,]/)[0].trim());
   assert.equal(new Set(songs).size, songs.length, `Lied doppelt: ${songs.join(' | ')}`);
+
+  // Bei „Welches Lied?“ darf kein Hinweis den Titel verraten (z. B. Liedanfang = Titel).
+  const words = (t) => t.toLowerCase().replace(/[^a-zäöüß ]/g, ' ').split(/\s+/).filter(Boolean);
+  for (const q of [...cat('cat_welcheslied').questions, ...cat('cat_welcheslied').kidsQuestions]) {
+    const title = words(q.answer).slice(0, 3).join(' ');
+    for (const hint of q.hints) assert.ok(!words(hint).join(' ').includes(title), `Hinweis verrät den Titel: „${hint}“ (${q.answer})`);
+  }
 });
 
 await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {

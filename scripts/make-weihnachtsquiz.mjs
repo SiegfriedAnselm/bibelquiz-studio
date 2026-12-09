@@ -49,8 +49,8 @@ const weihnachten = {
   ],
 };
 
-// 2) Welches Lied? – Wörter aus dem Text, das Lied erraten. Der letzte Hinweis ist immer
-// der Anfang der ersten Strophe (oder des Refrains).
+// 2) Welches Lied? – Wörter aus dem Text, das Lied erraten. Der letzte Hinweis ist der Beginn des
+// Refrains oder eine Zeile der 1. Strophe – aber nie der Titel selbst (prüft scripts/test.js).
 // Texte abgeglichen mit den Noten der Gemeinde (Dropbox „Lieder/Vorsortiert/Weihnachten“) und den
 // Evangeliumsklängen (Dropbox „GG ERL_SoftProjektor/Evangeliumsklänge/PDF“).
 // Jedes Lied kommt im ganzen Quiz nur einmal vor.
@@ -58,27 +58,27 @@ const welchesLied = {
   id: 'cat_welcheslied', name: 'Welches Lied?', color: '#00A651',
   questions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['uns zu versühnen', 'Himmlische Heere', 'gnadenbringende', 'O du fröhliche, o du selige …'],
+      ['uns zu versühnen', 'Himmlische Heere', 'gnadenbringende Weihnachtszeit', 'Freue, freue dich, o Christenheit!'],
       'O du fröhliche', 'Evangeliumsklänge 544'),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', '„Kein Raum!“', 'Wir sind müde vom langen Weg …'],
+      ['das Reisen fällt so schwer', 'Ist ein Platz noch für uns frei?', 'einen andern Ort', 'Doch es ist noch kein Raum in Sicht …'],
       'Wir sind müde vom langen Weg', 'V. Stein'),
     reveal(300, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Erdental', 'Engelchöre', 'Frohlocket, ihr Seligen', 'Herbei, o ihr Gläubigen, fröhlich triumphierend …'],
+      ['Erdental', 'Engelchöre', 'Frohlocket, ihr Seligen', 'O lasset uns anbeten den König, den Herrn!'],
       'Herbei, o ihr Gläubigen', 'Evangeliumsklänge 543'),
     reveal(400, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Sündenmeer', 'Richte deinen Blick empor', 'Wache auf!', 'Leise schlummert Bethlehem …'],
+      ['Sündenmeer', 'Richte deinen Blick empor', 'hell erstrahlt das Himmelszelt', 'Euch ist heute geboren der Heiland, der Retter der Welt!'],
       'Leise schlummert Bethlehem', 'W. Fomin / E. Engbrecht'),
     reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['Gnadenborn', 'der Schafe dunklem Stall', 'freuen wir uns noch viel mehr', 'Heil’ge Nacht, sei uns willkomm …'],
+      ['Gnadenborn', 'der Schafe dunklem Stall', 'freuen wir uns noch viel mehr', 'Sei willkomm, geweihte Nacht, hast den Heiland uns gebracht!'],
       'Heil’ge Nacht, sei uns willkomm!', 'Evangeliumsklänge 549'),
   ],
   kidsQuestions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['auf Heu und auf Stroh', 'die redlichen Hirten', 'der Engelein Chor', 'Ihr Kinderlein, kommet, o kommet doch all …'],
+      ['auf Heu und auf Stroh', 'die redlichen Hirten', 'der Engelein Chor', 'Zur Krippe her kommet in Bethlehems Stall …'],
       'Ihr Kinderlein, kommet', 'Evangeliumsklänge 546'),
     reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
-      ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'einsam wacht', 'Stille Nacht, heilige Nacht …'],
+      ['das traute hochheilige Paar', 'bei dem himmlischen Kind', 'Christ, der Retter, ist da!', 'Alles schläft, einsam wacht …'],
       'Stille Nacht, heilige Nacht', 'Evangeliumsklänge 548'),
   ],
 };
@@ -492,7 +492,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 6,
+  templateVersion: 7,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

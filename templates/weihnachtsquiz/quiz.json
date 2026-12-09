@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 6,
+  "templateVersion": 7,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -108,8 +108,8 @@
           "hints": [
             "uns zu versühnen",
             "Himmlische Heere",
-            "gnadenbringende",
-            "O du fröhliche, o du selige …"
+            "gnadenbringende Weihnachtszeit",
+            "Freue, freue dich, o Christenheit!"
           ],
           "answer": "O du fröhliche",
           "reference": "Evangeliumsklänge 544",
@@ -123,8 +123,8 @@
           "hints": [
             "das Reisen fällt so schwer",
             "Ist ein Platz noch für uns frei?",
-            "„Kein Raum!“",
-            "Wir sind müde vom langen Weg …"
+            "einen andern Ort",
+            "Doch es ist noch kein Raum in Sicht …"
           ],
           "answer": "Wir sind müde vom langen Weg",
           "reference": "V. Stein",
@@ -139,7 +139,7 @@
             "Erdental",
             "Engelchöre",
             "Frohlocket, ihr Seligen",
-            "Herbei, o ihr Gläubigen, fröhlich triumphierend …"
+            "O lasset uns anbeten den König, den Herrn!"
           ],
           "answer": "Herbei, o ihr Gläubigen",
           "reference": "Evangeliumsklänge 543",
@@ -153,8 +153,8 @@
           "hints": [
             "Sündenmeer",
             "Richte deinen Blick empor",
-            "Wache auf!",
-            "Leise schlummert Bethlehem …"
+            "hell erstrahlt das Himmelszelt",
+            "Euch ist heute geboren der Heiland, der Retter der Welt!"
           ],
           "answer": "Leise schlummert Bethlehem",
           "reference": "W. Fomin / E. Engbrecht",
@@ -169,7 +169,7 @@
             "Gnadenborn",
             "der Schafe dunklem Stall",
             "freuen wir uns noch viel mehr",
-            "Heil’ge Nacht, sei uns willkomm …"
+            "Sei willkomm, geweihte Nacht, hast den Heiland uns gebracht!"
           ],
           "answer": "Heil’ge Nacht, sei uns willkomm!",
           "reference": "Evangeliumsklänge 549",
@@ -186,7 +186,7 @@
             "auf Heu und auf Stroh",
             "die redlichen Hirten",
             "der Engelein Chor",
-            "Ihr Kinderlein, kommet, o kommet doch all …"
+            "Zur Krippe her kommet in Bethlehems Stall …"
           ],
           "answer": "Ihr Kinderlein, kommet",
           "reference": "Evangeliumsklänge 546",
@@ -200,8 +200,8 @@
           "hints": [
             "das traute hochheilige Paar",
             "bei dem himmlischen Kind",
-            "einsam wacht",
-            "Stille Nacht, heilige Nacht …"
+            "Christ, der Retter, ist da!",
+            "Alles schläft, einsam wacht …"
           ],
           "answer": "Stille Nacht, heilige Nacht",
           "reference": "Evangeliumsklänge 548",
