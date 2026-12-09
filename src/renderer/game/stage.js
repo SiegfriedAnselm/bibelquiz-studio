@@ -79,7 +79,7 @@ function renderBoard({ quiz, game, onCellClick, selected }) {
     'div',
     { class: `board${turn ? ' with-turn' : ''}`, style: { '--cols': cats.length, '--rows': rows + kidsRows } },
     turn ? h('div', { class: 'turn-banner', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist an der Reihe') : null,
-    cats.map((cat) => h('div', { class: 'cat-head', style: { '--cat': cat.color } }, cat.name)),
+    cats.map((cat) => h('div', { class: 'cat-head', style: { '--cat': cat.color, '--fit': headFit(cat.name, cats.length) } }, cat.name)),
     Array.from({ length: rows }, (_, r) => cats.map((cat) => cell(cat, cat.questions[r], false))),
     Array.from({ length: kidsRows }, (_, r) => cats.map((cat) => cell(cat, cat.kidsQuestions[r], true))),
   );
@@ -290,4 +290,12 @@ export function startCountdownTicker() {
       el.classList.toggle('low', left <= 5);
     }
   }, 100);
+}
+
+/** Schriftgröße (in cqw), bei der das längste Wort eines Kategorienamens noch in seine Spalte passt. */
+export function headFit(name, cols) {
+  const longest = Math.max(1, ...String(name || '').split(/[\s-]+/).map((w) => [...w].length));
+  const columnWidth = 100 / Math.max(1, cols) - 1.4; // Spaltenbreite abzüglich Abstand und Innenrand
+  // fette Schrift: gemessen höchstens ~0,59 Schriftgröße pro Buchstabe, 0,63 lässt etwas Luft
+  return `${(columnWidth / (0.63 * longest)).toFixed(2)}cqw`;
 }

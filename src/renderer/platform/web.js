@@ -70,34 +70,58 @@ async function prepareMedia(quiz) {
 
 // ---------------------------------------------------------------- Vorlagen
 
-// Welche Vorlagen schon installiert wurden, merkt sich der Browser – so kommen neue Vorlagen
-// nach einem Update dazu, gelöschte aber nicht wieder.
+// Mitgelieferte Vorlagen installieren bzw. aktualisieren – gleiche Regeln wie in src/main/library.js:
+// neue Vorlagen kommen dazu, gelöschte nicht wieder; eine neue Version (templateVersion) ersetzt das
+// Quiz nur, wenn es seit der Installation nicht bearbeitet wurde, sonst kommt sie zusätzlich dazu.
 const TEMPLATES_KEY = 'bibelquiz-vorlagen';
 const LEGACY_TEMPLATES = ['beispielquiz'];
 
-function installedTemplates(libraryEmpty) {
+function loadTemplateState(libraryEmpty) {
+  let raw = null;
   try {
-    const list = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
-    if (Array.isArray(list)) return list;
+    raw = JSON.parse(localStorage.getItem(TEMPLATES_KEY));
   } catch {}
-  return libraryEmpty ? [] : LEGACY_TEMPLATES;
+  const state = {};
+  const old = Array.isArray(raw) ? raw : raw ? null : libraryEmpty ? [] : LEGACY_TEMPLATES;
+  if (old) for (const name of old) state[name] = { version: 1, id: null, stamp: null };
+  return old ? state : raw;
+}
+
+async function removeStoredQuiz(id) {
+  for (const key of await idbKeys('media', `${id}/`)) await idbDelete('media', key);
+  await idbDelete('quizzes', id);
+  await idbDelete('games', id);
 }
 
 async function installTemplates(libraryEmpty) {
-  const installed = installedTemplates(libraryEmpty);
-  const names = (await fetch(new URL('index.json', TEMPLATES)).then((r) => r.json())).filter((n) => !installed.includes(n));
+  const state = loadTemplateState(libraryEmpty);
+  const names = await fetch(new URL('index.json', TEMPLATES)).then((r) => r.json());
   for (const name of names) {
     const base = new URL(`${name}/`, TEMPLATES);
     const quiz = normalizeQuiz(await fetch(new URL('quiz.json', base)).then((r) => r.json()));
-    if (await idbGet('quizzes', quiz.id)) continue; // nie ein vorhandenes (evtl. bearbeitetes) Quiz überschreiben
+    const version = Number(quiz.templateVersion) || 1;
+    const entry = state[name];
+    if (entry && version <= entry.version) continue;
+    if (entry) {
+      const oldId = entry.id || quiz.id;
+      const existing = await idbGet('quizzes', oldId);
+      if (!existing) {
+        state[name] = { ...entry, version }; // gelöscht – bleibt gelöscht
+        continue;
+      }
+      const unedited = entry.stamp ? existing.updatedAt === entry.stamp : existing.updatedAt === existing.createdAt;
+      if (unedited) await removeStoredQuiz(oldId);
+    }
+    if (await idbGet('quizzes', quiz.id)) quiz.id = `${quiz.id}-${Date.now().toString(36)}`; // nie Vorhandenes überschreiben
     for (const rel of collectMedia(quiz)) {
       const res = await fetch(new URL(rel, base));
       if (res.ok) await idbPut('media', new Blob([await res.arrayBuffer()], { type: mimeFor(rel) }), `${quiz.id}/${rel}`);
     }
     await idbPut('quizzes', quiz);
+    state[name] = { version, id: quiz.id, stamp: quiz.updatedAt };
   }
   try {
-    localStorage.setItem(TEMPLATES_KEY, JSON.stringify([...installed, ...names]));
+    localStorage.setItem(TEMPLATES_KEY, JSON.stringify(state));
   } catch {}
 }
 

@@ -88,6 +88,34 @@ await test('Weihnachtsquiz: 200 Blitzfragen, je 2 Kinderfragen pro Kategorie', (
   for (const c of quiz.categories) assert.equal(c.kidsQuestions.length, 2, c.name);
 });
 
+await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', () => {
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const norm = (a) => a.toLowerCase().replace(/[„“"()!.?]/g, '')
+    .replace(/^(der|die|das|ein|eine|einen|den|am|in|nach|vom|von|seine|mit|aus|könig)\s+/, '').split(/[;,(–]/)[0].trim();
+  const prompts = new Set();
+  const answers = new Map(); // Antwort → Fundort (nur Antworten außerhalb der Blitzrunde müssen einmalig sein)
+  const blitzAnswers = new Set();
+  for (const c of quiz.categories) {
+    for (const q of [...c.questions, ...c.kidsQuestions]) {
+      if (q.type === 'blitz') {
+        for (const it of q.blitz.items) {
+          assert.ok(!prompts.has(it.q), `doppelte Frage: ${it.q}`);
+          prompts.add(it.q);
+          blitzAnswers.add(norm(it.a));
+        }
+        continue;
+      }
+      const where = `${c.name} ${q.points}`;
+      const a = norm(q.answer);
+      if (!/^\d/.test(a)) {
+        assert.ok(!answers.has(a), `„${q.answer}“ kommt doppelt vor: ${answers.get(a)} und ${where}`);
+        answers.set(a, where);
+      }
+    }
+  }
+  for (const [a, where] of answers) assert.ok(!blitzAnswers.has(a), `„${a}“ (${where}) ist auch eine Blitz-Antwort`);
+});
+
 await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {
   const { Library } = await import('../src/main/library.js');
   const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));
@@ -105,6 +133,38 @@ await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zu
     await new Library(tmp).init(dirs);
     titles = (await lib.list()).map((q) => q.title);
     assert.deepEqual(titles, ['Weihnachtsquiz']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+await test('Neue Vorlagen-Version ersetzt unbearbeitete Quizze, bearbeitete bleiben erhalten', async () => {
+  const { Library } = await import('../src/main/library.js');
+  const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));
+  const tplDir = path.join(tmp, 'vorlagen', 'testvorlage');
+  const writeTpl = (version, title) => {
+    fs.mkdirSync(tplDir, { recursive: true });
+    fs.writeFileSync(path.join(tplDir, 'quiz.json'), JSON.stringify({ ...createQuiz(title), id: 'quiz_test', templateVersion: version }));
+  };
+  try {
+    const libRoot = path.join(tmp, 'bib');
+    writeTpl(1, 'Version 1');
+    await new Library(libRoot).init([tplDir]);
+    writeTpl(2, 'Version 2');
+    const lib = new Library(libRoot);
+    await lib.init([tplDir]);
+    assert.deepEqual((await lib.list()).map((q) => q.title), ['Version 2']);
+
+    // selbst bearbeitet → bleibt, Version 3 kommt zusätzlich
+    const q = await lib.load('quiz_test');
+    q.title = 'Meine Fassung';
+    await new Promise((r) => setTimeout(r, 5));
+    await lib.save(q);
+    writeTpl(3, 'Version 3');
+    await lib.init([tplDir]);
+    assert.deepEqual((await lib.list()).map((x) => x.title).sort(), ['Meine Fassung', 'Version 3']);
+    await lib.init([tplDir]); // nichts Neues → nichts passiert
+    assert.equal((await lib.list()).length, 2);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

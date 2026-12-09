@@ -23,10 +23,16 @@ Auf der Startseite stehen alle Quizze. Pro Quiz gibt es diese Knöpfe:
 Oben gibt es **+ Neues Quiz** und **⇪ Quiz importieren …**. Beim Import einer Datei, deren Quiz du schon hast,
 fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes ersetzen*.
 
-**Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz* (8 Kategorien mit je 5 schweren
-Fragen und 2 Kinderfragen, dazu 5 Blitzrunden mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden).
+**Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
+und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel – dazu 5 Blitzrunden
+mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden. Keine Person, Geschichte oder Liedzeile kommt doppelt vor.
 Neue mitgelieferte Quizze erscheinen nach einem Update automatisch in der Liste; ein gelöschtes kommt nicht wieder.
+Gibt es eine neue Fassung eines mitgelieferten Quiz, wird es ersetzt – aber nur, wenn du es nicht selbst bearbeitet hast.
+Sonst bleibt deine Fassung, und die neue kommt zusätzlich dazu.
 Tipp: Vor dem Bearbeiten **Duplizieren**, dann bleibt das Original erhalten.
+
+**Lange Kategorienamen:** Am Brett wird nie mitten im Wort getrennt; bei langen Wörtern wird die Schrift kleiner.
+Kurze Namen (ein Wort, höchstens ca. 11 Buchstaben) sind am besten lesbar.
 
 **Austausch über Dropbox:** Auf Rechner A exportieren, die Datei in die Dropbox legen und auf Rechner B importieren.
 Alle Medien stecken in der Datei.

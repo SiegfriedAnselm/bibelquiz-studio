@@ -7,21 +7,56 @@ import { mediaFileName, isSafeMediaPath } from '../shared/transfer.js';
 /** Vorlagen, die es schon vor .vorlagen.json gab (wurden bei bestehenden Bibliotheken installiert). */
 const LEGACY_TEMPLATES = ['beispielquiz'];
 
+/** Wurde ein installiertes Vorlagen-Quiz seit der Installation nicht verändert? */
+function isUnedited(quiz, entry, markerTime) {
+  if (entry.stamp) return quiz.updatedAt === entry.stamp;
+  // Ältere .vorlagen.json ohne Zeitstempel: Die Datei wurde direkt nach der Installation geschrieben.
+  const t = Date.parse(quiz.updatedAt);
+  return quiz.updatedAt === quiz.createdAt || (markerTime != null && Math.abs(t - markerTime) < 2 * 60 * 1000);
+}
+
 export class Library {
   constructor(root) {
     this.root = root;
   }
 
+  /**
+   * Mitgelieferte Vorlagen installieren bzw. aktualisieren. In .vorlagen.json steht pro Vorlage
+   * { version, id, stamp } (stamp = updatedAt direkt nach der Installation). Damit gilt:
+   *  - neue Vorlage            → wird installiert
+   *  - gelöschte Vorlage       → kommt nicht wieder
+   *  - neue Version (templateVersion in quiz.json) und Quiz unverändert → wird ersetzt
+   *  - neue Version, Quiz aber selbst bearbeitet → bleibt; die neue Version kommt zusätzlich dazu
+   */
   async init(templateDirs = []) {
     await fs.mkdir(this.root, { recursive: true });
-    // Welche Vorlagen schon einmal installiert wurden, steht in .vorlagen.json. So kommen neue
-    // Vorlagen nach einem Update dazu, gelöschte Vorlagen aber nicht wieder.
     const marker = path.join(this.root, '.vorlagen.json');
-    let installed = await fs.readFile(marker, 'utf8').then(JSON.parse).catch(() => null);
-    if (!Array.isArray(installed)) installed = (await this.list()).length ? LEGACY_TEMPLATES : [];
-    const todo = templateDirs.filter((dir) => !installed.includes(path.basename(dir)));
-    for (const dir of todo) await this.installFromFolder(dir);
-    await fs.writeFile(marker, JSON.stringify([...installed, ...todo.map((d) => path.basename(d))]));
+    const raw = await fs.readFile(marker, 'utf8').then(JSON.parse).catch(() => null);
+    const markerTime = (await fs.stat(marker).catch(() => null))?.mtimeMs ?? null;
+    let state = {};
+    if (Array.isArray(raw)) for (const name of raw) state[name] = { version: 1, id: null, stamp: null };
+    else if (raw && typeof raw === 'object') state = raw;
+    else if ((await this.list()).length) for (const name of LEGACY_TEMPLATES) state[name] = { version: 1, id: null, stamp: null };
+
+    for (const dir of templateDirs) {
+      const name = path.basename(dir);
+      const tpl = JSON.parse(await fs.readFile(path.join(dir, 'quiz.json'), 'utf8'));
+      const version = Number(tpl.templateVersion) || 1;
+      const entry = state[name];
+      if (entry && version <= entry.version) continue;
+      if (entry) {
+        const oldId = entry.id || tpl.id;
+        const existing = await this.load(oldId).catch(() => null);
+        if (!existing) {
+          state[name] = { ...entry, version }; // gelöscht – bleibt gelöscht
+          continue;
+        }
+        if (isUnedited(existing, entry, markerTime)) await this.remove(oldId);
+      }
+      const id = await this.installFromFolder(dir);
+      state[name] = { version, id, stamp: (await this.load(id)).updatedAt };
+    }
+    await fs.writeFile(marker, JSON.stringify(state, null, 2));
   }
 
   quizDir(id) {

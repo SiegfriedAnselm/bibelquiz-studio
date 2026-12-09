@@ -3,8 +3,9 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "createdAt": "2026-12-08T00:00:00.000Z",
-  "updatedAt": "2026-12-08T00:00:00.000Z",
+  "templateVersion": 2,
+  "createdAt": "2026-12-09T00:00:00.000Z",
+  "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
     "blitzSeconds": 45,
     "sounds": {
@@ -14,60 +15,62 @@
   },
   "categories": [
     {
-      "id": "cat_geschichte",
-      "name": "Im Detail",
+      "id": "cat_weihnachten",
+      "name": "Weihnachten",
       "color": "#7030A0",
       "questions": [
         {
           "id": "q_001",
           "type": "standard",
           "points": 100,
-          "prompt": "Im wievielten Monat der Schwangerschaft Elisabeths wurde der Engel Gabriel zu Maria nach Nazareth gesandt?",
-          "answer": "Im sechsten Monat",
-          "reference": "Lukas 1,26.36",
-          "othersCanAnswer": true
+          "prompt": "Welcher Kaiser befahl die Volkszählung, wegen der Josef und Maria nach Bethlehem zogen?",
+          "answer": "Augustus",
+          "reference": "Lukas 2,1",
+          "othersCanAnswer": true,
+          "bonus": {
+            "points": 50,
+            "text": "Wer war damals Statthalter in Syrien? – Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2"
+          }
         },
         {
           "id": "q_002",
           "type": "standard",
           "points": 200,
-          "prompt": "Nach Matthäus fanden die Weisen das Kind nicht in einem Stall. Wo gingen sie hinein?",
-          "answer": "In das Haus („gingen in das Haus und fanden das Kindlein mit Maria, seiner Mutter“)",
-          "reference": "Matthäus 2,11",
-          "othersCanAnswer": true
+          "prompt": "Woran sollten die Hirten das Kind erkennen? Was sagte der Engel?",
+          "answer": "„Ihr werdet finden das Kind in Windeln gewickelt und in einer Krippe liegen.“",
+          "reference": "Lukas 2,12",
+          "othersCanAnswer": true,
+          "notes": "Sinngemäß reicht: Windeln + Krippe."
         },
         {
           "id": "q_003",
           "type": "standard",
           "points": 300,
-          "prompt": "Unter welchem Statthalter in Syrien fand die erste Volkszählung (Schätzung) statt?",
-          "answer": "Quirinius (in älteren Luther-Ausgaben: Cyrenius)",
-          "reference": "Lukas 2,2",
+          "prompt": "In welches Gebäude gingen die Weisen laut Matthäus hinein, als sie das Kind fanden?",
+          "answer": "In ein Haus („gingen in das Haus und fanden das Kindlein mit Maria, seiner Mutter“)",
+          "reference": "Matthäus 2,11",
           "othersCanAnswer": true,
-          "bonus": {
-            "points": 50,
-            "text": "Welcher Kaiser hatte das Gebot erlassen? – Augustus (Lukas 2,1)"
-          }
+          "notes": "Fangfrage: Von einem Stall steht bei den Weisen nichts."
         },
         {
           "id": "q_004",
           "type": "standard",
           "points": 400,
-          "prompt": "Welches Opfer brachten Maria und Josef bei der Darstellung Jesu im Tempel – und was verrät das über die Familie?",
-          "answer": "Ein Paar Turteltauben oder zwei junge Tauben – nach dem Gesetz das Opfer derer, die kein Schaf (Lamm) aufbringen konnten: Sie waren arm.",
-          "reference": "Lukas 2,24; 3. Mose 12,8",
+          "prompt": "Herodes fragte die Schriftgelehrten, wo der Christus geboren werden soll. Aus welchem Propheten zitierten sie?",
+          "answer": "Micha („Und du, Bethlehem … aus dir soll mir kommen, der in Israel Herr sei“)",
+          "reference": "Micha 5,1; Matthäus 2,4–6",
           "othersCanAnswer": true,
-          "notes": "Für volle Punkte beide Teile: das Opfer UND die Bedeutung (Armen-Opfer)."
+          "notes": "In manchen Bibeln Micha 5,2 (andere Verszählung)."
         },
         {
           "id": "q_005",
           "type": "standard",
           "points": 500,
-          "prompt": "Aus welchem Stamm Israels kam die Prophetin Hanna, und wie hieß ihr Vater?",
-          "answer": "Stamm Asser; Vater: Phanuel",
-          "reference": "Lukas 2,36",
+          "prompt": "Welches Opfer brachten Maria und Josef bei der Darstellung Jesu im Tempel – und was verrät das über die Familie?",
+          "answer": "Ein Paar Turteltauben oder zwei junge Tauben – das Opfer für Arme, die sich kein Schaf leisten konnten.",
+          "reference": "Lukas 2,24; 3. Mose 12,8",
           "othersCanAnswer": true,
-          "notes": "Volle Punkte nur für beides. Halbe Punkte nach Ermessen."
+          "notes": "Volle Punkte für das Opfer UND die Bedeutung (arm). Nur das Opfer: halbe Punkte nach Ermessen."
         }
       ],
       "kidsQuestions": [
@@ -75,355 +78,19 @@
           "id": "q_006",
           "type": "standard",
           "points": 100,
-          "prompt": "Welche drei Geschenke brachten die Weisen dem Kind?",
-          "answer": "Gold, Weihrauch und Myrrhe",
-          "reference": "Matthäus 2,11",
-          "othersCanAnswer": true
+          "prompt": "Wie hießen der alte Mann und die alte Prophetin, die das Jesuskind im Tempel erkannten?",
+          "answer": "Simeon und Hanna",
+          "reference": "Lukas 2,25–38",
+          "othersCanAnswer": true,
+          "notes": "Ein Name richtig: halbe Punkte nach Ermessen."
         },
         {
           "id": "q_007",
           "type": "standard",
           "points": 200,
-          "prompt": "Wie hieß der alte Mann, der Jesus im Tempel auf seine Arme nahm und Gott lobte?",
-          "answer": "Simeon",
-          "reference": "Lukas 2,25–28",
-          "othersCanAnswer": true
-        }
-      ]
-    },
-    {
-      "id": "cat_prophetie",
-      "name": "Verheißen & erfüllt",
-      "color": "#0F8B8D",
-      "questions": [
-        {
-          "id": "q_008",
-          "type": "standard",
-          "points": 100,
-          "prompt": "Die Schriftgelehrten sagten Herodes, der Christus werde in Bethlehem geboren. Aus welchem Propheten zitierten sie?",
-          "answer": "Micha",
-          "reference": "Micha 5,1; Matthäus 2,5–6",
-          "othersCanAnswer": true,
-          "notes": "In manchen Bibeln ist es Micha 5,2 (andere Verszählung)."
-        },
-        {
-          "id": "q_009",
-          "type": "standard",
-          "points": 200,
-          "prompt": "„Aus Ägypten habe ich meinen Sohn gerufen.“ – Matthäus bezieht das auf die Rückkehr der Familie. Welcher Prophet hat es geschrieben?",
-          "answer": "Hosea",
-          "reference": "Hosea 11,1; Matthäus 2,15",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_010",
-          "type": "standard",
-          "points": 300,
-          "prompt": "„Rahel weint um ihre Kinder und will sich nicht trösten lassen.“ – Von welchem Propheten stammt das, und in welchem Ort hört man das Geschrei?",
-          "answer": "Jeremia; in Rama",
-          "reference": "Jeremia 31,15; Matthäus 2,17–18",
-          "othersCanAnswer": true,
-          "notes": "Volle Punkte nur für Prophet UND Ort."
-        },
-        {
-          "id": "q_011",
-          "type": "standard",
-          "points": 400,
-          "prompt": "Matthäus schreibt: „… damit erfüllt würde, was gesagt ist: Er soll Nazoräer (Nazarener) heißen.“ An welcher Stelle im Alten Testament steht dieser Satz wörtlich?",
-          "answer": "Nirgends! Matthäus schreibt bewusst „durch die Propheten“ (Mehrzahl) – es ist kein wörtliches Zitat. Oft wird an Jesaja 11,1 gedacht („Reis/Zweig“, hebr. nezer).",
-          "reference": "Matthäus 2,23",
-          "othersCanAnswer": true,
-          "notes": "Fangfrage. Richtig ist: „steht so nicht wörtlich da“ bzw. „durch die Propheten“. Wer nur eine Stelle nennt, ist falsch."
-        },
-        {
-          "id": "q_012",
-          "type": "standard",
-          "points": 500,
-          "prompt": "„Es wird ein Stern aus Jakob aufgehen und ein Zepter aus Israel aufkommen.“ – Wer hat das prophezeit?",
-          "answer": "Bileam",
-          "reference": "4. Mose 24,17",
-          "othersCanAnswer": true,
-          "bonus": {
-            "points": 50,
-            "text": "Welcher König hatte ihn eigentlich zum Fluchen geholt? – Balak, König der Moabiter (4. Mose 22,4–6)"
-          }
-        }
-      ],
-      "kidsQuestions": [
-        {
-          "id": "q_013",
-          "type": "standard",
-          "points": 100,
-          "prompt": "„Siehe, eine Jungfrau wird schwanger sein und einen Sohn gebären, den wird sie Immanuel nennen.“ – Welcher Prophet hat das gesagt?",
-          "answer": "Jesaja",
-          "reference": "Jesaja 7,14; Matthäus 1,23",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_014",
-          "type": "standard",
-          "points": 200,
-          "prompt": "Was bedeutet der Name „Immanuel“?",
+          "prompt": "Jesus wird auch „Immanuel“ genannt. Was bedeutet dieser Name?",
           "answer": "Gott mit uns",
-          "reference": "Matthäus 1,23",
-          "othersCanAnswer": true
-        }
-      ]
-    },
-    {
-      "id": "cat_werbinich",
-      "name": "Wer bin ich?",
-      "color": "#B8860B",
-      "questions": [
-        {
-          "id": "q_015",
-          "type": "reveal",
-          "points": 100,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Laut Matthäus hieß mein Vater Jakob.",
-            "Ich war ein gerechter Mann.",
-            "Ich wollte jemanden heimlich verlassen.",
-            "Gott redete mehrmals im Traum zu mir.",
-            "Ich zog mitten in der Nacht nach Ägypten."
-          ],
-          "answer": "Josef",
-          "reference": "Matthäus 1,16–24; 2,13–23",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_016",
-          "type": "reveal",
-          "points": 200,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Ich gehörte zur Ordnung Abija.",
-            "Meine Frau und ich waren beide schon hochbetagt.",
-            "Beim Räuchern im Tempel stand plötzlich jemand rechts am Altar.",
-            "Weil ich nicht glaubte, konnte ich nicht mehr reden.",
-            "Ich schrieb auf ein Täfelchen: „Er heißt Johannes.“"
-          ],
-          "answer": "Zacharias",
-          "reference": "Lukas 1,5–23.57–64",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_017",
-          "type": "reveal",
-          "points": 300,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Ich stehe vor Gott.",
-            "Ich erklärte schon einem Propheten in Babylon ein Gesicht.",
-            "Zur Zeit des Abendopfers kam ich zu ihm geflogen und sprach von siebzig Wochen.",
-            "Ich wurde zu einem Priester in den Tempel gesandt.",
-            "Danach wurde ich nach Nazareth gesandt."
-          ],
-          "answer": "Der Engel Gabriel",
-          "reference": "Daniel 8,16; 9,21–24; Lukas 1,19.26",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_018",
-          "type": "reveal",
-          "points": 400,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Ich war gerecht und gottesfürchtig.",
-            "Ich wartete auf den Trost Israels.",
-            "Mir war gesagt: Ich würde den Tod nicht sehen, bevor ich den Christus des Herrn gesehen hätte.",
-            "Ich sagte einer Mutter: „Ein Schwert wird durch deine Seele dringen.“",
-            "„Herr, nun lässt du deinen Diener in Frieden fahren …“"
-          ],
-          "answer": "Simeon",
-          "reference": "Lukas 2,25–35",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_019",
-          "type": "reveal",
-          "points": 500,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Ich war nur sieben Jahre verheiratet.",
-            "Ich komme aus dem Stamm Asser.",
-            "Ich wich nicht vom Tempel und diente Gott mit Fasten und Beten Tag und Nacht.",
-            "Ich bin eine Prophetin.",
-            "Ich redete von dem Kind zu allen, die auf die Erlösung Jerusalems warteten."
-          ],
-          "answer": "Hanna, die Tochter Phanuels",
-          "reference": "Lukas 2,36–38",
-          "othersCanAnswer": true
-        }
-      ],
-      "kidsQuestions": [
-        {
-          "id": "q_020",
-          "type": "reveal",
-          "points": 100,
-          "prompt": "Wer bin ich?",
-          "hints": [
-            "Ich wohnte in Nazareth.",
-            "Ich war mit Josef verlobt.",
-            "Ein Engel besuchte mich.",
-            "Ich besuchte meine Verwandte Elisabeth.",
-            "Ich bin die Mutter von Jesus."
-          ],
-          "answer": "Maria",
-          "reference": "Lukas 1,26–56",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_021",
-          "type": "reveal",
-          "points": 200,
-          "prompt": "Wer sind wir?",
-          "hints": [
-            "Wir waren nachts draußen auf dem Feld.",
-            "Wir hüteten unsere Herde.",
-            "Plötzlich wurde es ganz hell und wir fürchteten uns sehr.",
-            "Wir fanden ein Kind in einer Krippe.",
-            "Danach lobten und priesen wir Gott."
-          ],
-          "answer": "Die Hirten",
-          "reference": "Lukas 2,8–20",
-          "othersCanAnswer": true
-        }
-      ]
-    },
-    {
-      "id": "cat_emoji",
-      "name": "Emojis",
-      "color": "#1F1F1F",
-      "questions": [
-        {
-          "id": "q_022",
-          "type": "emoji",
-          "points": 100,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "😴",
-            "👼💬",
-            "🌙",
-            "👨‍👩‍👦",
-            "🏜️",
-            "🇪🇬"
-          ],
-          "answer": "Die Flucht nach Ägypten",
-          "reference": "Matthäus 2,13–15",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_023",
-          "type": "emoji",
-          "points": 200,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "🌅",
-            "⭐",
-            "👑❓",
-            "📜",
-            "🏠",
-            "🎁🎁🎁",
-            "😴⚠️",
-            "↩️🛣️"
-          ],
-          "answer": "Die Weisen aus dem Morgenland",
-          "reference": "Matthäus 2,1–12",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_024",
-          "type": "emoji",
-          "points": 300,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "👴👵",
-            "🕍",
-            "💨",
-            "👼",
-            "😨",
-            "🤐",
-            "📝",
-            "👶"
-          ],
-          "answer": "Zacharias im Tempel / Geburt Johannes des Täufers",
-          "reference": "Lukas 1,5–25.57–64",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_025",
-          "type": "emoji",
-          "points": 400,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "👴",
-            "🕊️",
-            "🕍",
-            "👶🤲",
-            "🙏",
-            "☮️",
-            "🗡️❤️"
-          ],
-          "answer": "Simeon nimmt Jesus im Tempel auf die Arme",
-          "reference": "Lukas 2,25–35",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_026",
-          "type": "emoji",
-          "points": 500,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "🤰",
-            "🏃‍♀️",
-            "⛰️",
-            "🏡",
-            "👋",
-            "🤰",
-            "👶💃",
-            "🎶"
-          ],
-          "answer": "Maria besucht Elisabeth (das Kind hüpfte im Leib, Lobgesang der Maria)",
-          "reference": "Lukas 1,39–56",
-          "othersCanAnswer": true
-        }
-      ],
-      "kidsQuestions": [
-        {
-          "id": "q_027",
-          "type": "emoji",
-          "points": 100,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "🐑🐑",
-            "🌙",
-            "👼✨",
-            "😨",
-            "🏃‍♂️",
-            "👶",
-            "🙌"
-          ],
-          "answer": "Die Hirten auf dem Feld",
-          "reference": "Lukas 2,8–20",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_028",
-          "type": "emoji",
-          "points": 200,
-          "prompt": "Welche Geschichte ist das?",
-          "hints": [
-            "👦",
-            "1️⃣2️⃣",
-            "🏙️",
-            "🚶‍♂️🚶‍♀️",
-            "😟",
-            "3️⃣📅",
-            "🕍📜🗣️"
-          ],
-          "answer": "Der zwölfjährige Jesus im Tempel",
-          "reference": "Lukas 2,41–52",
+          "reference": "Matthäus 1,23; Jesaja 7,14",
           "othersCanAnswer": true
         }
       ]
@@ -434,71 +101,71 @@
       "color": "#00A651",
       "questions": [
         {
-          "id": "q_029",
+          "id": "q_008",
           "type": "reveal",
           "points": 100,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "Männer und Fraun",
-            "erkoren",
-            "liebliche Kindlein",
-            "Bethlehems Stall",
-            "Fürchtet euch nicht!"
+            "Wohlgefallen",
+            "frommen Weisen",
+            "himmlische Schall",
+            "Bethlehems Hirtenvolk",
+            "Ehre sei Gott!"
           ],
           "answer": "Kommet, ihr Hirten",
-          "reference": "",
+          "reference": "Strophen 2 und 3",
           "othersCanAnswer": true
         },
         {
-          "id": "q_030",
+          "id": "q_009",
           "type": "reveal",
           "points": 200,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
             "triumphieret",
-            "Herrscher der Heerscharen",
-            "Marien Schoß",
-            "den König!",
+            "Engelchöre",
+            "Frohlocket",
+            "nach Bethlehem",
             "O lasset uns anbeten"
           ],
           "answer": "Herbei, o ihr Gläub’gen",
-          "reference": "",
+          "reference": "Strophen 1 und 3",
           "othersCanAnswer": true
         },
         {
-          "id": "q_031",
+          "id": "q_010",
           "type": "reveal",
           "points": 300,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
             "reinlichen Windeln",
-            "Lichtleins hellglänzendem Strahl",
+            "Lichtleins",
             "redlichen Hirten",
             "Händlein",
-            "Bethlehems Stall"
+            "der Engelein Chor"
           ],
           "answer": "Ihr Kinderlein, kommet",
-          "reference": "",
+          "reference": "Strophen 2–4",
           "othersCanAnswer": true
         },
         {
-          "id": "q_032",
+          "id": "q_011",
           "type": "reveal",
           "points": 400,
-          "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
           "hints": [
-            "Cherub",
-            "Davids Reis",
-            "Knechts Gestalt",
-            "Krippelein",
-            "in seinem höchsten Thron"
+            "Sanftmütigkeit",
+            "Gefährt",
+            "Zepter",
+            "Freudensonn",
+            "Herr der Herrlichkeit"
           ],
-          "answer": "Lobt Gott, ihr Christen alle gleich",
-          "reference": "",
+          "answer": "Macht hoch die Tür",
+          "reference": "Strophen 1–3",
           "othersCanAnswer": true
         },
         {
-          "id": "q_033",
+          "id": "q_012",
           "type": "reveal",
           "points": 500,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
@@ -506,18 +173,18 @@
             "Susaninne",
             "Sammet und Seide",
             "Wiegelein",
-            "Rind und Esel",
+            "Edelstein und Gold",
             "gute neue Mär"
           ],
           "answer": "Vom Himmel hoch, da komm ich her",
-          "reference": "",
+          "reference": "Strophen 1, 10, 11, 14",
           "othersCanAnswer": true,
-          "notes": "Martin Luther, 15 Strophen. „Susaninne“ steht in Strophe 14."
+          "notes": "Martin Luther, 15 Strophen."
         }
       ],
       "kidsQuestions": [
         {
-          "id": "q_034",
+          "id": "q_013",
           "type": "reveal",
           "points": 100,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
@@ -528,22 +195,22 @@
             "himmlischer Ruh"
           ],
           "answer": "Stille Nacht, heilige Nacht",
-          "reference": "",
+          "reference": "Strophe 1",
           "othersCanAnswer": true
         },
         {
-          "id": "q_035",
+          "id": "q_014",
           "type": "reveal",
           "points": 200,
           "prompt": "Welches Weihnachtslied? (Wörter aus dem Text)",
           "hints": [
-            "Segen",
+            "Erde nieder",
             "unerkannt",
             "an der lieben Hand",
             "Christuskind"
           ],
           "answer": "Alle Jahre wieder",
-          "reference": "",
+          "reference": "Strophen 1 und 3",
           "othersCanAnswer": true
         }
       ]
@@ -554,18 +221,9 @@
       "color": "#E8731A",
       "questions": [
         {
-          "id": "q_036",
+          "id": "q_015",
           "type": "standard",
           "points": 100,
-          "prompt": "„Alle Jahre wieder“, 2. Strophe:\n„Kehrt mit seinem Segen ein in jedes Haus, …“",
-          "answer": "„… geht auf allen Wegen mit uns ein und aus.“",
-          "reference": "Alle Jahre wieder, Str. 2",
-          "othersCanAnswer": true
-        },
-        {
-          "id": "q_037",
-          "type": "standard",
-          "points": 200,
           "prompt": "„O du fröhliche“: In Strophe 1 heißt es „Welt ging verloren, Christ ist geboren“. Was steht an dieser Stelle in Strophe 2?",
           "answer": "„Christ ist erschienen, uns zu versühnen“",
           "reference": "O du fröhliche, Str. 2",
@@ -576,7 +234,20 @@
           }
         },
         {
-          "id": "q_038",
+          "id": "q_016",
+          "type": "standard",
+          "points": 200,
+          "prompt": "„Tochter Zion“, 2. Strophe:\n„Hosianna, Davids Sohn, sei gesegnet deinem Volk! …“",
+          "answer": "„… Gründe nun dein ewges Reich, Hosianna in der Höh!“",
+          "reference": "Tochter Zion, Str. 2",
+          "othersCanAnswer": true,
+          "bonus": {
+            "points": 50,
+            "text": "Welcher Prophet schrieb „Tochter Zion, freue dich“? – Sacharja (Sacharja 9,9)"
+          }
+        },
+        {
+          "id": "q_017",
           "type": "standard",
           "points": 300,
           "prompt": "„Stille Nacht“, 2. Strophe:\n„Stille Nacht, heilige Nacht! Hirten erst kundgemacht, …“",
@@ -585,28 +256,28 @@
           "othersCanAnswer": true
         },
         {
-          "id": "q_039",
+          "id": "q_018",
           "type": "standard",
           "points": 400,
-          "prompt": "„Macht hoch die Tür“, 2. Strophe:\n„Er ist gerecht, ein Helfer wert. Sanftmütigkeit ist sein Gefährt, sein Königskron ist ___, sein Zepter ist ___ …“",
-          "answer": "Heiligkeit – Barmherzigkeit",
-          "reference": "Macht hoch die Tür, Str. 2",
+          "prompt": "„Lobt Gott, ihr Christen alle gleich“, 7. Strophe:\n„Er wird ein Knecht und ich ein Herr; …“",
+          "answer": "„… das mag ein Wechsel sein! Wie könnt es doch sein freundlicher, das herze Jesulein!“",
+          "reference": "Lobt Gott, ihr Christen, Str. 7",
           "othersCanAnswer": true,
-          "notes": "Volle Punkte nur für beide Wörter in der richtigen Reihenfolge."
+          "notes": "Volle Punkte schon für „das mag ein Wechsel sein“ + sinngemäß den Rest."
         },
         {
-          "id": "q_040",
+          "id": "q_019",
           "type": "standard",
           "points": 500,
-          "prompt": "„Vom Himmel hoch“, 9. Strophe:\n„Ach Herr, du Schöpfer aller Ding, wie bist du worden so gering, …“",
-          "answer": "„… dass du da liegst auf dürrem Gras, davon ein Rind und Esel aß!“",
-          "reference": "Vom Himmel hoch, Str. 9",
+          "prompt": "„Vom Himmel hoch“, 2. Strophe:\n„Euch ist ein Kindlein heut geborn von einer Jungfrau auserkorn, …“",
+          "answer": "„… ein Kindelein so zart und fein, das soll eur Freud und Wonne sein.“",
+          "reference": "Vom Himmel hoch, Str. 2",
           "othersCanAnswer": true
         }
       ],
       "kidsQuestions": [
         {
-          "id": "q_041",
+          "id": "q_020",
           "type": "standard",
           "points": 100,
           "prompt": "„Ihr Kinderlein, kommet, o kommet doch all! Zur Krippe her kommet …“",
@@ -615,92 +286,339 @@
           "othersCanAnswer": true
         },
         {
-          "id": "q_042",
+          "id": "q_021",
           "type": "standard",
           "points": 200,
-          "prompt": "„Tochter Zion, freue dich, jauchze laut, Jerusalem! Sieh, dein König kommt zu dir, …“",
-          "answer": "„… ja, er kommt, der Friedefürst.“",
-          "reference": "Tochter Zion, Str. 1",
+          "prompt": "„Kommet, ihr Hirten, ihr Männer und Fraun, …“",
+          "answer": "„… kommet, das liebliche Kindlein zu schaun.“",
+          "reference": "Kommet, ihr Hirten, Str. 1",
           "othersCanAnswer": true
         }
       ]
     },
     {
-      "id": "cat_liedbibel",
-      "name": "Lied & Bibel",
+      "id": "cat_bibelwissen",
+      "name": "Bibelwissen",
       "color": "#0070C0",
       "questions": [
         {
-          "id": "q_043",
+          "id": "q_022",
           "type": "standard",
           "points": 100,
-          "prompt": "„Tochter Zion, freue dich, jauchze laut, Jerusalem! Sieh, dein König kommt zu dir.“ – Welcher Prophet hat das zuerst geschrieben?",
-          "answer": "Sacharja",
-          "reference": "Sacharja 9,9",
-          "othersCanAnswer": true,
-          "bonus": {
-            "points": 50,
-            "text": "Bei welchem Ereignis wird der Vers im NT zitiert? – Beim Einzug Jesu in Jerusalem (Matthäus 21,5; Johannes 12,15)"
-          }
+          "prompt": "Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?",
+          "answer": "Jitro (auch Reguël genannt)",
+          "reference": "2. Mose 3,1; 2,18",
+          "othersCanAnswer": true
         },
         {
-          "id": "q_044",
+          "id": "q_023",
           "type": "standard",
           "points": 200,
-          "prompt": "„Macht hoch die Tür, die Tor macht weit; es kommt der Herr der Herrlichkeit.“ – Welcher Psalm steckt dahinter?",
-          "answer": "Psalm 24 („Machet die Tore weit und die Türen in der Welt hoch, dass der König der Ehre einziehe!“)",
-          "reference": "Psalm 24,7–10",
+          "prompt": "Welcher Prophet sollte auf Gottes Befehl eine Hure heiraten – als Bild für Israels Untreue?",
+          "answer": "Hosea (seine Frau hieß Gomer)",
+          "reference": "Hosea 1,2–3",
           "othersCanAnswer": true
         },
         {
-          "id": "q_045",
+          "id": "q_024",
           "type": "standard",
           "points": 300,
-          "prompt": "„Lobt Gott, ihr Christen“, Str. 3: „Er äußert sich all seiner G’walt … und nimmt an eines Knechts Gestalt.“ – Aus welchem Brief stammt dieser Gedanke?",
-          "answer": "Philipperbrief, Kapitel 2 („… entäußerte sich selbst und nahm Knechtsgestalt an“)",
-          "reference": "Philipper 2,6–7",
+          "prompt": "Welcher Richter war Linkshänder und tötete den dicken Moabiterkönig Eglon mit einem Dolch?",
+          "answer": "Ehud",
+          "reference": "Richter 3,15–22",
           "othersCanAnswer": true
         },
         {
-          "id": "q_046",
+          "id": "q_025",
           "type": "standard",
           "points": 400,
-          "prompt": "„Lobt Gott, ihr Christen“, letzte Strophe: „Heut schließt er wieder auf die Tür zum schönen Paradeis; der Cherub steht nicht mehr dafür.“ – Auf welche Bibelstelle spielt das an?",
-          "answer": "Auf die Vertreibung aus dem Garten Eden: Gott stellte die Cherubim mit dem flammenden Schwert vor den Garten (1. Mose 3,24)",
-          "reference": "1. Mose 3,24",
+          "prompt": "Wie hießen die drei Freunde, die Hiob in seinem Leid besuchten?",
+          "answer": "Elifas, Bildad und Zofar",
+          "reference": "Hiob 2,11",
           "othersCanAnswer": true,
-          "notes": "Für volle Punkte reicht „1. Mose 3 / Sündenfall / Vertreibung aus dem Paradies“."
+          "notes": "Volle Punkte für alle drei, halbe für zwei. (Elihu kommt erst später dazu und zählt nicht.)"
         },
         {
-          "id": "q_047",
+          "id": "q_026",
           "type": "standard",
           "points": 500,
-          "prompt": "In „Vom Himmel hoch“ liegen Rind und Esel an der Krippe – in der Weihnachtsgeschichte kommen sie aber gar nicht vor. Aus welchem Prophetenvers stammt diese Tradition?",
-          "answer": "Jesaja 1,3: „Ein Ochse kennt seinen Herrn und ein Esel die Krippe seines Herrn; aber Israel kennt’s nicht …“",
-          "reference": "Jesaja 1,3",
+          "prompt": "Welcher König von Juda bekam von Gott noch 15 Lebensjahre geschenkt – und welches Zeichen bekam er dafür?",
+          "answer": "Hiskia; der Schatten an der Sonnenuhr (Treppe des Ahas) ging zehn Stufen zurück",
+          "reference": "2. Könige 20,1–11; Jesaja 38",
           "othersCanAnswer": true,
-          "notes": "Volle Punkte für „Jesaja 1“. Nur „Jesaja“ ohne Stelle: halbe Punkte nach Ermessen."
+          "notes": "Volle Punkte für König UND Zeichen. Nur Hiskia: halbe Punkte."
         }
       ],
       "kidsQuestions": [
         {
-          "id": "q_048",
+          "id": "q_027",
           "type": "standard",
           "points": 100,
-          "prompt": "Im Lied „Kommet, ihr Hirten“ heißt es: „Fürchtet euch nicht!“ – Wer hat das in der Bibel zu den Hirten gesagt?",
-          "answer": "Der Engel des Herrn",
-          "reference": "Lukas 2,10",
+          "prompt": "Was ließ Gott über Jona wachsen, damit er Schatten hatte?",
+          "answer": "Eine Staude (Rizinus)",
+          "reference": "Jona 4,6",
           "othersCanAnswer": true
         },
         {
-          "id": "q_049",
+          "id": "q_028",
           "type": "standard",
           "points": 200,
-          "prompt": "In „Kommet, ihr Hirten“ singen die Engel „Friede auf Erden“. Was sang die Menge der himmlischen Heerscharen in der Bibel?",
-          "answer": "„Ehre sei Gott in der Höhe und Friede auf Erden bei den Menschen seines Wohlgefallens.“",
-          "reference": "Lukas 2,14",
-          "othersCanAnswer": true,
-          "notes": "Sinngemäß reicht. Schlachter 2000: „Herrlichkeit ist bei Gott in der Höhe …“"
+          "prompt": "Wie viele steinerne Tafeln bekam Mose mit den Geboten?",
+          "answer": "Zwei",
+          "reference": "2. Mose 31,18",
+          "othersCanAnswer": true
+        }
+      ]
+    },
+    {
+      "id": "cat_werbinich",
+      "name": "Wer bin ich?",
+      "color": "#B8860B",
+      "questions": [
+        {
+          "id": "q_029",
+          "type": "reveal",
+          "points": 100,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich gehörte zum Stamm Juda.",
+            "Ich war einer der zwölf Kundschafter.",
+            "Mit Josua sagte ich: Wir können das Land einnehmen!",
+            "Mit 85 Jahren war ich noch so stark wie mit 40.",
+            "Ich bat um das Bergland von Hebron."
+          ],
+          "answer": "Kaleb",
+          "reference": "4. Mose 13–14; Josua 14,6–14",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_030",
+          "type": "reveal",
+          "points": 200,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich stamme aus Lystra.",
+            "Meine Mutter war Jüdin, mein Vater Grieche.",
+            "Meine Großmutter hieß Lois, meine Mutter Eunike.",
+            "Paulus nannte mich sein rechtes Kind im Glauben.",
+            "Zwei Briefe der Bibel tragen meinen Namen."
+          ],
+          "answer": "Timotheus",
+          "reference": "Apostelgeschichte 16,1; 2. Timotheus 1,5; 1. Timotheus 1,2",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_031",
+          "type": "reveal",
+          "points": 300,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich war Mundschenk eines persischen Königs.",
+            "Ich war traurig, weil die Mauern Jerusalems zerstört waren.",
+            "Der König ließ mich nach Jerusalem ziehen.",
+            "Beim Bauen hielten wir mit einer Hand die Waffe.",
+            "Die Mauer wurde in 52 Tagen fertig."
+          ],
+          "answer": "Nehemia",
+          "reference": "Nehemia 1–6",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_032",
+          "type": "reveal",
+          "points": 400,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich war eine kluge und schöne Frau.",
+            "Mein Mann war reich, aber hart und boshaft.",
+            "Ich brachte David Brot, Wein, Schafe und Feigenkuchen.",
+            "Ich hielt David davon ab, Blut zu vergießen.",
+            "Mein Mann hieß Nabal; nach seinem Tod heiratete ich David."
+          ],
+          "answer": "Abigail",
+          "reference": "1. Samuel 25",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_033",
+          "type": "reveal",
+          "points": 500,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich regierte 31 Jahre in Jerusalem.",
+            "Ich wurde mit acht Jahren König.",
+            "In meiner Zeit wurde im Tempel das Gesetzbuch gefunden.",
+            "Die Prophetin Hulda wurde befragt.",
+            "Ich ließ ein Passa feiern wie seit der Zeit der Richter nicht mehr."
+          ],
+          "answer": "König Josia",
+          "reference": "2. Könige 22–23",
+          "othersCanAnswer": true
+        }
+      ],
+      "kidsQuestions": [
+        {
+          "id": "q_034",
+          "type": "reveal",
+          "points": 100,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich holte Wasser am Brunnen.",
+            "Ich gab einem fremden Knecht und seinen Kamelen zu trinken.",
+            "Ich bekam goldenen Schmuck geschenkt.",
+            "Ich heiratete Isaak.",
+            "Ich bekam Zwillinge: Esau und Jakob."
+          ],
+          "answer": "Rebekka",
+          "reference": "1. Mose 24–25",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_035",
+          "type": "reveal",
+          "points": 200,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Meine Mutter betete lange um mich.",
+            "Ich wuchs beim Priester Eli auf.",
+            "Nachts hörte ich, wie jemand meinen Namen rief.",
+            "Ich sagte: „Rede, Herr, denn dein Knecht hört.“",
+            "Später salbte ich Saul und David zu Königen."
+          ],
+          "answer": "Samuel",
+          "reference": "1. Samuel 1–3; 10; 16",
+          "othersCanAnswer": true
+        }
+      ]
+    },
+    {
+      "id": "cat_emoji",
+      "name": "Emojis",
+      "color": "#1F1F1F",
+      "questions": [
+        {
+          "id": "q_036",
+          "type": "emoji",
+          "points": 100,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🧱🧱🧱",
+            "⬆️⬆️",
+            "☁️",
+            "👑🙋",
+            "🗣️❓",
+            "🌍"
+          ],
+          "answer": "Der Turmbau zu Babel",
+          "reference": "1. Mose 11,1–9",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_037",
+          "type": "emoji",
+          "points": 200,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🌙",
+            "🎣",
+            "0️⃣🐟",
+            "🧔⛵",
+            "🗣️➡️🌊",
+            "🐟🐟🐟🐟",
+            "🕸️💥"
+          ],
+          "answer": "Der reiche Fischzug des Petrus",
+          "reference": "Lukas 5,1–11",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_038",
+          "type": "emoji",
+          "points": 300,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "👨‍🌾",
+            "🌱",
+            "🛤️🐦",
+            "🪨☀️",
+            "🌵",
+            "🌾💯"
+          ],
+          "answer": "Das Gleichnis vom Sämann",
+          "reference": "Matthäus 13,1–23",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_039",
+          "type": "emoji",
+          "points": 400,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🧔🧔",
+            "⛓️",
+            "🌙🎶",
+            "🌍💥",
+            "🚪🔓",
+            "🗡️😱",
+            "💧"
+          ],
+          "answer": "Paulus und Silas im Gefängnis in Philippi (der Kerkermeister wird getauft)",
+          "reference": "Apostelgeschichte 16,22–34",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_040",
+          "type": "emoji",
+          "points": 500,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🏜️",
+            "😤",
+            "🐍🐍",
+            "🤒",
+            "🔨🐍",
+            "🪵",
+            "👀➡️❤️"
+          ],
+          "answer": "Die eherne (bronzene) Schlange in der Wüste",
+          "reference": "4. Mose 21,4–9; Johannes 3,14",
+          "othersCanAnswer": true
+        }
+      ],
+      "kidsQuestions": [
+        {
+          "id": "q_041",
+          "type": "emoji",
+          "points": 100,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "💯🐑",
+            "1️⃣❓",
+            "🔦⛰️",
+            "🐑",
+            "🤗",
+            "🎉"
+          ],
+          "answer": "Das verlorene Schaf",
+          "reference": "Lukas 15,3–7",
+          "othersCanAnswer": true
+        },
+        {
+          "id": "q_042",
+          "type": "emoji",
+          "points": 200,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "👨‍👩‍👧‍👦",
+            "🚶",
+            "🙅",
+            "😠",
+            "🤗👶",
+            "🙌"
+          ],
+          "answer": "Jesus segnet die Kinder",
+          "reference": "Markus 10,13–16",
+          "othersCanAnswer": true
         }
       ]
     },
@@ -711,62 +629,62 @@
       "answerMode": "all",
       "questions": [
         {
-          "id": "q_050",
+          "id": "q_043",
           "type": "estimate",
           "points": 100,
-          "prompt": "Wie viele Monate blieb Maria ungefähr bei Elisabeth?",
-          "answer": "Etwa drei Monate",
-          "reference": "Lukas 1,56"
+          "prompt": "Wie alt war Abraham, als sein Sohn der Verheißung geboren wurde?",
+          "answer": "100 Jahre",
+          "reference": "1. Mose 21,5"
         },
         {
-          "id": "q_051",
+          "id": "q_044",
           "type": "estimate",
           "points": 200,
-          "prompt": "Wie viele Jahre war die Prophetin Hanna verheiratet, bevor sie Witwe wurde?",
-          "answer": "7 Jahre",
-          "reference": "Lukas 2,36"
+          "prompt": "Wie alt wurde Mose?",
+          "answer": "120 Jahre",
+          "reference": "5. Mose 34,7"
         },
         {
-          "id": "q_052",
+          "id": "q_045",
           "type": "estimate",
           "points": 300,
-          "prompt": "Wie viele Tage dauerte nach dem Gesetz die Reinigungszeit einer Mutter nach der Geburt eines Sohnes insgesamt?",
-          "answer": "40 Tage (7 + 33)",
-          "reference": "3. Mose 12,2–4; Lukas 2,22"
+          "prompt": "Wie viele Menschen ließen sich an Pfingsten nach der Predigt des Petrus taufen?",
+          "answer": "Etwa 3000",
+          "reference": "Apostelgeschichte 2,41"
         },
         {
-          "id": "q_053",
+          "id": "q_046",
           "type": "estimate",
           "points": 400,
-          "prompt": "Wie viele Geschlechter (Generationen) zählt Matthäus insgesamt von Abraham bis Christus?",
-          "answer": "42 (dreimal 14)",
-          "reference": "Matthäus 1,17"
+          "prompt": "Wie viele Jahre wohnte Israel in Ägypten?",
+          "answer": "430 Jahre",
+          "reference": "2. Mose 12,40"
         },
         {
-          "id": "q_054",
+          "id": "q_047",
           "type": "estimate",
           "points": 500,
-          "prompt": "Zacharias gehörte zur Priesterordnung Abija. Die wievielte der 24 Priesterordnungen war das?",
-          "answer": "Die achte",
-          "reference": "1. Chronik 24,10; Lukas 1,5"
+          "prompt": "Wie viele Jahre dauerte der Bau des ersten Tempels in Jerusalem?",
+          "answer": "7 Jahre",
+          "reference": "1. Könige 6,38"
         }
       ],
       "kidsQuestions": [
         {
-          "id": "q_055",
+          "id": "q_048",
           "type": "estimate",
           "points": 100,
-          "prompt": "Am wievielten Tag nach der Geburt wurde Jesus beschnitten und bekam seinen Namen?",
-          "answer": "Am achten Tag",
-          "reference": "Lukas 2,21"
+          "prompt": "Wie alt war Noah, als die Sintflut kam?",
+          "answer": "600 Jahre",
+          "reference": "1. Mose 7,6"
         },
         {
-          "id": "q_056",
+          "id": "q_049",
           "type": "estimate",
           "points": 200,
-          "prompt": "Wie alt war Jesus, als er im Tempel zurückblieb und mit den Lehrern redete?",
-          "answer": "12 Jahre",
-          "reference": "Lukas 2,42"
+          "prompt": "Wie viele Jahre arbeitete Jakob insgesamt für seine beiden Frauen Lea und Rahel?",
+          "answer": "14 Jahre (zweimal 7)",
+          "reference": "1. Mose 29,18–30"
         }
       ]
     },
@@ -776,7 +694,7 @@
       "color": "#6B6B6B",
       "questions": [
         {
-          "id": "q_057",
+          "id": "q_050",
           "type": "blitz",
           "points": 0,
           "label": "⚡ 1",
@@ -925,10 +843,6 @@
                 "a": "Eine Taube"
               },
               {
-                "q": "Bei welchem Turm verwirrte Gott die Sprachen?",
-                "a": "Turm zu Babel"
-              },
-              {
                 "q": "Welcher Prophet betete auf dem Karmel um Feuer vom Himmel?",
                 "a": "Elia"
               },
@@ -941,14 +855,18 @@
                 "a": "Elisa"
               },
               {
-                "q": "Wer wurde als Junge nachts im Tempel von Gott gerufen?",
-                "a": "Samuel"
+                "q": "Welches Tier redete mit Bileam?",
+                "a": "Seine Eselin"
+              },
+              {
+                "q": "Welche Mauern fielen nach dem Posaunenblasen?",
+                "a": "Die Mauern von Jericho"
               }
             ]
           }
         },
         {
-          "id": "q_058",
+          "id": "q_051",
           "type": "blitz",
           "points": 0,
           "label": "⚡ 2",
@@ -956,18 +874,6 @@
             "seconds": null,
             "pointsPerCorrect": 50,
             "items": [
-              {
-                "q": "Wie hieß Samuels Mutter?",
-                "a": "Hanna"
-              },
-              {
-                "q": "Welches Tier redete mit Bileam?",
-                "a": "Seine Eselin"
-              },
-              {
-                "q": "Welche Mauern fielen nach dem Posaunenblasen?",
-                "a": "Die Mauern von Jericho"
-              },
               {
                 "q": "Wer war der Nachfolger von Mose?",
                 "a": "Josua"
@@ -995,10 +901,6 @@
               {
                 "q": "Wie hieß Esters Vetter und Pflegevater?",
                 "a": "Mordechai"
-              },
-              {
-                "q": "Wer verlor alles und blieb Gott trotzdem treu?",
-                "a": "Hiob"
               },
               {
                 "q": "Wie viele Psalmen gibt es?",
@@ -1115,19 +1017,7 @@
               {
                 "q": "Wer wurde auf dem Weg nach Damaskus bekehrt?",
                 "a": "Saulus (Paulus)"
-              }
-            ]
-          }
-        },
-        {
-          "id": "q_059",
-          "type": "blitz",
-          "points": 0,
-          "label": "⚡ 3",
-          "blitz": {
-            "seconds": null,
-            "pointsPerCorrect": 50,
-            "items": [
+              },
               {
                 "q": "Wer war der erste christliche Märtyrer?",
                 "a": "Stephanus"
@@ -1143,11 +1033,19 @@
               {
                 "q": "Wer begleitete Paulus auf der ersten Missionsreise?",
                 "a": "Barnabas"
-              },
-              {
-                "q": "Wer sang mit Paulus um Mitternacht im Gefängnis?",
-                "a": "Silas"
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "q_052",
+          "type": "blitz",
+          "points": 0,
+          "label": "⚡ 3",
+          "blitz": {
+            "seconds": null,
+            "pointsPerCorrect": 50,
+            "items": [
               {
                 "q": "Welcher Sohn verprasste sein Erbe in der Fremde?",
                 "a": "Der verlorene Sohn"
@@ -1155,10 +1053,6 @@
               {
                 "q": "Wer half dem Mann, der unter die Räuber fiel?",
                 "a": "Der barmherzige Samariter"
-              },
-              {
-                "q": "Wie viele Schafe hatte der Hirte im Gleichnis?",
-                "a": "100"
               },
               {
                 "q": "Wie viele Jungfrauen gibt es im Gleichnis?",
@@ -1287,19 +1181,7 @@
               {
                 "q": "Was war David, bevor er König wurde?",
                 "a": "Hirte"
-              }
-            ]
-          }
-        },
-        {
-          "id": "q_060",
-          "type": "blitz",
-          "points": 0,
-          "label": "⚡ 4",
-          "blitz": {
-            "seconds": null,
-            "pointsPerCorrect": 50,
-            "items": [
+              },
               {
                 "q": "Wer war Davids bester Freund?",
                 "a": "Jonatan"
@@ -1317,17 +1199,25 @@
                 "a": "5"
               },
               {
-                "q": "Welcher Prophet salbte David zum König?",
-                "a": "Samuel"
-              },
-              {
                 "q": "Welcher König ließ drei Männer in den Feuerofen werfen?",
                 "a": "Nebukadnezar"
               },
               {
                 "q": "Wie viele Männer sah der König im Feuerofen umhergehen?",
                 "a": "4"
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "q_053",
+          "type": "blitz",
+          "points": 0,
+          "label": "⚡ 4",
+          "blitz": {
+            "seconds": null,
+            "pointsPerCorrect": 50,
+            "items": [
               {
                 "q": "Bei welchem König erschien die Schrift an der Wand?",
                 "a": "Belsazar"
@@ -1347,14 +1237,6 @@
               {
                 "q": "Welcher Engel erschien Maria?",
                 "a": "Gabriel"
-              },
-              {
-                "q": "Welche Geschenke brachten die Weisen?",
-                "a": "Gold, Weihrauch und Myrrhe"
-              },
-              {
-                "q": "Was führte die Weisen?",
-                "a": "Ein Stern"
               },
               {
                 "q": "Welcher König wollte das Jesuskind töten?",
@@ -1459,19 +1341,7 @@
               {
                 "q": "Was biss Paulus auf Malta in die Hand?",
                 "a": "Eine Schlange (Otter)"
-              }
-            ]
-          }
-        },
-        {
-          "id": "q_061",
-          "type": "blitz",
-          "points": 0,
-          "label": "⚡ 5",
-          "blitz": {
-            "seconds": null,
-            "pointsPerCorrect": 50,
-            "items": [
+              },
               {
                 "q": "Wer schrieb die Offenbarung?",
                 "a": "Johannes"
@@ -1507,7 +1377,19 @@
               {
                 "q": "Welcher Prophet sah ein Feld voller Totengebeine?",
                 "a": "Hesekiel"
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "q_054",
+          "type": "blitz",
+          "points": 0,
+          "label": "⚡ 5",
+          "blitz": {
+            "seconds": null,
+            "pointsPerCorrect": 50,
+            "items": [
               {
                 "q": "Welcher König warf seinen Speer nach David?",
                 "a": "Saul"
@@ -1629,74 +1511,20 @@
                 "a": "Weiß"
               },
               {
-                "q": "Wer war der älteste Sohn Jakobs?",
-                "a": "Ruben"
-              }
-            ]
-          }
-        }
-      ],
-      "kidsQuestions": [
-        {
-          "id": "q_062",
-          "type": "blitz",
-          "points": 0,
-          "label": "⚡ K1",
-          "blitz": {
-            "seconds": null,
-            "pointsPerCorrect": 50,
-            "items": [
-              {
-                "q": "Wo wurde Jesus geboren?",
-                "a": "Bethlehem"
+                "q": "Wie viele Söhne hatte Noah?",
+                "a": "3 (Sem, Ham und Jafet)"
               },
               {
-                "q": "Wie hieß der Mann von Maria?",
-                "a": "Josef"
+                "q": "Wie heißt das zweite Buch der Bibel?",
+                "a": "2. Mose (Exodus)"
               },
               {
-                "q": "Worein wurde das Jesuskind gelegt?",
-                "a": "In eine Krippe"
+                "q": "Welches Buch steht zwischen dem Johannesevangelium und dem Römerbrief?",
+                "a": "Apostelgeschichte"
               },
               {
-                "q": "Wer kam in der Nacht als Erstes zum Kind?",
-                "a": "Die Hirten"
-              },
-              {
-                "q": "Was zeigte den Weisen den Weg?",
-                "a": "Ein Stern"
-              },
-              {
-                "q": "Welcher Engel kam zu Maria?",
-                "a": "Gabriel"
-              },
-              {
-                "q": "Welcher böse König wollte Jesus töten?",
-                "a": "Herodes"
-              },
-              {
-                "q": "Wohin floh die Familie?",
-                "a": "Nach Ägypten"
-              },
-              {
-                "q": "In welcher Stadt wohnte Maria?",
-                "a": "Nazareth"
-              },
-              {
-                "q": "Welcher Kaiser befahl die Volkszählung?",
-                "a": "Augustus"
-              },
-              {
-                "q": "Was hüteten die Hirten?",
-                "a": "Schafe (ihre Herde)"
-              },
-              {
-                "q": "Was sagte der Engel zuerst zu den Hirten?",
-                "a": "„Fürchtet euch nicht!“"
-              },
-              {
-                "q": "Wie viele verschiedene Geschenke brachten die Weisen?",
-                "a": "3"
+                "q": "Wie viele Evangelien gibt es?",
+                "a": "4"
               },
               {
                 "q": "Wie hieß der Vater von Johannes dem Täufer?",
@@ -1707,30 +1535,120 @@
                 "a": "Elisabeth"
               },
               {
-                "q": "Was bedeutet Immanuel?",
-                "a": "Gott mit uns"
+                "q": "In welchem Dorf wohnten Maria, Marta und Lazarus?",
+                "a": "Betanien"
               },
               {
-                "q": "Was sangen die Engel?",
-                "a": "„Ehre sei Gott in der Höhe …“"
+                "q": "Welcher Apostel schrieb die meisten Briefe im Neuen Testament?",
+                "a": "Paulus"
               },
               {
-                "q": "Wer nahm Jesus im Tempel auf den Arm?",
-                "a": "Simeon"
+                "q": "In welcher Sprache ist das Alte Testament größtenteils geschrieben?",
+                "a": "Hebräisch"
               },
               {
-                "q": "Wo waren die Hirten in der Nacht?",
-                "a": "Auf dem Feld"
+                "q": "Wer war der älteste Sohn Jakobs?",
+                "a": "Ruben"
+              }
+            ]
+          }
+        }
+      ],
+      "kidsQuestions": [
+        {
+          "id": "q_055",
+          "type": "blitz",
+          "points": 0,
+          "label": "⚡ K1",
+          "blitz": {
+            "seconds": null,
+            "pointsPerCorrect": 50,
+            "items": [
+              {
+                "q": "Wie hieß der Mann von Maria?",
+                "a": "Josef"
               },
               {
-                "q": "Woher kamen die Weisen?",
-                "a": "Aus dem Morgenland"
+                "q": "Was hüteten die Hirten auf dem Feld?",
+                "a": "Schafe (ihre Herde)"
+              },
+              {
+                "q": "Was schuf Gott am vierten Tag?",
+                "a": "Sonne, Mond und Sterne"
+              },
+              {
+                "q": "Welchen Vogel ließ Noah als Ersten aus der Arche fliegen?",
+                "a": "Einen Raben"
+              },
+              {
+                "q": "Worin wurde der kleine Mose auf dem Nil versteckt?",
+                "a": "In einem Kästchen (Körbchen) aus Rohr"
+              },
+              {
+                "q": "Wer fand den kleinen Mose im Schilf?",
+                "a": "Die Tochter des Pharao"
+              },
+              {
+                "q": "Was wurde aus Aarons Stab vor dem Pharao?",
+                "a": "Eine Schlange"
+              },
+              {
+                "q": "Welcher Fluss wurde bei der ersten Plage zu Blut?",
+                "a": "Der Nil"
+              },
+              {
+                "q": "Welche Tiere kamen bei der zweiten Plage?",
+                "a": "Frösche"
+              },
+              {
+                "q": "Was fiel bei der siebten Plage vom Himmel?",
+                "a": "Hagel"
+              },
+              {
+                "q": "Wie viele Brüder hatte Josef?",
+                "a": "11"
+              },
+              {
+                "q": "Was schenkte Jakob seinem Sohn Josef?",
+                "a": "Einen bunten Rock"
+              },
+              {
+                "q": "Wie hieß der dritte Sohn von Adam und Eva?",
+                "a": "Set"
+              },
+              {
+                "q": "Welcher besondere Baum stand mitten im Garten Eden?",
+                "a": "Der Baum des Lebens (und der Baum der Erkenntnis)"
+              },
+              {
+                "q": "Welches Instrument spielte David für König Saul?",
+                "a": "Harfe (Laute)"
+              },
+              {
+                "q": "Wie lautet das erste Gebot?",
+                "a": "„Du sollst keine anderen Götter haben neben mir.“"
+              },
+              {
+                "q": "Welches Gebot spricht von Vater und Mutter?",
+                "a": "„Du sollst deinen Vater und deine Mutter ehren.“"
+              },
+              {
+                "q": "Wer sagte zu Gott: „Hier bin ich, sende mich!“?",
+                "a": "Jesaja"
+              },
+              {
+                "q": "Woraus war das Kleid von Johannes dem Täufer?",
+                "a": "Aus Kamelhaar"
+              },
+              {
+                "q": "Was steht in Offenbarung 21: Was wird es im Himmel nicht mehr geben?",
+                "a": "Tod, Leid, Geschrei und Schmerz (Tränen)"
               }
             ]
           }
         },
         {
-          "id": "q_063",
+          "id": "q_056",
           "type": "blitz",
           "points": 0,
           "label": "⚡ K2",
@@ -1739,84 +1657,84 @@
             "pointsPerCorrect": 50,
             "items": [
               {
-                "q": "Wer baute die Arche?",
-                "a": "Noah"
+                "q": "Welches winzige Korn wird im Gleichnis zu einem großen Baum?",
+                "a": "Ein Senfkorn"
               },
               {
-                "q": "Wer besiegte Goliath?",
-                "a": "David"
+                "q": "Welche Frau berührte heimlich das Gewand Jesu und wurde gesund?",
+                "a": "Die Frau mit dem Blutfluss"
               },
               {
-                "q": "Wer war im Bauch eines großen Fisches?",
-                "a": "Jona"
+                "q": "Wessen Tochter weckte Jesus mit „Talita kum“ auf?",
+                "a": "Die Tochter des Jaïrus"
               },
               {
-                "q": "Wer war in der Löwengrube?",
-                "a": "Daniel"
+                "q": "Was sollte Petrus fangen, um Geld für die Steuer zu finden?",
+                "a": "Einen Fisch"
               },
               {
-                "q": "Wie viele Jünger hatte Jesus?",
-                "a": "12"
+                "q": "Was fand Petrus im Maul des Fisches?",
+                "a": "Eine Münze (Silberstück)"
               },
               {
-                "q": "Wie hieß der erste Mensch?",
-                "a": "Adam"
+                "q": "Womit machte Jesus einen Brei für die Augen des Blindgeborenen?",
+                "a": "Mit Speichel und Erde"
               },
               {
-                "q": "Wer führte Israel aus Ägypten?",
-                "a": "Mose"
+                "q": "Was riefen die Leute beim Einzug in Jerusalem?",
+                "a": "„Hosianna!“"
               },
               {
-                "q": "Welches Zeichen gab Gott nach der Sintflut?",
-                "a": "Den Regenbogen"
+                "q": "Wer schlief im Garten Gethsemane ein, statt zu beten?",
+                "a": "Die Jünger (Petrus, Jakobus, Johannes)"
               },
               {
-                "q": "Wer verriet Jesus?",
-                "a": "Judas"
+                "q": "Wie viele Männer wurden mit Jesus gekreuzigt?",
+                "a": "2"
               },
               {
-                "q": "Welcher Zöllner kletterte auf einen Baum?",
-                "a": "Zachäus"
+                "q": "Was zerriss im Tempel, als Jesus starb?",
+                "a": "Der Vorhang"
               },
               {
-                "q": "Wie viele Gebote gab Gott?",
-                "a": "10"
+                "q": "Wer wälzte am Ostermorgen den Stein vom Grab?",
+                "a": "Ein Engel"
               },
               {
-                "q": "Was fiel in der Wüste vom Himmel zum Essen?",
-                "a": "Manna"
+                "q": "Wie viele Engel sah Maria Magdalena im Grab sitzen?",
+                "a": "2"
               },
               {
-                "q": "Wessen Stadtmauern fielen um?",
-                "a": "Jericho"
+                "q": "An welchem Fest feiern wir die Auferstehung Jesu?",
+                "a": "Ostern"
               },
               {
-                "q": "Wer war sehr stark wegen seiner langen Haare?",
-                "a": "Simson"
+                "q": "Von welchem Berg aus fuhr Jesus in den Himmel auf?",
+                "a": "Vom Ölberg"
               },
               {
-                "q": "Welches Tier redete mit Bileam?",
-                "a": "Eine Eselin"
+                "q": "Was erschien an Pfingsten auf den Köpfen der Jünger?",
+                "a": "Zungen wie von Feuer"
               },
               {
-                "q": "Wo verwandelte Jesus Wasser in Wein?",
-                "a": "In Kana (bei einer Hochzeit)"
+                "q": "Was gab Petrus dem Gelähmten an der Tempeltür statt Geld?",
+                "a": "Heilung im Namen Jesu („Steh auf und geh umher!“)"
               },
               {
-                "q": "Wie viele Brote hatte der Junge bei der Speisung der 5000?",
-                "a": "5"
+                "q": "Wie floh Paulus aus Damaskus?",
+                "a": "In einem Korb über die Stadtmauer"
               },
               {
-                "q": "Welcher Jünger lief auf dem Wasser?",
-                "a": "Petrus"
+                "q": "Was bedeutet das Wort „Evangelium“?",
+                "a": "Gute Nachricht (Frohe Botschaft)"
               },
               {
-                "q": "Wer bekam von seinem Vater einen bunten Rock?",
-                "a": "Josef"
+                "q": "Wie heißt der zweite Teil der Bibel?",
+                "a": "Das Neue Testament"
               },
               {
-                "q": "Wer wurde von Raben gefüttert?",
-                "a": "Elia"
+                "q": "Wer hat die Welt erschaffen?",
+                "a": "Gott"
               }
             ]
           }

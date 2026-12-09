@@ -1,0 +1,499 @@
+// Erzeugt das Weihnachtsquiz: node scripts/make-weihnachtsquiz.mjs templates/weihnachtsquiz/quiz.json
+// Danach npm test – der prüft auch, dass sich keine Frage wiederholt.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const out = process.argv[2];
+let n = 0;
+const id = (p) => `${p}_${(++n).toString().padStart(3, '0')}`;
+
+const std = (points, prompt, answer, reference = '', extra = {}) =>
+  ({ id: id('q'), type: 'standard', points, prompt, answer, reference, othersCanAnswer: true, ...extra });
+const est = (points, prompt, answer, reference = '', extra = {}) =>
+  ({ id: id('q'), type: 'estimate', points, prompt, answer, reference, ...extra });
+const reveal = (points, prompt, hints, answer, reference = '', extra = {}) =>
+  ({ id: id('q'), type: 'reveal', points, prompt, hints, answer, reference, othersCanAnswer: true, ...extra });
+const emoji = (points, hints, answer, reference = '', extra = {}) =>
+  ({ id: id('q'), type: 'emoji', points, prompt: 'Welche Geschichte ist das?', hints, answer, reference, othersCanAnswer: true, ...extra });
+const blitz = (label, items, pointsPerCorrect = 50) =>
+  ({ id: id('q'), type: 'blitz', points: 0, label, blitz: { seconds: null, pointsPerCorrect, items: items.map(([q, a]) => ({ q, a })) } });
+
+
+// ---------------------------------------------------------------- Kategorien
+// Regel: Keine Person, Geschichte oder Liedzeile darf zweimal vorkommen – auch nicht in der Blitzrunde
+// (geprüft in scripts/test.js). Ein Lied darf in zwei Kategorien vorkommen, aber nie mit denselben Zeilen.
+
+// 1) Weihnachten – die biblische Weihnachtsgeschichte
+const weihnachten = {
+  id: 'cat_weihnachten', name: 'Weihnachten', color: '#7030A0',
+  questions: [
+    std(100, 'Welcher Kaiser befahl die Volkszählung, wegen der Josef und Maria nach Bethlehem zogen?', 'Augustus', 'Lukas 2,1',
+      { bonus: { points: 50, text: 'Wer war damals Statthalter in Syrien? – Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2' } }),
+    std(200, 'Woran sollten die Hirten das Kind erkennen? Was sagte der Engel?',
+      '„Ihr werdet finden das Kind in Windeln gewickelt und in einer Krippe liegen.“', 'Lukas 2,12',
+      { notes: 'Sinngemäß reicht: Windeln + Krippe.' }),
+    std(300, 'In welches Gebäude gingen die Weisen laut Matthäus hinein, als sie das Kind fanden?',
+      'In ein Haus („gingen in das Haus und fanden das Kindlein mit Maria, seiner Mutter“)', 'Matthäus 2,11',
+      { notes: 'Fangfrage: Von einem Stall steht bei den Weisen nichts.' }),
+    std(400, 'Herodes fragte die Schriftgelehrten, wo der Christus geboren werden soll. Aus welchem Propheten zitierten sie?',
+      'Micha („Und du, Bethlehem … aus dir soll mir kommen, der in Israel Herr sei“)', 'Micha 5,1; Matthäus 2,4–6',
+      { notes: 'In manchen Bibeln Micha 5,2 (andere Verszählung).' }),
+    std(500, 'Welches Opfer brachten Maria und Josef bei der Darstellung Jesu im Tempel – und was verrät das über die Familie?',
+      'Ein Paar Turteltauben oder zwei junge Tauben – das Opfer für Arme, die sich kein Schaf leisten konnten.',
+      'Lukas 2,24; 3. Mose 12,8', { notes: 'Volle Punkte für das Opfer UND die Bedeutung (arm). Nur das Opfer: halbe Punkte nach Ermessen.' }),
+  ],
+  kidsQuestions: [
+    std(100, 'Wie hießen der alte Mann und die alte Prophetin, die das Jesuskind im Tempel erkannten?', 'Simeon und Hanna', 'Lukas 2,25–38',
+      { notes: 'Ein Name richtig: halbe Punkte nach Ermessen.' }),
+    std(200, 'Jesus wird auch „Immanuel“ genannt. Was bedeutet dieser Name?', 'Gott mit uns', 'Matthäus 1,23; Jesaja 7,14'),
+  ],
+};
+
+// 2) Welches Lied? – Wörter aus dem Text, das Lied erraten
+const welchesLied = {
+  id: 'cat_welcheslied', name: 'Welches Lied?', color: '#00A651',
+  questions: [
+    reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['Wohlgefallen', 'frommen Weisen', 'himmlische Schall', 'Bethlehems Hirtenvolk', 'Ehre sei Gott!'],
+      'Kommet, ihr Hirten', 'Strophen 2 und 3'),
+    reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['triumphieret', 'Engelchöre', 'Frohlocket', 'nach Bethlehem', 'O lasset uns anbeten'],
+      'Herbei, o ihr Gläub’gen', 'Strophen 1 und 3'),
+    reveal(300, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['reinlichen Windeln', 'Lichtleins', 'redlichen Hirten', 'Händlein', 'der Engelein Chor'],
+      'Ihr Kinderlein, kommet', 'Strophen 2–4'),
+    reveal(400, 'Welches Lied? (Wörter aus dem Text)',
+      ['Sanftmütigkeit', 'Gefährt', 'Zepter', 'Freudensonn', 'Herr der Herrlichkeit'],
+      'Macht hoch die Tür', 'Strophen 1–3'),
+    reveal(500, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['Susaninne', 'Sammet und Seide', 'Wiegelein', 'Edelstein und Gold', 'gute neue Mär'],
+      'Vom Himmel hoch, da komm ich her', 'Strophen 1, 10, 11, 14', { notes: 'Martin Luther, 15 Strophen.' }),
+  ],
+  kidsQuestions: [
+    reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['einsam', 'traute', 'lockigen Haar', 'himmlischer Ruh'], 'Stille Nacht, heilige Nacht', 'Strophe 1'),
+    reveal(200, 'Welches Weihnachtslied? (Wörter aus dem Text)',
+      ['Erde nieder', 'unerkannt', 'an der lieben Hand', 'Christuskind'], 'Alle Jahre wieder', 'Strophen 1 und 3'),
+  ],
+};
+
+// 3) Lied ergänzen – wie geht es weiter?
+const liedErgaenzen = {
+  id: 'cat_ergaenzen', name: 'Lied ergänzen', color: '#E8731A',
+  questions: [
+    std(100, '„O du fröhliche“: In Strophe 1 heißt es „Welt ging verloren, Christ ist geboren“. Was steht an dieser Stelle in Strophe 2?',
+      '„Christ ist erschienen, uns zu versühnen“', 'O du fröhliche, Str. 2',
+      { bonus: { points: 50, text: 'Und in Strophe 3? – „Himmlische Heere jauchzen dir Ehre“' } }),
+    std(200, '„Tochter Zion“, 2. Strophe:\n„Hosianna, Davids Sohn, sei gesegnet deinem Volk! …“',
+      '„… Gründe nun dein ewges Reich, Hosianna in der Höh!“', 'Tochter Zion, Str. 2',
+      { bonus: { points: 50, text: 'Welcher Prophet schrieb „Tochter Zion, freue dich“? – Sacharja (Sacharja 9,9)' } }),
+    std(300, '„Stille Nacht“, 2. Strophe:\n„Stille Nacht, heilige Nacht! Hirten erst kundgemacht, …“',
+      '„… durch der Engel Halleluja tönt es laut von fern und nah: Christ, der Retter, ist da!“', 'Stille Nacht, Str. 2'),
+    std(400, '„Lobt Gott, ihr Christen alle gleich“, 7. Strophe:\n„Er wird ein Knecht und ich ein Herr; …“',
+      '„… das mag ein Wechsel sein! Wie könnt es doch sein freundlicher, das herze Jesulein!“', 'Lobt Gott, ihr Christen, Str. 7',
+      { notes: 'Volle Punkte schon für „das mag ein Wechsel sein“ + sinngemäß den Rest.' }),
+    std(500, '„Vom Himmel hoch“, 2. Strophe:\n„Euch ist ein Kindlein heut geborn von einer Jungfrau auserkorn, …“',
+      '„… ein Kindelein so zart und fein, das soll eur Freud und Wonne sein.“', 'Vom Himmel hoch, Str. 2'),
+  ],
+  kidsQuestions: [
+    std(100, '„Ihr Kinderlein, kommet, o kommet doch all! Zur Krippe her kommet …“',
+      '„… in Bethlehems Stall.“', 'Ihr Kinderlein, kommet, Str. 1'),
+    std(200, '„Kommet, ihr Hirten, ihr Männer und Fraun, …“',
+      '„… kommet, das liebliche Kindlein zu schaun.“', 'Kommet, ihr Hirten, Str. 1'),
+  ],
+};
+
+// 4) Bibelwissen – quer durch die Bibel
+const bibelwissen = {
+  id: 'cat_bibelwissen', name: 'Bibelwissen', color: '#0070C0',
+  questions: [
+    std(100, 'Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?', 'Jitro (auch Reguël genannt)', '2. Mose 3,1; 2,18'),
+    std(200, 'Welcher Prophet sollte auf Gottes Befehl eine Hure heiraten – als Bild für Israels Untreue?', 'Hosea (seine Frau hieß Gomer)', 'Hosea 1,2–3'),
+    std(300, 'Welcher Richter war Linkshänder und tötete den dicken Moabiterkönig Eglon mit einem Dolch?', 'Ehud', 'Richter 3,15–22'),
+    std(400, 'Wie hießen die drei Freunde, die Hiob in seinem Leid besuchten?', 'Elifas, Bildad und Zofar', 'Hiob 2,11',
+      { notes: 'Volle Punkte für alle drei, halbe für zwei. (Elihu kommt erst später dazu und zählt nicht.)' }),
+    std(500, 'Welcher König von Juda bekam von Gott noch 15 Lebensjahre geschenkt – und welches Zeichen bekam er dafür?',
+      'Hiskia; der Schatten an der Sonnenuhr (Treppe des Ahas) ging zehn Stufen zurück', '2. Könige 20,1–11; Jesaja 38',
+      { notes: 'Volle Punkte für König UND Zeichen. Nur Hiskia: halbe Punkte.' }),
+  ],
+  kidsQuestions: [
+    std(100, 'Was ließ Gott über Jona wachsen, damit er Schatten hatte?', 'Eine Staude (Rizinus)', 'Jona 4,6'),
+    std(200, 'Wie viele steinerne Tafeln bekam Mose mit den Geboten?', 'Zwei', '2. Mose 31,18'),
+  ],
+};
+
+// 5) Wer bin ich? – Hinweise werden nacheinander aufgedeckt
+const werbinich = {
+  id: 'cat_werbinich', name: 'Wer bin ich?', color: '#B8860B',
+  questions: [
+    reveal(100, 'Wer bin ich?', [
+      'Ich gehörte zum Stamm Juda.',
+      'Ich war einer der zwölf Kundschafter.',
+      'Mit Josua sagte ich: Wir können das Land einnehmen!',
+      'Mit 85 Jahren war ich noch so stark wie mit 40.',
+      'Ich bat um das Bergland von Hebron.',
+    ], 'Kaleb', '4. Mose 13–14; Josua 14,6–14'),
+    reveal(200, 'Wer bin ich?', [
+      'Ich stamme aus Lystra.',
+      'Meine Mutter war Jüdin, mein Vater Grieche.',
+      'Meine Großmutter hieß Lois, meine Mutter Eunike.',
+      'Paulus nannte mich sein rechtes Kind im Glauben.',
+      'Zwei Briefe der Bibel tragen meinen Namen.',
+    ], 'Timotheus', 'Apostelgeschichte 16,1; 2. Timotheus 1,5; 1. Timotheus 1,2'),
+    reveal(300, 'Wer bin ich?', [
+      'Ich war Mundschenk eines persischen Königs.',
+      'Ich war traurig, weil die Mauern Jerusalems zerstört waren.',
+      'Der König ließ mich nach Jerusalem ziehen.',
+      'Beim Bauen hielten wir mit einer Hand die Waffe.',
+      'Die Mauer wurde in 52 Tagen fertig.',
+    ], 'Nehemia', 'Nehemia 1–6'),
+    reveal(400, 'Wer bin ich?', [
+      'Ich war eine kluge und schöne Frau.',
+      'Mein Mann war reich, aber hart und boshaft.',
+      'Ich brachte David Brot, Wein, Schafe und Feigenkuchen.',
+      'Ich hielt David davon ab, Blut zu vergießen.',
+      'Mein Mann hieß Nabal; nach seinem Tod heiratete ich David.',
+    ], 'Abigail', '1. Samuel 25'),
+    reveal(500, 'Wer bin ich?', [
+      'Ich regierte 31 Jahre in Jerusalem.',
+      'Ich wurde mit acht Jahren König.',
+      'In meiner Zeit wurde im Tempel das Gesetzbuch gefunden.',
+      'Die Prophetin Hulda wurde befragt.',
+      'Ich ließ ein Passa feiern wie seit der Zeit der Richter nicht mehr.',
+    ], 'König Josia', '2. Könige 22–23'),
+  ],
+  kidsQuestions: [
+    reveal(100, 'Wer bin ich?', [
+      'Ich holte Wasser am Brunnen.',
+      'Ich gab einem fremden Knecht und seinen Kamelen zu trinken.',
+      'Ich bekam goldenen Schmuck geschenkt.',
+      'Ich heiratete Isaak.',
+      'Ich bekam Zwillinge: Esau und Jakob.',
+    ], 'Rebekka', '1. Mose 24–25'),
+    reveal(200, 'Wer bin ich?', [
+      'Meine Mutter betete lange um mich.',
+      'Ich wuchs beim Priester Eli auf.',
+      'Nachts hörte ich, wie jemand meinen Namen rief.',
+      'Ich sagte: „Rede, Herr, denn dein Knecht hört.“',
+      'Später salbte ich Saul und David zu Königen.',
+    ], 'Samuel', '1. Samuel 1–3; 10; 16'),
+  ],
+};
+
+// 6) Emojis – Geschichten quer durch die Bibel
+const emojis = {
+  id: 'cat_emoji', name: 'Emojis', color: '#1F1F1F',
+  questions: [
+    emoji(100, ['🧱🧱🧱', '⬆️⬆️', '☁️', '👑🙋', '🗣️❓', '🌍'], 'Der Turmbau zu Babel', '1. Mose 11,1–9'),
+    emoji(200, ['🌙', '🎣', '0️⃣🐟', '🧔⛵', '🗣️➡️🌊', '🐟🐟🐟🐟', '🕸️💥'],
+      'Der reiche Fischzug des Petrus', 'Lukas 5,1–11'),
+    emoji(300, ['👨‍🌾', '🌱', '🛤️🐦', '🪨☀️', '🌵', '🌾💯'], 'Das Gleichnis vom Sämann', 'Matthäus 13,1–23'),
+    emoji(400, ['🧔🧔', '⛓️', '🌙🎶', '🌍💥', '🚪🔓', '🗡️😱', '💧'],
+      'Paulus und Silas im Gefängnis in Philippi (der Kerkermeister wird getauft)', 'Apostelgeschichte 16,22–34'),
+    emoji(500, ['🏜️', '😤', '🐍🐍', '🤒', '🔨🐍', '🪵', '👀➡️❤️'],
+      'Die eherne (bronzene) Schlange in der Wüste', '4. Mose 21,4–9; Johannes 3,14'),
+  ],
+  kidsQuestions: [
+    emoji(100, ['💯🐑', '1️⃣❓', '🔦⛰️', '🐑', '🤗', '🎉'], 'Das verlorene Schaf', 'Lukas 15,3–7'),
+    emoji(200, ['👨‍👩‍👧‍👦', '🚶', '🙅', '😠', '🤗👶', '🙌'], 'Jesus segnet die Kinder', 'Markus 10,13–16'),
+  ],
+};
+
+// 7) Schätzen – alle Teams schreiben eine Zahl auf, wer am nächsten dran ist, gewinnt
+const schaetzen = {
+  id: 'cat_schaetzen', name: 'Schätzen', color: '#E02020', answerMode: 'all',
+  questions: [
+    est(100, 'Wie alt war Abraham, als sein Sohn der Verheißung geboren wurde?', '100 Jahre', '1. Mose 21,5'),
+    est(200, 'Wie alt wurde Mose?', '120 Jahre', '5. Mose 34,7'),
+    est(300, 'Wie viele Menschen ließen sich an Pfingsten nach der Predigt des Petrus taufen?', 'Etwa 3000', 'Apostelgeschichte 2,41'),
+    est(400, 'Wie viele Jahre wohnte Israel in Ägypten?', '430 Jahre', '2. Mose 12,40'),
+    est(500, 'Wie viele Jahre dauerte der Bau des ersten Tempels in Jerusalem?', '7 Jahre', '1. Könige 6,38'),
+  ],
+  kidsQuestions: [
+    est(100, 'Wie alt war Noah, als die Sintflut kam?', '600 Jahre', '1. Mose 7,6'),
+    est(200, 'Wie viele Jahre arbeitete Jakob insgesamt für seine beiden Frauen Lea und Rahel?', '14 Jahre (zweimal 7)', '1. Mose 29,18–30'),
+  ],
+};
+
+// ---------------------------------------------------------------- Blitzrunde
+
+const BLITZ = [
+  ['Erstes Buch der Bibel?', '1. Mose (Genesis)'],
+  ['Letztes Buch der Bibel?', 'Offenbarung'],
+  ['Wer baute die Arche?', 'Noah'],
+  ['Wie viele Jünger berief Jesus?', '12'],
+  ['Wo wurde Jesus geboren?', 'Bethlehem'],
+  ['Wie hieß die Mutter von Jesus?', 'Maria'],
+  ['In welchem Fluss wurde Jesus getauft?', 'Jordan'],
+  ['Wer taufte Jesus?', 'Johannes der Täufer'],
+  ['Wie viele Gebote gab Gott am Sinai?', '10'],
+  ['Wer verriet Jesus?', 'Judas Iskariot'],
+  ['Wie hieß der erste Mensch?', 'Adam'],
+  ['Wie hieß die erste Frau?', 'Eva'],
+  ['Wessen Kraft lag in seinen Haaren?', 'Simson'],
+  ['Wer besiegte Goliath?', 'David'],
+  ['Wer wurde in die Löwengrube geworfen?', 'Daniel'],
+  ['Wer wurde von einem großen Fisch verschluckt?', 'Jona'],
+  ['Wie viele Tage war Jona im Fisch?', '3 Tage und 3 Nächte'],
+  ['Wer führte Israel aus Ägypten?', 'Mose'],
+  ['Wie hieß der Bruder von Mose?', 'Aaron'],
+  ['Wie hieß die Schwester von Mose?', 'Mirjam'],
+  ['Wer war der erste König Israels?', 'Saul'],
+  ['Welcher König bat Gott um Weisheit?', 'Salomo'],
+  ['Wer baute den ersten Tempel in Jerusalem?', 'Salomo'],
+  ['Wer wurde von seinen Brüdern verkauft?', 'Josef'],
+  ['Wie hieß Josefs Vater?', 'Jakob'],
+  ['Wie hieß Abrahams Frau?', 'Sara'],
+  ['Wie hieß Abrahams Sohn der Verheißung?', 'Isaak'],
+  ['Wie hieß Jakobs Zwillingsbruder?', 'Esau'],
+  ['Wofür verkaufte Esau sein Erstgeburtsrecht?', 'Ein Linsengericht'],
+  ['Wer tötete Abel?', 'Kain'],
+  ['Was schuf Gott am ersten Tag?', 'Das Licht'],
+  ['An welchem Tag ruhte Gott?', 'Am siebten Tag'],
+  ['Wie viele Tage regnete es bei der Sintflut?', '40 Tage und 40 Nächte'],
+  ['Was setzte Gott als Zeichen des Bundes in die Wolken?', 'Den Regenbogen'],
+  ['Welcher Vogel brachte Noah ein Ölblatt?', 'Eine Taube'],
+  ['Welcher Prophet betete auf dem Karmel um Feuer vom Himmel?', 'Elia'],
+  ['Wer fuhr in einem feurigen Wagen zum Himmel?', 'Elia'],
+  ['Wer war Elias Nachfolger?', 'Elisa'],
+  ['Welches Tier redete mit Bileam?', 'Seine Eselin'],
+  ['Welche Mauern fielen nach dem Posaunenblasen?', 'Die Mauern von Jericho'],
+  ['Wer war der Nachfolger von Mose?', 'Josua'],
+  ['Wie oft zog Israel am siebten Tag um Jericho?', '7-mal'],
+  ['Wer versteckte die Kundschafter in Jericho?', 'Rahab'],
+  ['Wer sagte: „Wo du hingehst, da will ich auch hingehen“?', 'Rut'],
+  ['Wen heiratete Rut?', 'Boas'],
+  ['Welche Königin setzte sich beim König für ihr Volk ein?', 'Ester'],
+  ['Wie hieß Esters Vetter und Pflegevater?', 'Mordechai'],
+  ['Wie viele Psalmen gibt es?', '150'],
+  ['Welcher Psalm beginnt mit „Der Herr ist mein Hirte“?', 'Psalm 23'],
+  ['Welcher König schrieb viele Psalmen?', 'David'],
+  ['Wie viele Bücher hat das Neue Testament?', '27'],
+  ['Wie viele Bücher hat das Alte Testament?', '39'],
+  ['Erstes Buch des Neuen Testaments?', 'Matthäus'],
+  ['Wer schrieb die Apostelgeschichte?', 'Lukas'],
+  ['Welcher Jünger verleugnete Jesus dreimal?', 'Petrus'],
+  ['Welches Tier krähte, als Petrus Jesus verleugnete?', 'Ein Hahn'],
+  ['Welcher Jünger wollte erst glauben, wenn er die Nägelmale sieht?', 'Thomas'],
+  ['Welcher Zöllner stieg auf einen Baum, um Jesus zu sehen?', 'Zachäus'],
+  ['Auf was für einen Baum stieg Zachäus?', 'Maulbeerfeigenbaum'],
+  ['Was war Jesu erstes Zeichen in Kana?', 'Wasser zu Wein'],
+  ['Wie viele Brote hatten die Jünger bei der Speisung der 5000?', '5'],
+  ['Wie viele Fische?', '2'],
+  ['Wen weckte Jesus nach vier Tagen im Grab auf?', 'Lazarus'],
+  ['Wie hießen die Schwestern von Lazarus?', 'Maria und Marta'],
+  ['Auf welchem Tier ritt Jesus in Jerusalem ein?', 'Auf einem Esel (Eselsfüllen)'],
+  ['An welchem Tag ist Jesus auferstanden?', 'Am dritten Tag'],
+  ['Wer war der römische Statthalter bei Jesu Verurteilung?', 'Pontius Pilatus'],
+  ['Welcher Gefangene wurde statt Jesus freigelassen?', 'Barabbas'],
+  ['Wer musste Jesu Kreuz tragen?', 'Simon von Kyrene'],
+  ['Wo wurde Jesus gekreuzigt?', 'Golgatha'],
+  ['In welchem Garten betete Jesus vor seiner Gefangennahme?', 'Gethsemane'],
+  ['Für wie viele Silberlinge verriet Judas Jesus?', '30'],
+  ['Welches Fest feierten die Jünger, als der Heilige Geist kam?', 'Pfingsten'],
+  ['Wie viele Tage zeigte sich Jesus nach der Auferstehung?', '40'],
+  ['Wie viele Tage fastete Jesus in der Wüste?', '40'],
+  ['Wer wurde auf dem Weg nach Damaskus bekehrt?', 'Saulus (Paulus)'],
+  ['Wer war der erste christliche Märtyrer?', 'Stephanus'],
+  ['Woher kam der Kämmerer, den Philippus taufte?', 'Aus Äthiopien'],
+  ['Wie hieß die Purpurhändlerin in Philippi?', 'Lydia'],
+  ['Wer begleitete Paulus auf der ersten Missionsreise?', 'Barnabas'],
+  ['Welcher Sohn verprasste sein Erbe in der Fremde?', 'Der verlorene Sohn'],
+  ['Wer half dem Mann, der unter die Räuber fiel?', 'Der barmherzige Samariter'],
+  ['Wie viele Jungfrauen gibt es im Gleichnis?', '10'],
+  ['Wie viele davon waren klug?', '5'],
+  ['Welches Gebet lehrte Jesus seine Jünger?', 'Das Vaterunser'],
+  ['Wer ging Jesus auf dem Wasser entgegen?', 'Petrus'],
+  ['Was war Petrus von Beruf?', 'Fischer'],
+  ['Was war Matthäus von Beruf?', 'Zöllner'],
+  ['Was war Lukas von Beruf?', 'Arzt'],
+  ['Welches Handwerk hatte Paulus?', 'Zeltmacher'],
+  ['Was war Josef, der Mann Marias, von Beruf?', 'Zimmermann'],
+  ['Wer wurde zur Salzsäule?', 'Lots Frau'],
+  ['Welche zwei Städte vernichtete Gott mit Feuer und Schwefel?', 'Sodom und Gomorra'],
+  ['Durch welches Meer zog Israel trockenen Fußes?', 'Das Schilfmeer (Rote Meer)'],
+  ['Was aß Israel in der Wüste?', 'Manna (und Wachteln)'],
+  ['Wie viele Jahre war Israel in der Wüste?', '40'],
+  ['Auf welchem Berg bekam Mose die Gebote?', 'Sinai'],
+  ['Welches Tier machte Aaron aus Gold?', 'Ein Kalb'],
+  ['Aus welchem Busch redete Gott mit Mose?', 'Aus dem brennenden Dornbusch'],
+  ['Wie viele Plagen kamen über Ägypten?', '10'],
+  ['Was war die letzte Plage?', 'Der Tod der Erstgeburt'],
+  ['Welches Fest erinnert an den Auszug aus Ägypten?', 'Passa'],
+  ['Wie viele Stämme hatte Israel?', '12'],
+  ['Wie hieß Jakobs jüngster Sohn?', 'Benjamin'],
+  ['Welche Frau liebte Jakob am meisten?', 'Rahel'],
+  ['Welchen neuen Namen bekam Jakob?', 'Israel'],
+  ['Was sah Jakob im Traum in Bethel?', 'Eine Himmelsleiter'],
+  ['Wie hieß Abraham vorher?', 'Abram'],
+  ['Wen sollte Abraham auf dem Berg opfern?', 'Isaak'],
+  ['Was opferte Abraham stattdessen?', 'Einen Widder'],
+  ['Wer deutete die Träume des Pharao?', 'Josef'],
+  ['Wie viele fette Kühe sah der Pharao im Traum?', '7'],
+  ['Wie hieß Davids Vater?', 'Isai'],
+  ['Was war David, bevor er König wurde?', 'Hirte'],
+  ['Wer war Davids bester Freund?', 'Jonatan'],
+  ['Wer verriet Simson an die Philister?', 'Delila'],
+  ['Womit besiegte David Goliath?', 'Mit Schleuder und Stein'],
+  ['Wie viele glatte Steine nahm David aus dem Bach?', '5'],
+  ['Welcher König ließ drei Männer in den Feuerofen werfen?', 'Nebukadnezar'],
+  ['Wie viele Männer sah der König im Feuerofen umhergehen?', '4'],
+  ['Bei welchem König erschien die Schrift an der Wand?', 'Belsazar'],
+  ['In welche Stadt sollte Jona gehen?', 'Ninive'],
+  ['Wohin wollte Jona fliehen?', 'Nach Tarsis'],
+  ['Was aß Johannes der Täufer?', 'Heuschrecken und wilden Honig'],
+  ['Welcher Engel erschien Maria?', 'Gabriel'],
+  ['Welcher König wollte das Jesuskind töten?', 'Herodes'],
+  ['In welches Land floh Josef mit Maria und Jesus?', 'Ägypten'],
+  ['In welcher Stadt wuchs Jesus auf?', 'Nazareth'],
+  ['Wie alt war Jesus, als er im Tempel zurückblieb?', '12'],
+  ['Wer kam nachts zu Jesus und hörte: „Du musst von neuem geboren werden“?', 'Nikodemus'],
+  ['Aus welchem Volk war die Frau am Jakobsbrunnen?', 'Samariterin'],
+  ['Wie viele Männer trugen den Gelähmten zu Jesus?', '4'],
+  ['Wie hieß der blinde Bettler bei Jericho?', 'Bartimäus'],
+  ['Wie viele Aussätzige heilte Jesus, von denen nur einer dankte?', '10'],
+  ['Wie viele Körbe blieben bei der Speisung der 5000 übrig?', '12'],
+  ['Wie heißt die große Predigt Jesu in Matthäus 5–7?', 'Bergpredigt'],
+  ['„Ihr seid das … der Erde.“', 'Salz'],
+  ['„Ihr seid das … der Welt.“', 'Licht'],
+  ['Der kluge Mann baute sein Haus auf Fels – der törichte auf …?', 'Sand'],
+  ['Wer wurde anstelle von Judas Apostel?', 'Matthias'],
+  ['In welchem Kapitel steht das „Hohelied der Liebe“?', '1. Korinther 13'],
+  ['Was ist die erste Frucht des Geistes in Galater 5?', 'Liebe'],
+  ['Welche Stadt nennt man die Stadt Davids (im AT)?', 'Jerusalem (Zion)'],
+  ['Was bedeutet „Golgatha“?', 'Schädelstätte'],
+  ['Wie hieß der Vater von Jakobus und Johannes?', 'Zebedäus'],
+  ['Wie hieß der Bruder von Petrus?', 'Andreas'],
+  ['Wie hieß Petrus ursprünglich?', 'Simon'],
+  ['Wen weckte Petrus in Joppe von den Toten auf?', 'Tabita'],
+  ['Wer fiel während der Predigt des Paulus aus dem Fenster?', 'Eutychus'],
+  ['Auf welcher Insel erlitt Paulus Schiffbruch?', 'Malta'],
+  ['Was biss Paulus auf Malta in die Hand?', 'Eine Schlange (Otter)'],
+  ['Wer schrieb die Offenbarung?', 'Johannes'],
+  ['Auf welcher Insel bekam Johannes die Offenbarung?', 'Patmos'],
+  ['„Ich bin das A und das O, das Alpha und das …“', 'Omega'],
+  ['An wie viele Gemeinden gehen die Sendschreiben der Offenbarung?', '7'],
+  ['In welchem Garten lebten Adam und Eva?', 'Eden'],
+  ['Welches Tier verführte Eva?', 'Die Schlange'],
+  ['Wie viele Menschen waren in der Arche?', '8'],
+  ['Wer wurde 969 Jahre alt?', 'Methusalah (Metuschelach)'],
+  ['Welcher Prophet sah ein Feld voller Totengebeine?', 'Hesekiel'],
+  ['Welcher König warf seinen Speer nach David?', 'Saul'],
+  ['Wer war Salomos Vater?', 'David'],
+  ['Welche Königin besuchte Salomo?', 'Die Königin von Saba'],
+  ['Unter welchem König kam Daniel in die Löwengrube?', 'Darius'],
+  ['Wer wurde von Raben mit Brot und Fleisch versorgt?', 'Elia'],
+  ['Welcher syrische Feldhauptmann wurde im Jordan vom Aussatz rein?', 'Naaman'],
+  ['Wie oft tauchte Naaman im Jordan unter?', '7-mal'],
+  ['Mit wie vielen Männern besiegte Gideon die Midianiter?', '300'],
+  ['Was legte Gideon als Zeichen auf die Tenne?', 'Ein Fell (Wolle)'],
+  ['Welche Prophetin richtete Israel unter einer Palme?', 'Debora'],
+  ['Was fand Simson im Kadaver des Löwen?', 'Einen Bienenschwarm mit Honig'],
+  ['Wer schlief im Boot, als der Sturm kam?', 'Jesus'],
+  ['Wie viele Tage lag Lazarus im Grab?', '4'],
+  ['Welche zwei erschienen bei der Verklärung mit Jesus?', 'Mose und Elia'],
+  ['Wer sah den Auferstandenen laut Johannes als Erste am Grab?', 'Maria Magdalena'],
+  ['Wie viele Jünger gingen nach Emmaus?', '2'],
+  ['Woran erkannten die Emmausjünger Jesus?', 'Am Brotbrechen'],
+  ['„Ich bin der gute …“', 'Hirte'],
+  ['„Ich bin der Weg und die Wahrheit und das …“', 'Leben'],
+  ['„Ich bin das Brot des …“', 'Lebens'],
+  ['„Ich bin der Weinstock, ihr seid die …“', 'Reben'],
+  ['„Also hat Gott die Welt geliebt …“ – welche Bibelstelle?', 'Johannes 3,16'],
+  ['Wie viele Bücher hat die Bibel insgesamt?', '66'],
+  ['Welcher Jünger war Zöllner, bevor Jesus ihn berief?', 'Matthäus (Levi)'],
+  ['Wer wurde vom Engel aus dem Gefängnis befreit, während die Gemeinde betete?', 'Petrus'],
+  ['Wer schnitt dem Knecht des Hohenpriesters ein Ohr ab?', 'Petrus'],
+  ['Wie hieß der Knecht, dem das Ohr abgeschlagen wurde?', 'Malchus'],
+  ['Wer war Hoherpriester beim Prozess gegen Jesus?', 'Kaiphas'],
+  ['Wer begrub Jesus in seinem eigenen Grab?', 'Josef von Arimathäa'],
+  ['Welche Farbe hatte das Pferd des ersten Reiters in Offenbarung 6?', 'Weiß'],
+  ['Wie viele Söhne hatte Noah?', '3 (Sem, Ham und Jafet)'],
+  ['Wie heißt das zweite Buch der Bibel?', '2. Mose (Exodus)'],
+  ['Welches Buch steht zwischen dem Johannesevangelium und dem Römerbrief?', 'Apostelgeschichte'],
+  ['Wie viele Evangelien gibt es?', '4'],
+  ['Wie hieß der Vater von Johannes dem Täufer?', 'Zacharias'],
+  ['Wie hieß die Mutter von Johannes dem Täufer?', 'Elisabeth'],
+  ['In welchem Dorf wohnten Maria, Marta und Lazarus?', 'Betanien'],
+  ['Welcher Apostel schrieb die meisten Briefe im Neuen Testament?', 'Paulus'],
+  ['In welcher Sprache ist das Alte Testament größtenteils geschrieben?', 'Hebräisch'],
+  ['Wer war der älteste Sohn Jakobs?', 'Ruben'],
+];
+
+const KIDS_BLITZ_A = [
+  ['Wie hieß der Mann von Maria?', 'Josef'],
+  ['Was hüteten die Hirten auf dem Feld?', 'Schafe (ihre Herde)'],
+  ['Was schuf Gott am vierten Tag?', 'Sonne, Mond und Sterne'],
+  ['Welchen Vogel ließ Noah als Ersten aus der Arche fliegen?', 'Einen Raben'],
+  ['Worin wurde der kleine Mose auf dem Nil versteckt?', 'In einem Kästchen (Körbchen) aus Rohr'],
+  ['Wer fand den kleinen Mose im Schilf?', 'Die Tochter des Pharao'],
+  ['Was wurde aus Aarons Stab vor dem Pharao?', 'Eine Schlange'],
+  ['Welcher Fluss wurde bei der ersten Plage zu Blut?', 'Der Nil'],
+  ['Welche Tiere kamen bei der zweiten Plage?', 'Frösche'],
+  ['Was fiel bei der siebten Plage vom Himmel?', 'Hagel'],
+  ['Wie viele Brüder hatte Josef?', '11'],
+  ['Was schenkte Jakob seinem Sohn Josef?', 'Einen bunten Rock'],
+  ['Wie hieß der dritte Sohn von Adam und Eva?', 'Set'],
+  ['Welcher besondere Baum stand mitten im Garten Eden?', 'Der Baum des Lebens (und der Baum der Erkenntnis)'],
+  ['Welches Instrument spielte David für König Saul?', 'Harfe (Laute)'],
+  ['Wie lautet das erste Gebot?', '„Du sollst keine anderen Götter haben neben mir.“'],
+  ['Welches Gebot spricht von Vater und Mutter?', '„Du sollst deinen Vater und deine Mutter ehren.“'],
+  ['Wer sagte zu Gott: „Hier bin ich, sende mich!“?', 'Jesaja'],
+  ['Woraus war das Kleid von Johannes dem Täufer?', 'Aus Kamelhaar'],
+  ['Was steht in Offenbarung 21: Was wird es im Himmel nicht mehr geben?', 'Tod, Leid, Geschrei und Schmerz (Tränen)'],
+];
+
+const KIDS_BLITZ_B = [
+  ['Welches winzige Korn wird im Gleichnis zu einem großen Baum?', 'Ein Senfkorn'],
+  ['Welche Frau berührte heimlich das Gewand Jesu und wurde gesund?', 'Die Frau mit dem Blutfluss'],
+  ['Wessen Tochter weckte Jesus mit „Talita kum“ auf?', 'Die Tochter des Jaïrus'],
+  ['Was sollte Petrus fangen, um Geld für die Steuer zu finden?', 'Einen Fisch'],
+  ['Was fand Petrus im Maul des Fisches?', 'Eine Münze (Silberstück)'],
+  ['Womit machte Jesus einen Brei für die Augen des Blindgeborenen?', 'Mit Speichel und Erde'],
+  ['Was riefen die Leute beim Einzug in Jerusalem?', '„Hosianna!“'],
+  ['Wer schlief im Garten Gethsemane ein, statt zu beten?', 'Die Jünger (Petrus, Jakobus, Johannes)'],
+  ['Wie viele Männer wurden mit Jesus gekreuzigt?', '2'],
+  ['Was zerriss im Tempel, als Jesus starb?', 'Der Vorhang'],
+  ['Wer wälzte am Ostermorgen den Stein vom Grab?', 'Ein Engel'],
+  ['Wie viele Engel sah Maria Magdalena im Grab sitzen?', '2'],
+  ['An welchem Fest feiern wir die Auferstehung Jesu?', 'Ostern'],
+  ['Von welchem Berg aus fuhr Jesus in den Himmel auf?', 'Vom Ölberg'],
+  ['Was erschien an Pfingsten auf den Köpfen der Jünger?', 'Zungen wie von Feuer'],
+  ['Was gab Petrus dem Gelähmten an der Tempeltür statt Geld?', 'Heilung im Namen Jesu („Steh auf und geh umher!“)'],
+  ['Wie floh Paulus aus Damaskus?', 'In einem Korb über die Stadtmauer'],
+  ['Was bedeutet das Wort „Evangelium“?', 'Gute Nachricht (Frohe Botschaft)'],
+  ['Wie heißt der zweite Teil der Bibel?', 'Das Neue Testament'],
+  ['Wer hat die Welt erschaffen?', 'Gott'],
+];
+
+// Duplikate prüfen
+const seen = new Set();
+for (const [q] of BLITZ) {
+  if (seen.has(q)) throw new Error('Doppelt: ' + q);
+  seen.add(q);
+}
+if (BLITZ.length !== 200) throw new Error(`Blitz hat ${BLITZ.length} statt 200 Fragen`);
+
+const blitzCat = {
+  id: 'cat_blitz', name: 'Blitzrunde', color: '#6B6B6B',
+  questions: [0, 1, 2, 3, 4].map((i) => blitz(`⚡ ${i + 1}`, BLITZ.slice(i * 40, i * 40 + 40))),
+  kidsQuestions: [blitz('⚡ K1', KIDS_BLITZ_A), blitz('⚡ K2', KIDS_BLITZ_B)],
+};
+
+const quiz = {
+  format: 'bibelquiz',
+  version: 1,
+  id: 'quiz_weihnachten',
+  title: 'Weihnachtsquiz',
+  // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
+  // die es noch nicht selbst bearbeitet haben.
+  templateVersion: 2,
+  createdAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+  settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },
+  categories: [weihnachten, welchesLied, liedErgaenzen, bibelwissen, werbinich, emojis, schaetzen, blitzCat],
+};
+
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, JSON.stringify(quiz, null, 2) + '\n');
+console.log('geschrieben:', out, '– Blitz:', BLITZ.length, '+', KIDS_BLITZ_A.length + KIDS_BLITZ_B.length, 'Kinder');
