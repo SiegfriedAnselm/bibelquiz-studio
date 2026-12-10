@@ -153,6 +153,11 @@ Das Team, das dran ist, wählt weiterhin das Feld aus. Die Browser-Version kann 
 
 **Einschalten:** Beim Spielstart den Haken bei **📱 Handys als Buzzer** setzen. Im laufenden Spiel geht es auch mit **📱 Handys an** in der oberen Leiste.
 
+**Ausschalten im laufenden Spiel:** Frage schließen, damit wieder das Brett zu sehen ist, dann im Kasten **📱 Handys** auf **Handys aus** klicken und bestätigen.
+Ab der nächsten Frage läuft alles wieder ohne Handys. Punktestand und bereits gespielte Fragen bleiben erhalten.
+Mit **📱 Handys an** kannst du sie später wieder einschalten (die Teams müssen sich dann eventuell neu verbinden).
+Nur für eine einzelne Frage schaltest du in der Moderation auf **Ohne Handys** um (siehe unten).
+
 **Verbinden:** Laptop und Handys müssen im **selben WLAN** sein. Der QR-Code steht auf der Titelfolie des Intros.
 Am Brett zeigst du ihn mit **📱 QR-Code auf dem Beamer zeigen** oder mit Taste **Q** groß an. Die Teams scannen ihn und tippen ihr Team an.
 Daneben steht die Adresse zum Eintippen (z. B. `192.168.178.20:8770`). Am Brett und in der Teamleiste siehst du, wie viele Handys pro Team verbunden sind.
