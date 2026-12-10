@@ -25,12 +25,14 @@ export const QUESTION_TYPES = {
  *  - auto    nach Fragetyp (siehe phoneModeFor)
  *  - buzzer  wer zuerst drückt, antwortet laut
  *  - input   jedes Team loggt seine Antwort auf dem Handy ein; das erste richtige Team gewinnt
+ *  - inputAll  wie input, aber jedes Team mit richtiger Antwort bekommt die Punkte
  *  - off     ohne Handys wie gewohnt
  */
 export const PHONE_MODES = {
   auto: 'Automatisch',
   buzzer: '🔔 Buzzer',
-  input: '✍ Antwort eintippen',
+  input: '✍ Eintippen – erste richtige gewinnt',
+  inputAll: '✍ Eintippen – jede richtige zählt',
   off: 'Ohne Handys',
 };
 

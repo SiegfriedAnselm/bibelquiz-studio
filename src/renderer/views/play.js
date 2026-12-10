@@ -407,9 +407,9 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     const ps = phoneState(quiz, game);
     const p = cur.phone;
     const locked = Boolean(p && (p.buzzes.length || Object.keys(p.answers).length || p.done));
-    const modeNow = p?.mode || 'off';
+    const modeNow = p ? (p.all ? 'inputAll' : p.mode) : 'off';
     const switcher = h('div', { class: 'phone-modes' },
-      [['buzzer', '🔔 Buzzer'], ['input', '✍ Eingabe'], ['off', 'Ohne Handys']].map(([m, label]) =>
+      [['buzzer', '🔔 Buzzer'], ['input', '✍ Erste richtige'], ['inputAll', '✍ Jede richtige'], ['off', 'Ohne Handys']].map(([m, label]) =>
         h('button', { class: modeNow === m ? 'on' : '', disabled: locked && modeNow !== m, onclick: () => engine.setPhoneMode(m) }, label)),
     );
     if (!ps) {

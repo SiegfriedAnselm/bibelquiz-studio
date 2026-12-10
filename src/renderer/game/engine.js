@@ -176,7 +176,8 @@ export function currentPoints(quiz, game) {
 
 /** Leerer Handy-Zustand einer Frage. */
 function newPhoneState(mode) {
-  return { mode, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [] };
+  const all = mode === 'inputAll'; // Eingabe, bei der jedes richtige Team punktet
+  return { mode: all ? 'input' : mode, all, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [] };
 }
 
 /** Fortschritt der Frage (wie viele Hinweise/Ausschnitte schon zu sehen sind) – zeigt, wie früh ein Team abgegeben hat. */
@@ -189,6 +190,7 @@ export function questionProgress(q, cur) {
 /**
  * Handy-Lage der offenen Frage (für Moderation, Bühne und Handys):
  *  - mode      'buzzer' | 'input'
+ *  - all       Eingabe: jedes richtige Team bekommt die Punkte (nicht nur das erste)
  *  - open      es darf gerade gebuzzert bzw. eingeloggt werden
  *  - active    Buzzer: Team, das gerade antworten darf
  *  - queue     Buzzer: Reihenfolge der Teams, die gedrückt haben (ohne die, die falsch lagen)
@@ -204,6 +206,7 @@ export function phoneState(quiz, game) {
   const order = Object.entries(p.answers).sort((a, b) => a[1].at - b[1].at).map(([id]) => id);
   return {
     mode: p.mode,
+    all: allCorrectCount(found, p),
     open,
     active: p.mode === 'buzzer' && !p.done ? queue[0] || null : null,
     queue,
@@ -213,17 +216,22 @@ export function phoneState(quiz, game) {
     done: p.done,
     winners: p.winners,
     kind: found?.q.type === 'estimate' ? 'number' : 'text',
-    rule: phoneRule(found, p.mode),
+    rule: phoneRule(found, p.mode, p),
   };
 }
 
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
-export function phoneRule(found, mode) {
+export function phoneRule(found, mode, p = null) {
   if (!found) return '';
   if (mode === 'buzzer') return 'Wer zuerst buzzert, antwortet. Falsch → das nächste Team ist dran.';
   if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
-  if (answerMode(found) === 'all') return 'Jedes Team mit richtiger Antwort bekommt die Punkte.';
+  if (allCorrectCount(found, p)) return 'Jedes Team mit richtiger Antwort bekommt die Punkte.';
   return 'Das erste Team mit richtiger Antwort bekommt die Punkte – früh einloggen lohnt sich, ändern geht nicht.';
+}
+
+/** Eingabe: zählt jede richtige Antwort (Antwortart „jede richtige zählt“ oder Kategorie „Alle Teams“)? */
+function allCorrectCount(found, p) {
+  return Boolean(p?.all) || answerMode(found) === 'all';
 }
 
 /** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
@@ -563,7 +571,7 @@ export class GameEngine {
     if (!cur || this.currentQuestion?.q.type === 'blitz') return;
     const p = cur.phone;
     if (p && (p.buzzes.length || Object.keys(p.answers).length || p.done)) return;
-    cur.phone = mode === 'buzzer' || mode === 'input' ? newPhoneState(mode) : null;
+    cur.phone = mode === 'buzzer' || mode === 'input' || mode === 'inputAll' ? newPhoneState(mode) : null;
     cur.judge = null;
     this.changed();
   }
@@ -646,7 +654,7 @@ export class GameEngine {
 
   /**
    * Auflösen: Punkte vergeben und die Antwort zeigen.
-   * Eingabe: Schätzfrage → nächster Tipp; „Alle Teams“ → jedes markierte Team; sonst das zuerst eingeloggte markierte Team.
+   * Eingabe: Schätzfrage → nächster Tipp; „jede richtige zählt“ bzw. „Alle Teams“ → jedes markierte Team; sonst das zuerst eingeloggte markierte Team.
    * Buzzer: niemand hatte recht → keine Punkte.
    */
   phoneFinish() {
@@ -660,7 +668,7 @@ export class GameEngine {
       const st = phoneState(this.quiz, this.game);
       const marked = st.order.filter((id) => p.marked.includes(id));
       if (q.type === 'estimate' && !marked.length) winners = closestTeams(q, cur.guesses);
-      else if (q.type === 'estimate' || answerMode(found) === 'all') winners = marked;
+      else if (q.type === 'estimate' || allCorrectCount(found, p)) winners = marked;
       else winners = marked.slice(0, 1);
       const pts = jokerPoints(this.game, q);
       for (const id of winners) if (pts) this.award(id, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt', true);

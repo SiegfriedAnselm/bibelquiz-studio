@@ -209,7 +209,8 @@ function renderPhoneTag(game, ps, intro) {
     }
     return h('div', { class: 'turn-tag phone' }, '📱 Buzzer! Wer es weiß, drückt zuerst');
   }
-  return h('div', { class: 'turn-tag phone' }, '📱 Antwort aufs Handy – das erste richtige Team gewinnt');
+  const who = ps.kind === 'number' ? 'der nächste Tipp gewinnt' : ps.all ? 'jede richtige Antwort zählt' : 'das erste richtige Team gewinnt';
+  return h('div', { class: 'turn-tag phone' }, `📱 Antwort aufs Handy – ${who}`);
 }
 
 /** Während der Frage: Buzzer-Reihenfolge bzw. wer schon eingeloggt hat (ohne die Antworten zu verraten). */

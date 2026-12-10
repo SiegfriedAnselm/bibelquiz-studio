@@ -167,13 +167,13 @@ Es gibt zwei Arten, wie die Teams antworten:
 - **✍ Antwort eintippen** (Standard bei Emoji-, Hinweis-, Ohrwurm- und Schätzfragen): Jedes Team tippt seine Antwort ein und **loggt sie ein**, wann es will.
   Ändern geht danach nicht mehr. Früh einloggen lohnt sich also, ist aber riskant.
   Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.
-  - Normale Kategorie: Das **erste** Team mit richtiger Antwort bekommt die Punkte.
-  - „Alle Teams“-Kategorie: **jedes** richtige Team bekommt die Punkte.
+  - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
+  - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.
   - Schätzfrage: Der **nächste Tipp** gewinnt. Die Tipps landen automatisch im Zahlenstrahl.
 
   Nach der Auflösung zeigt der Beamer alle Antworten mit ✔/✘ und dem Sieger 🏆.
 
-Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspielen** ein. Im Spiel kannst du sie umschalten, solange noch niemand gebuzzert oder eingeloggt hat.
+Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspielen** ein. Im Spiel kannst du sie in der Moderation umschalten (🔔 Buzzer / ✍ Erste richtige / ✍ Jede richtige / Ohne Handys), solange noch niemand gebuzzert oder eingeloggt hat.
 Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys.
 Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
 

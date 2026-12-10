@@ -634,6 +634,36 @@ await test('Eingabe bei „Alle Teams“: jedes markierte Team bekommt Punkte', 
   done();
 });
 
+await test('Eingabe „jede richtige zählt“: alle markierten Teams bekommen Punkte', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', type: 'reveal', points: 200, answer: 'x', hints: ['a'], phoneMode: 'inputAll' },
+    { id: 'q2', type: 'reveal', points: 100, answer: 'y', hints: ['a'] },
+  ]);
+  engine.openQuestion('q1');
+  assert.equal(game.current.phone.mode, 'input');
+  assert.equal(phoneState(quiz, game).all, true);
+  assert.match(phoneState(quiz, game).rule, /Jedes Team/);
+  engine.next();
+  for (const id of [rot, blau, gruen]) engine.phoneAnswer(id, 'x');
+  engine.phoneMark(rot); engine.phoneMark(gruen);
+  engine.phoneFinish();
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [200, 0, 200]);
+  engine.closeQuestion();
+  // im Spiel umschalten
+  engine.openQuestion('q2');
+  assert.equal(phoneState(quiz, game).all, false);
+  engine.setPhoneMode('inputAll');
+  assert.equal(phoneState(quiz, game).all, true);
+  engine.next();
+  engine.phoneAnswer(blau, 'y'); engine.phoneAnswer(rot, 'y');
+  engine.phoneMark(blau); engine.phoneMark(rot);
+  engine.phoneFinish();
+  assert.deepEqual([scores()[rot], scores()[blau]], [300, 100]);
+  assert.equal(phoneModeFor({ type: 'standard', phoneMode: 'inputAll' }), 'inputAll');
+  assert.equal(normalizeQuiz({ format: 'bibelquiz', categories: [{ questions: [{ phoneMode: 'inputAll' }] }] }).categories[0].questions[0].phoneMode, 'inputAll');
+  done();
+});
+
 await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => {
   const { engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'estimate', points: 200, answer: '969 Jahre', estimate: { value: 969 } }]);
   engine.openQuestion('q1'); engine.next();

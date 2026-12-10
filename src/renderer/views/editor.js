@@ -423,7 +423,7 @@ export async function showEditor(root, quizId) {
           h('option', { value, selected: (q.phoneMode || 'auto') === value },
             value === 'auto' ? `${label} (${PHONE_MODES[auto]})` : label)),
       ),
-      'Buzzer: wer zuerst drückt, antwortet laut. Eintippen: jedes Team loggt eine Antwort ein, das erste richtige gewinnt.');
+      'Buzzer: wer zuerst drückt, antwortet laut. Eintippen: jedes Team loggt eine Antwort ein – entweder gewinnt das erste richtige Team, oder jedes richtige Team bekommt die Punkte.');
   }
 
   function changeType(arr, q, type) {

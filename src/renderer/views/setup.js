@@ -142,7 +142,7 @@ export async function showSetup(root, quizId) {
             : h('p', { class: 'warn' }, 'Geht nur mit der Desktop-App: Sie startet dafür einen kleinen Server im WLAN.'),
           h('p', { class: 'muted small' },
             'Normale Fragen: 🔔 Buzzer – wer zuerst drückt, antwortet laut. Hinweis-, Lied- und Schätzfragen: ✍ Antwort aufs Handy einloggen – ' +
-            'das erste richtige Team bekommt die Punkte (Schätzen: der nächste Tipp). Pro Frage im Editor oder im Spiel umstellbar. ' +
+            'das erste richtige Team bekommt die Punkte (Schätzen: der nächste Tipp) – oder auf Wunsch jedes richtige Team. Pro Frage im Editor oder im Spiel umstellbar. ' +
             'Laptop und Handys müssen im selben WLAN sein; die Teams scannen einen QR-Code auf dem Beamer.'),
         ),
 
