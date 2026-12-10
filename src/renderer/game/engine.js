@@ -2,15 +2,19 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songFile } from '../../shared/model.js';
+import { newId, halfPoints, songFile, estimateValue, parseNumber } from '../../shared/model.js';
+
+export { parseNumber };
 import { SoundPlayer } from './sound.js';
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
 
-export function createGame(quiz, { teams, kids, startTeam = 0 }) {
+export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true }) {
   const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
+    jokers: jokers ? pickJokers(quiz, list.length) : [],
+    finale: null,
     id: newId('game'),
     quizId: quiz.id,
     startedAt: new Date().toISOString(),
@@ -24,6 +28,71 @@ export function createGame(quiz, { teams, kids, startTeam = 0 }) {
     showScores: false,
     flash: null,
   };
+}
+
+/**
+ * Jokerfelder: so viele wie Teams, zufällig verteilt – möglichst in verschiedenen Kategorien.
+ * Nur normale Felder, bei denen das wählende Team antwortet (keine Kinderfragen, Blitzrunden oder „Alle Teams“).
+ */
+export function pickJokers(quiz, count, random = Math.random) {
+  const pool = [];
+  for (const cat of quiz.categories) {
+    if (cat.answerMode === 'all') continue;
+    for (const q of cat.questions) if (q.type !== 'blitz' && q.points > 0) pool.push({ cat: cat.id, id: q.id });
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = [];
+  const usedCats = new Set();
+  for (const p of pool) {
+    if (picked.length >= count) break;
+    if (!usedCats.has(p.cat)) { picked.push(p.id); usedCats.add(p.cat); }
+  }
+  for (const p of pool) {
+    if (picked.length >= count) break;
+    if (!picked.includes(p.id)) picked.push(p.id);
+  }
+  return picked;
+}
+
+export function isJoker(game, qid) {
+  return Boolean(qid && game.jokers?.includes(qid));
+}
+
+/** Punkte für ein richtiges Ergebnis: beim Joker doppelt. */
+export function jokerPoints(game, q) {
+  return isJoker(game, q.id) ? q.points * 2 : q.points;
+}
+
+/** Abzug bei falscher Antwort auf einem Jokerfeld (halbe Punkte), sonst 0. */
+export function jokerPenalty(game, q) {
+  return isJoker(game, q.id) ? halfPoints(q.points) : 0;
+}
+
+/**
+ * Rangliste: Teams absteigend nach Punkten, gleiche Punktzahl = gleicher Platz.
+ * Liefert [{ team, score, rank }].
+ */
+export function ranking(game) {
+  const scores = teamScores(game);
+  const sorted = [...game.teams].sort((a, b) => scores[b.id] - scores[a.id]);
+  return sorted.map((team) => ({
+    team,
+    score: scores[team.id],
+    rank: 1 + sorted.filter((t) => scores[t.id] > scores[team.id]).length,
+  }));
+}
+
+/** Schätzfrage: welche Teams liegen am nächsten an der Lösung? */
+export function closestTeams(q, guesses) {
+  const target = estimateValue(q);
+  if (target == null || !guesses) return [];
+  const entries = Object.entries(guesses).filter(([, v]) => Number.isFinite(v));
+  if (!entries.length) return [];
+  const best = Math.min(...entries.map(([, v]) => Math.abs(v - target)));
+  return entries.filter(([, v]) => Math.abs(v - target) === best).map(([id]) => id);
 }
 
 export function findQuestion(quiz, qid) {
@@ -85,7 +154,7 @@ export function currentPoints(quiz, game) {
   const found = findQuestion(quiz, cur.qid);
   if (!found) return 0;
   if (found.q.type === 'blitz') return (cur.blitz?.correct || 0) * (found.q.blitz?.pointsPerCorrect || 0);
-  return found.q.points;
+  return jokerPoints(game, found.q);
 }
 
 export class GameEngine {
@@ -97,6 +166,8 @@ export class GameEngine {
     this.saveTimer = null;
     // Ältere Spielstände kennen noch kein „Team ist dran“
     if (!game.teams.some((t) => t.id === game.turnTeamId)) game.turnTeamId = game.teams[0]?.id || null;
+    game.jokers ||= [];
+    game.finale ||= null;
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -137,6 +208,8 @@ export class GameEngine {
     this.sound.stop();
     this.game.current = { qid, phase: 'intro', step: 0, extra: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
+    this.game.finale = null;
+    if (isJoker(this.game, qid)) this.sound.playJingle('joker');
     if (found.q.type === 'blitz') {
       this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
     }
@@ -246,13 +319,16 @@ export class GameEngine {
     const { q } = found;
     if (q.type === 'audio') this.stopAudioSilently();
     cur.judge = { first: correct ? 'correct' : 'wrong', steal: false, others: [], done: false };
+    const team = this.turnTeam;
     if (correct) {
-      const team = this.turnTeam;
-      if (team && q.points) this.award(team.id, q.points, 'richtig', true);
+      const pts = jokerPoints(this.game, q);
+      if (team && pts) this.award(team.id, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig', true);
       cur.judge.done = true;
       cur.phase = 'answer';
       this.flash('good');
     } else {
+      const minus = jokerPenalty(this.game, q);
+      if (team && minus) this.award(team.id, -minus, 'Joker: Abzug', true);
       this.flash('bad');
       if (q.othersCanAnswer && this.game.teams.length > 1) {
         cur.judge.steal = true;
@@ -294,9 +370,16 @@ export class GameEngine {
     const st = judgeState(this.quiz, this.game);
     if (!cur || !st?.picking) return;
     cur.judge ||= { first: null, steal: false, others: [], done: false };
+    // Schätzfrage mit Tipps: hat niemand ein Team angekreuzt, bekommt der nächste Tipp die Punkte.
+    const q = this.currentQuestion?.q;
+    if (q?.type === 'estimate' && !cur.judge.others.length && cur.guesses) {
+      const ids = closestTeams(q, cur.guesses).filter((id) => !(st.stealOpen && id === this.game.turnTeamId));
+      for (const id of ids) this.toggleTeamCorrect(id);
+      st.others = cur.judge.others;
+    }
     cur.judge.steal = false;
     cur.judge.done = true;
-    if (this.currentQuestion?.q.type === 'audio') this.stopAudioSilently();
+    if (q?.type === 'audio') this.stopAudioSilently();
     cur.phase = 'answer';
     if (st.others.length) this.flash('good');
     else if (st.mode === 'all') this.flash('bad');
@@ -311,6 +394,57 @@ export class GameEngine {
     cur.judge = null;
     this.game.flash = null;
     if (cur.phase === 'answer') cur.phase = 'question';
+    this.changed();
+  }
+
+  // ---------- Schätzfrage: Tipps der Teams ----------
+
+  /** Tipp eines Teams eintragen (null/leer = löschen). */
+  setGuess(teamId, value) {
+    const cur = this.game.current;
+    if (!cur || this.currentQuestion?.q.type !== 'estimate') return;
+    if (!this.game.teams.some((t) => t.id === teamId)) return;
+    cur.guesses ||= {};
+    const n = typeof value === 'number' ? value : parseNumber(value);
+    if (Number.isFinite(n)) cur.guesses[teamId] = n;
+    else delete cur.guesses[teamId];
+    if (cur.phase === 'intro') cur.phase = 'question';
+    this.changed();
+  }
+
+  /** Schätzfrage: die Teams mit dem nächsten Tipp als richtig markieren. */
+  pickClosest() {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    const st = judgeState(this.quiz, this.game);
+    if (!cur || q?.type !== 'estimate' || !st?.picking) return;
+    for (const id of closestTeams(q, cur.guesses)) {
+      if (st.stealOpen && id === this.game.turnTeamId) continue;
+      if (!(cur.judge?.others || []).includes(id)) this.toggleTeamCorrect(id);
+    }
+  }
+
+  // ---------- Siegerehrung ----------
+
+  /** Siegerehrung starten bzw. beenden (nur am Brett). */
+  toggleFinale(on) {
+    const want = on ?? !this.game.finale;
+    if (want && this.game.current) this.closeQuestion();
+    this.game.finale = want ? { step: 0 } : null;
+    this.game.showScores = false;
+    if (want) this.sound.playJingle('drumroll');
+    this.changed();
+  }
+
+  /** Siegerehrung: nächsten Platz aufdecken (von hinten nach vorn). */
+  finaleStep(delta = 1) {
+    const f = this.game.finale;
+    if (!f) return;
+    const total = this.game.teams.length;
+    const step = Math.max(0, Math.min(total, f.step + delta));
+    if (step === f.step) return;
+    f.step = step;
+    if (delta > 0) this.sound.playJingle(step === total ? 'fanfare' : 'reveal');
     this.changed();
   }
 

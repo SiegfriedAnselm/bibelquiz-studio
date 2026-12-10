@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 9,
+  "templateVersion": 10,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -700,7 +700,10 @@
           "prompt": "Wie oft kommt das Wort „Weihnachten“ in der Bibel vor?",
           "answer": "Kein einziges Mal!",
           "reference": "",
-          "notes": "Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht."
+          "notes": "Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht.",
+          "estimate": {
+            "value": 0
+          }
         },
         {
           "id": "q_049",

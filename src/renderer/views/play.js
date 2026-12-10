@@ -1,7 +1,9 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl } from '../../shared/model.js';
-import { GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState } from '../game/engine.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue } from '../../shared/model.js';
+import {
+  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking,
+} from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 
@@ -163,7 +165,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
           beamerOpen
             ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
             : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
-          h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '🏆 Punktestand'),
+          h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '📊 Punktestand'),
+          h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
           h('label', { class: 'check' },
             h('input', { type: 'checkbox', checked: game.kids, onchange: (e) => engine.setKids(e.target.checked) }),
@@ -194,16 +197,33 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   // ---------- Moderations-Panel ----------
   function renderPanel() {
     const found = engine.currentQuestion;
+    if (!found && game.finale) return renderFinalePanel();
     if (!found) {
       const total = boardLayout(quiz, game).grid.flat().filter(Boolean);
       const done = total.filter((id) => game.played[id]).length;
+      const jokersLeft = (game.jokers || []).filter((id) => !game.played[id] && findQuestion(quiz, id));
       return [
         h('h2', {}, 'Spielbrett'),
+        done === total.length && total.length
+          ? h('div', { class: 'finale-call' },
+              h('p', {}, '🎉 Alle Felder sind gespielt!'),
+              h('button', { class: 'primary big', onclick: () => engine.toggleFinale(true) }, '🏆 Siegerehrung starten'))
+          : null,
         engine.turnTeam
           ? h('p', { class: 'turn-line', style: { '--team': engine.turnTeam.color } },
               h('strong', {}, engine.turnTeam.name), ' ist an der Reihe und wählt ein Feld.')
           : null,
         h('p', {}, `${done} von ${total.length} Feldern gespielt.`),
+        jokersLeft.length
+          ? h('details', { class: 'joker-info' },
+              h('summary', {}, `🃏 Noch ${jokersLeft.length} ${jokersLeft.length === 1 ? 'Jokerfeld' : 'Jokerfelder'} versteckt`),
+              h('p', { class: 'muted small' }, 'Doppelte Punkte bei richtig, halbe Punkte Abzug bei falsch. Nur für dich:'),
+              h('ul', { class: 'small' }, jokersLeft.map((id) => {
+                const f = findQuestion(quiz, id);
+                return h('li', {}, `${f.cat.name} – ${boardLabel(f.q)}`);
+              })),
+            )
+          : null,
         h('p', { class: 'muted' }, 'Feld in der Vorschau anklicken oder mit den Pfeiltasten auswählen und Enter drücken.'),
         game.log.length ? renderLog() : null,
       ];
@@ -215,11 +235,13 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
         h('span', { class: 'chip' }, cat.name),
         isKids ? h('span', { class: 'chip kids' }, '🧒 Kinderfrage') : null,
         h('span', { class: 'chip' }, `${QUESTION_TYPES[q.type].icon} ${QUESTION_TYPES[q.type].label}`),
+        isJoker(game, q.id) ? h('span', { class: 'chip joker' }, '🃏 Joker') : null,
         h('span', { class: 'grow' }),
-        h('strong', { class: 'pts' }, boardLabel(q)),
+        h('strong', { class: 'pts' }, isJoker(game, q.id) ? `${jokerPoints(game, q)}` : boardLabel(q)),
       ),
       q.prompt ? h('p', { class: 'panel-prompt' }, multiline(q.prompt)) : null,
       q.type === 'blitz' ? renderBlitzPanel(q) : renderAnswerBox(q),
+      q.type === 'estimate' ? renderGuessBox(q, cur) : null,
       q.type === 'blitz' ? null : renderJudgeBox(q),
       q.type === 'emoji' || q.type === 'reveal' ? renderHints(q, cur) : null,
       q.type === 'audio' ? renderAudioPanel(q, cur) : null,
@@ -279,7 +301,11 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       body = [
         h('div', { class: 'judge-title' },
           turn ? h('span', { class: 'team-dot', style: { background: turn.color } }) : null,
-          turn ? `${turn.name} ist dran – ${q.points} Punkte` : 'Kein Team ausgewählt'),
+          turn
+            ? isJoker(game, q.id)
+              ? `🃏 ${turn.name} spielt den Joker – richtig +${jokerPoints(game, q)}, falsch −${jokerPenalty(game, q)}`
+              : `${turn.name} ist dran – ${q.points} Punkte`
+            : 'Kein Team ausgewählt'),
         h('div', { class: 'row judge-buttons' },
           h('button', { class: 'good', onclick: () => engine.judge(true), title: 'J' }, '✔ Richtig'),
           h('button', { class: 'danger', onclick: () => engine.judge(false), title: 'N' }, '✘ Falsch'),
@@ -288,7 +314,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       ];
     } else if (st.stealOpen) {
       body = [
-        h('div', { class: 'judge-title bad' }, `✘ ${turn?.name || ''} falsch – andere Teams dürfen antworten`),
+        h('div', { class: 'judge-title bad' },
+          `✘ ${turn?.name || ''} falsch${jokerPenalty(game, q) ? ` (Joker: −${jokerPenalty(game, q)})` : ''} – andere Teams dürfen antworten`),
         pickButtons(game.teams.filter((t) => t.id !== game.turnTeamId), halfPoints(q.points)),
         h('p', { class: 'muted small' }, 'Wer hat richtig geantwortet? Dann unten „Fertig – Antwort zeigen“.'),
         reset,
@@ -297,11 +324,67 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       const stolen = st.others.length ? ` · halbe Punkte: ${st.others.map(teamName).join(', ')}` : '';
       body = [
         h('div', { class: `judge-title ${st.first === 'correct' ? 'good' : 'bad'}` },
-          st.first === 'correct' ? `✔ Richtig – ${turn?.name || ''} +${q.points}` : `✘ Falsch${stolen}`),
+          st.first === 'correct'
+            ? `✔ Richtig – ${turn?.name || ''} +${jokerPoints(game, q)}`
+            : `✘ Falsch${jokerPenalty(game, q) ? ` (Joker: −${jokerPenalty(game, q)})` : ''}${stolen}`),
         reset,
       ];
     }
     return h('div', { class: 'judge-box' }, ...body.filter(Boolean));
+  }
+
+  /** Schätzfrage: Tipps der Teams eintragen; nach der Auflösung zeigt der Beamer den Zahlenstrahl. */
+  function renderGuessBox(q, cur) {
+    const target = estimateValue(q);
+    const g = cur.guesses || {};
+    const best = new Set(closestTeams(q, g));
+    const st = judgeState(quiz, game);
+    const fmt = (v) => v.toLocaleString('de-DE');
+    return h('div', { class: 'guess-box' },
+      h('div', { class: 'label' }, `🔢 Tipps der Teams${target == null ? '' : ` · Lösung: ${fmt(target)}`}`),
+      target == null ? h('div', { class: 'warn' }, '⚠ Keine Lösung als Zahl – im Editor „Lösung als Zahl“ eintragen, sonst gibt es keinen Zahlenstrahl.') : null,
+      h('div', { class: 'guess-grid' },
+        game.teams.map((t) =>
+          h('label', { class: `guess-row${best.has(t.id) ? ' best' : ''}`, style: { '--team': t.color } },
+            h('span', { class: 'team-dot', style: { background: t.color } }),
+            h('span', { class: 'guess-team' }, t.name),
+            h('input', {
+              type: 'text', inputmode: 'decimal', placeholder: 'Tipp', value: Number.isFinite(g[t.id]) ? String(g[t.id]) : '',
+              onchange: (e) => engine.setGuess(t.id, e.target.value.trim() === '' ? null : e.target.value),
+              onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+            }),
+            target != null && Number.isFinite(g[t.id])
+              ? h('span', { class: 'muted small' }, best.has(t.id) ? '🎯 am nächsten' : `${fmt(Math.abs(g[t.id] - target))} daneben`)
+              : null,
+          ),
+        ),
+      ),
+      st?.picking && best.size
+        ? h('button', { class: 'primary', onclick: () => engine.pickClosest() }, '🎯 Nächsten Tipp als richtig markieren')
+        : null,
+      h('p', { class: 'muted small' },
+        'Die Zahlen sieht das Publikum erst bei der Auflösung. Kreuzt du kein Team an, bekommt der nächste Tipp automatisch die Punkte.'),
+    );
+  }
+
+  function renderFinalePanel() {
+    const list = ranking(game);
+    const n = list.length;
+    const step = game.finale.step;
+    return [
+      h('h2', {}, '🏆 Siegerehrung'),
+      h('p', { class: 'muted' }, step >= n ? 'Alle Plätze sind aufgedeckt.' : `Aufgedeckt: ${step} von ${n}. Die Plätze kommen von hinten nach vorn.`),
+      h('ol', { class: 'finale-list' },
+        list.map((e, i) => h('li', { class: i >= n - step ? 'shown' : '' },
+          h('span', { class: 'team-dot', style: { background: e.team.color } }), ` ${e.rank}. ${e.team.name} – ${e.score}`)),
+      ),
+      h('div', { class: 'step-buttons' },
+        h('button', { onclick: () => engine.finaleStep(-1), disabled: step === 0 }, '◀ Zurück'),
+        h('button', { class: 'primary grow', onclick: () => engine.finaleStep(1), disabled: step >= n },
+          step >= n ? 'Fertig 🎉' : step === n - 1 ? '🥁 Sieger aufdecken  ▶' : `Platz ${list[n - 1 - step].rank} aufdecken  ▶`),
+        h('button', { onclick: () => engine.toggleFinale(false), title: 'Esc' }, '⌂ Brett'),
+      ),
+    ];
   }
 
   function renderHints(q, cur) {

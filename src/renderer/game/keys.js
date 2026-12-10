@@ -15,6 +15,7 @@ export const KEY_HELP = [
   ['Alt + 1 – 9', 'Bonuspunkte an Team 1–9'],
   ['Z', 'Letzte Punktebuchung rückgängig'],
   ['S', 'Punktestand ein/aus'],
+  ['G', 'Siegerehrung ein/aus (dort: Leertaste = nächster Platz)'],
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
   ['L', 'Ganzes Lied abspielen / stoppen (Ohrwurm oder hinterlegte Lieddatei)'],
@@ -39,6 +40,13 @@ export function handleKey(engine, k, hooks = {}) {
 
   const cur = engine.game.current;
   const onBoard = !cur;
+
+  // Siegerehrung: Weiter/Zurück decken Plätze auf, Esc beendet sie
+  if (engine.game.finale && onBoard) {
+    if (['Space', 'PageDown', 'ArrowRight', 'Enter', 'NumpadEnter'].includes(k.code)) return engine.finaleStep(1), true;
+    if (['PageUp', 'ArrowLeft'].includes(k.code)) return engine.finaleStep(-1), true;
+    if (['Escape', 'KeyG'].includes(k.code)) return engine.toggleFinale(false), true;
+  }
   const blitzRunning = cur?.phase === 'running';
   const digit = /^Digit([1-9])$/.exec(k.code) || /^Numpad([1-9])$/.exec(k.code);
 
@@ -104,6 +112,9 @@ export function handleKey(engine, k, hooks = {}) {
       return true;
     case 'KeyS':
       engine.toggleScores();
+      return true;
+    case 'KeyG':
+      engine.toggleFinale();
       return true;
     case 'KeyT':
       engine.toggleTimer();

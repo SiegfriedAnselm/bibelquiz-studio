@@ -3,8 +3,8 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints } from '../../shared/model.js';
-import { findQuestion, teamScores, currentPoints, judgeState } from './engine.js';
+import { boardLabel, halfPoints, estimateValue } from '../../shared/model.js';
+import { findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams } from './engine.js';
 
 /**
  * @param {object} opts
@@ -17,11 +17,12 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
 
-  if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected }));
+  if (game.finale && !found) stage.append(renderFinale(game));
+  else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected }));
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
   if (game.timer) stage.append(renderTimer(game.timer));
-  if (game.showScores) stage.append(renderScores(game));
+  if (game.showScores && !game.finale) stage.append(renderScores(game));
   // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
   if (game.flash && Date.now() - game.flash.at < 1500) {
     stage.append(h('div', { class: `flash flash-${game.flash.kind}` },
@@ -41,7 +42,7 @@ export function stageKey(game, selected = null) {
   const current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
   return JSON.stringify([
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
-    game.showScores ? teamScores(game) : null,
+    game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null,
   ]);
 }
 
@@ -53,7 +54,20 @@ export function stageKey(game, selected = null) {
 export function swapStage(container, next) {
   const before = new Map();
   for (const el of container.querySelectorAll('[data-flip]')) before.set(el.dataset.flip, el.getBoundingClientRect());
+  // Zahlen (data-count) zählen vom alten zum neuen Wert, Balken (data-bar) wachsen von der alten Breite.
+  const counts = new Map();
+  for (const el of container.querySelectorAll('[data-count]')) counts.set(el.dataset.countKey, Number(el.dataset.count));
+  const bars = new Map();
+  for (const el of container.querySelectorAll('[data-bar]')) bars.set(el.dataset.bar, el.style.getPropertyValue('--w'));
   container.replaceChildren(next);
+  for (const el of next.querySelectorAll('[data-count]')) countUp(el, counts.get(el.dataset.countKey) ?? 0);
+  for (const el of next.querySelectorAll('[data-bar]')) {
+    const from = bars.get(el.dataset.bar) || '0%';
+    const to = el.style.getPropertyValue('--w');
+    if (from !== to && typeof el.animate === 'function') {
+      el.animate([{ width: from }, { width: to }], { duration: 900, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)' });
+    }
+  }
   if (!before.size || typeof next.animate !== 'function') return;
   for (const el of next.querySelectorAll('[data-flip]')) {
     const a = before.get(el.dataset.flip);
@@ -77,6 +91,23 @@ export function swapStage(container, next) {
       { duration: 650, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)' },
     );
   }
+}
+
+/** Zahl in `el` von `from` auf data-count hochzählen (ohne die Bühne neu zu zeichnen). */
+function countUp(el, from) {
+  const to = Number(el.dataset.count);
+  if (from === to || typeof requestAnimationFrame !== 'function') return;
+  const start = performance.now();
+  const ms = 900;
+  el.textContent = String(from);
+  const step = (now) => {
+    if (!el.isConnected) return;
+    const t = Math.min(1, (now - start) / ms);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = String(Math.round(from + (to - from) * eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- Brett
@@ -124,7 +155,7 @@ function turnTeam(game) {
 }
 
 /** Wer antwortet gerade? Wird oben auf dem Frage-Bildschirm angezeigt. */
-function renderTurnTag(quiz, game, found) {
+function renderTurnTag(quiz, game, found, intro = false) {
   if (found.q.type === 'blitz') return null;
   const st = judgeState(quiz, game);
   const turn = turnTeam(game);
@@ -133,6 +164,10 @@ function renderTurnTag(quiz, game, found) {
   if (st.stealOpen) {
     return h('div', { class: 'turn-tag steal' },
       `🔁 Die anderen Teams dürfen antworten – ${halfPoints(found.q.points)} Punkte`);
+  }
+  if (isJoker(game, found.q.id) && !intro) {
+    return h('div', { class: 'turn-tag joker', style: { '--team': turn.color } }, '🃏 ', h('strong', {}, turn.name),
+      ` spielt den Joker – richtig +${jokerPoints(game, found.q)}, falsch −${jokerPenalty(game, found.q)}`);
   }
   return h('div', { class: 'turn-tag', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist dran');
 }
@@ -143,8 +178,8 @@ function renderResults(game, qid) {
   const got = game.log.filter((e) => e.qid === qid && e.auto && teams[e.teamId]);
   if (!got.length) return null;
   return h('div', { class: 'results' },
-    got.map((e) => h('span', { class: 'result', style: { '--team': teams[e.teamId].color } },
-      `${teams[e.teamId].name} +${e.delta}`)),
+    got.map((e) => h('span', { class: `result${e.delta < 0 ? ' minus' : ''}`, style: { '--team': teams[e.teamId].color } },
+      `${teams[e.teamId].name} ${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`)),
   );
 }
 
@@ -155,13 +190,18 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   const cur = game.current;
   const wrap = h('div', { class: `q-screen phase-${cur.phase} type-${q.type}`, style: { '--cat': cat.color } });
 
+  const joker = isJoker(game, q.id);
+  if (joker) wrap.classList.add('joker');
   if (cur.phase === 'intro') {
     wrap.append(
-      h('div', { class: 'intro' },
+      h('div', { class: `intro${joker ? ' joker' : ''}` },
+        joker ? h('div', { class: 'joker-burst' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--i': i } }))) : null,
+        joker ? h('div', { class: 'joker-title' }, '🃏 JOKER!') : null,
         h('div', { class: 'intro-cat' }, cat.name),
-        h('div', { class: 'intro-points' }, boardLabel(q)),
+        h('div', { class: 'intro-points' }, joker ? `${q.points} × 2` : boardLabel(q)),
+        joker ? h('div', { class: 'joker-rule' }, `Richtig: +${jokerPoints(game, q)} · Falsch: −${jokerPenalty(game, q)}`) : null,
         isKids ? h('div', { class: 'intro-kids' }, '🧒 Kinderfrage') : null,
-        renderTurnTag(quiz, game, found),
+        renderTurnTag(quiz, game, found, true),
       ),
     );
     return wrap;
@@ -171,7 +211,8 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     h('header', { class: 'q-head' },
       h('span', { class: 'q-cat' }, cat.name),
       isKids ? h('span', { class: 'q-kids' }, '🧒 Kinderfrage') : null,
-      h('span', { class: 'q-points' }, q.type === 'blitz' ? '⚡ ' + boardLabel(q) : boardLabel(q)),
+      h('span', { class: 'q-points' },
+        q.type === 'blitz' ? '⚡ ' + boardLabel(q) : joker ? `🃏 ${jokerPoints(game, q)}` : boardLabel(q)),
     ),
   );
   if (cur.phase !== 'answer') {
@@ -237,7 +278,12 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       break;
 
     case 'estimate':
-      add(h('div', { class: 'tag' }, 'Schätz mal!'), h('div', { class: 'q-prompt' }, q.prompt));
+      add(
+        h('div', { class: 'tag' }, 'Schätz mal!'),
+        q.image ? h('div', { class: 'q-image' }, h('img', { src: mediaUrl(q.image), alt: '' })) : null,
+        h('div', { class: 'q-prompt' }, multiline(q.prompt)),
+        showAnswer ? null : renderGuessCount(game, cur),
+      );
       break;
 
     default:
@@ -272,10 +318,136 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
           ? h('div', { class: 'answer-bonus' }, `+${q.bonus.points} Bonus: `, multiline(q.bonus.text))
           : null,
       ),
+      q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
       renderResults(game, cur.qid),
     );
   }
   return wrap;
+}
+
+// ---------------------------------------------------------------- Schätzfrage
+
+/** Vor der Auflösung: welche Teams haben schon getippt (ohne die Zahlen zu verraten)? */
+function renderGuessCount(game, cur) {
+  const g = cur.guesses || {};
+  const teams = game.teams.filter((t) => Number.isFinite(g[t.id]));
+  if (!teams.length) return null;
+  return h('div', { class: 'guess-chips' },
+    h('span', { class: 'guess-label' }, `✍ ${teams.length} von ${game.teams.length} Tipps abgegeben`),
+    teams.map((t) => h('span', { class: 'guess-chip', style: { '--team': t.color }, 'data-flip': `${cur.qid}:g:${t.id}` }, t.name)),
+  );
+}
+
+/** Nach der Auflösung: Zahlenstrahl mit allen Tipps; die Lösung fährt ein, der nächste Tipp leuchtet. */
+function renderNumberLine(game, q, cur) {
+  const target = estimateValue(q);
+  const g = cur.guesses || {};
+  const tips = game.teams.filter((t) => Number.isFinite(g[t.id])).map((t) => ({ team: t, value: g[t.id] }));
+  if (target == null || !tips.length) return null;
+  const values = [target, ...tips.map((t) => t.value)];
+  let lo = Math.min(...values);
+  let hi = Math.max(...values);
+  const pad = (hi - lo) * 0.08 || Math.max(1, Math.abs(hi) * 0.1);
+  lo -= pad;
+  hi += pad;
+  const pos = (v) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const fmt = (v) => v.toLocaleString('de-DE');
+  const best = new Set(closestTeams(q, g));
+  // Gleiche/nahe Tipps abwechselnd über und unter den Strahl setzen, damit sie sich nicht verdecken
+  const sorted = [...tips].sort((a, b) => a.value - b.value);
+  return h('div', { class: 'numline', 'data-flip': `${cur.qid}:numline` },
+    h('div', { class: 'numline-axis' },
+      sorted.map((t, i) =>
+        h('div', {
+          class: `numline-tip ${i % 2 ? 'below' : 'above'}${best.has(t.team.id) ? ' best' : ''}`,
+          style: { left: pos(t.value), '--team': t.team.color, '--d': `${i * 0.12}s` },
+        },
+          h('span', { class: 'tip-name' }, t.team.name),
+          h('span', { class: 'tip-value' }, fmt(t.value)),
+          best.has(t.team.id) ? h('span', { class: 'tip-diff' }, `${t.value === target ? '🎯 genau!' : `${fmt(Math.abs(t.value - target))} daneben`}`) : null,
+        ),
+      ),
+      h('div', { class: 'numline-target', style: { left: pos(target) } }, h('span', {}, fmt(target))),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------- Siegerehrung
+
+/**
+ * Plätze werden von hinten nach vorn aufgedeckt (finale.step = Anzahl aufgedeckter Teams).
+ * Die ersten drei stehen auf dem Treppchen, alle weiteren darunter.
+ */
+function renderFinale(game) {
+  const list = ranking(game);
+  const n = list.length;
+  const step = game.finale.step;
+  const shown = (i) => i >= n - step; // i = Index in der Rangliste (0 = Erster)
+  const winnerShown = step >= n;
+  const winners = list.filter((e) => e.rank === 1);
+
+  const slot = (i, cls) => {
+    const e = list[i];
+    if (!e) return h('div', { class: `podium-slot ${cls} empty` });
+    const open = shown(i);
+    const isNew = open && i === n - step;
+    return h('div', {
+      class: `podium-slot ${cls}${open ? ' open' : ''}${isNew ? ' new' : ''}${e.rank === 1 && open ? ' winner' : ''}`,
+      style: { '--team': e.team.color }, 'data-flip': `pod:${e.team.id}:${open}`,
+    },
+      h('div', { class: 'podium-team' },
+        open ? [
+          e.rank === 1 ? h('div', { class: 'podium-crown' }, '👑') : null,
+          h('div', { class: 'podium-name' }, e.team.name),
+          h('div', { class: 'podium-score', 'data-count': e.score, 'data-count-key': `fin:${e.team.id}` }, String(e.score)),
+        ] : h('div', { class: 'podium-q' }, '?'),
+      ),
+      h('div', { class: 'podium-block' }, h('span', {}, open ? `${e.rank}.` : '')),
+    );
+  };
+
+  const rest = list.slice(3).map((e, k) => ({ e, i: k + 3 }));
+  const title = winnerShown
+      ? (winners.length > 1 ? '🎉 Gleichstand an der Spitze! 🎉' : `🎉 ${winners[0].team.name} gewinnt! 🎉`)
+      : step === n - 1 ? '🥁 Und der Sieger ist …' : '🏆 Siegerehrung';
+  return h('div', { class: `finale${winnerShown ? ' done' : ''}`, 'data-flip': 'finale' },
+    h('h1', { class: 'finale-title', 'data-flip': `fin-title:${title}` }, title),
+    h('div', { class: 'podium' }, slot(1, 'second'), slot(0, 'first'), slot(2, 'third')),
+    rest.length
+      ? h('div', { class: 'finale-rest' },
+          rest.map(({ e, i }) =>
+            h('div', { class: `rest-row${shown(i) ? ' open' : ''}`, style: { '--team': e.team.color }, 'data-flip': `rest:${e.team.id}:${shown(i)}` },
+              shown(i) ? [h('span', { class: 'rest-rank' }, `${e.rank}.`), h('span', { class: 'rest-name' }, e.team.name), h('span', { class: 'rest-score' }, String(e.score))]
+                : h('span', { class: 'rest-rank' }, '?'),
+            ),
+          ),
+        )
+      : null,
+    winnerShown ? renderConfetti(game.teams.map((t) => t.color)) : null,
+  );
+}
+
+function renderConfetti(colors) {
+  const palette = [...colors, '#f2c14e', '#ffffff', '#2ecc71'];
+  // Feste Pseudo-Zufallszahlen: Beamer und Vorschau zeigen dasselbe Bild
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  return h('div', { class: 'confetti' },
+    Array.from({ length: 90 }, () =>
+      h('i', {
+        style: {
+          left: `${rnd() * 100}%`,
+          background: palette[Math.floor(rnd() * palette.length)],
+          '--delay': `${1.6 + rnd() * 2.5}s`,
+          '--dur': `${2.8 + rnd() * 2.5}s`,
+          '--drift': `${(rnd() - 0.5) * 30}cqw`,
+          '--spin': `${360 + rnd() * 720}deg`,
+          width: `${0.6 + rnd() * 0.8}cqw`,
+          height: `${1.2 + rnd() * 1.4}cqh`,
+        },
+      }),
+    ),
+  );
 }
 
 function renderBlitz(quiz, game, q) {
@@ -310,18 +482,18 @@ function renderTimer(timer) {
 }
 
 function renderScores(game) {
-  const scores = teamScores(game);
-  const sorted = [...game.teams].sort((a, b) => scores[b.id] - scores[a.id]);
-  const max = Math.max(1, ...Object.values(scores).map((v) => Math.abs(v)));
-  return h('div', { class: 'scores-overlay' },
+  const list = ranking(game);
+  const max = Math.max(1, ...list.map((e) => Math.abs(e.score)));
+  const lead = list[0]?.score > 0 ? list[0].score : null;
+  return h('div', { class: 'scores-overlay', 'data-flip': 'scores' },
     h('h2', {}, 'Punktestand'),
     h('div', { class: 'scores-list' },
-      sorted.map((t, i) =>
-        h('div', { class: 'score-row', style: { '--team': t.color, '--w': `${Math.max(4, (Math.max(0, scores[t.id]) / max) * 100)}%` } },
-          h('span', { class: 'score-rank' }, `${i + 1}.`),
-          h('span', { class: 'score-name' }, t.name),
-          h('span', { class: 'score-bar' }, h('i')),
-          h('span', { class: 'score-value' }, String(scores[t.id])),
+      list.map(({ team: t, score, rank }) =>
+        h('div', { class: `score-row${score === lead ? ' lead' : ''}`, style: { '--team': t.color }, 'data-flip': `score:${t.id}` },
+          h('span', { class: 'score-rank' }, `${rank}.`),
+          h('span', { class: 'score-name' }, score === lead ? h('span', { class: 'crown' }, '👑 ') : null, t.name),
+          h('span', { class: 'score-bar' }, h('i', { 'data-bar': `bar:${t.id}`, style: { '--w': `${Math.max(4, (Math.max(0, score) / max) * 100)}%` } })),
+          h('span', { class: 'score-value', 'data-count': score, 'data-count-key': `score:${t.id}` }, String(score)),
         ),
       ),
     ),

@@ -1,4 +1,19 @@
 // Spielt Töne (Start/Stopp) und Liedausschnitte ab.
+// [Frequenz, Start (s), Dauer (s), Wellenform]
+const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, E6 = 1318.5, G6 = 1568;
+const JINGLES = {
+  good: [[880, 0, 0.14, 'triangle'], [1318.5, 0.12, 0.35, 'triangle']],
+  bad: [[155, 0, 0.55, 'sawtooth'], [148, 0, 0.55, 'square']],
+  joker: [C6, E6, G6, C6 * 2, G6, C6 * 2].map((f, i) => [f, i * 0.07, 0.25 + (i === 5 ? 0.5 : 0), 'triangle']),
+  reveal: [[G5, 0, 0.12, 'triangle'], [C6, 0.1, 0.4, 'triangle']],
+  drumroll: [],
+  fanfare: [
+    [C5, 1.6, 0.18, 'square'], [C5, 1.8, 0.12, 'square'], [C5, 1.95, 0.12, 'square'],
+    [E5, 2.1, 0.3, 'square'], [G5, 2.4, 0.3, 'square'], [C6, 2.7, 1.1, 'square'],
+    [E5, 2.7, 1.1, 'triangle'], [G5, 2.7, 1.1, 'triangle'],
+  ],
+};
+
 export class SoundPlayer {
   constructor(mediaUrl) {
     this.mediaUrl = mediaUrl; // (relPath) => URL
@@ -11,23 +26,27 @@ export class SoundPlayer {
     this.ctx = null;
   }
 
-  /** Kurzer Erkennungston: 'good' = aufsteigendes Ding-Ding, 'bad' = tiefer Summer. */
+  /**
+   * Kurze erzeugte Töne (keine Dateien nötig):
+   *  good = Ding-Ding, bad = tiefer Summer, joker = Glitzer-Arpeggio,
+   *  reveal = Platz aufgedeckt, drumroll = Trommelwirbel, fanfare = Trommelwirbel + Siegerfanfare
+   */
   playJingle(kind) {
     try {
       this.ctx ||= new AudioContext();
       const ctx = this.ctx;
       if (ctx.state === 'suspended') ctx.resume();
       const t0 = ctx.currentTime + 0.02;
-      const notes = kind === 'good'
-        ? [[880, 0, 0.14, 'triangle'], [1318.5, 0.12, 0.35, 'triangle']]
-        : [[155, 0, 0.55, 'sawtooth'], [148, 0, 0.55, 'square']];
+      if (kind === 'drumroll' || kind === 'fanfare') this.drumroll(t0, 1.5);
+      const notes = JINGLES[kind] || JINGLES.bad;
+      const volume = kind === 'bad' ? 0.12 : kind === 'fanfare' ? 0.22 : 0.3;
       for (const [freq, at, dur, type] of notes) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.value = freq;
         gain.gain.setValueAtTime(0.0001, t0 + at);
-        gain.gain.exponentialRampToValueAtTime(kind === 'good' ? 0.35 : 0.12, t0 + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(volume, t0 + at + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
         osc.connect(gain).connect(ctx.destination);
         osc.start(t0 + at);
@@ -35,6 +54,28 @@ export class SoundPlayer {
       }
     } catch (err) {
       console.warn('Ton konnte nicht abgespielt werden', err);
+    }
+  }
+
+  /** Trommelwirbel aus gefiltertem Rauschen, schneller und lauter werdend. */
+  drumroll(t0, seconds) {
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * 0.05);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    let t = 0;
+    while (t < seconds) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1800;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.25 + 0.5 * (t / seconds);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t0 + t);
+      t += 0.045 - 0.015 * (t / seconds);
     }
   }
 

@@ -2,6 +2,7 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
+  estimateValue,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { renderStage } from '../game/stage.js';
@@ -367,6 +368,7 @@ export async function showEditor(root, quizId) {
     if (q.type !== 'blitz') {
       parts.push(
         field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
+        ...(q.type === 'estimate' ? [estimateField(q)] : []),
         field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
         bonusFields(q),
         field('Zusatzhilfe – nur bei Bedarf (optional)', linesInput(q, 'extraHints', 'z. B. die Liedzeilen vor dem letzten Hinweis:\nIhr Kinderlein, kommet, o kommet doch all!'),
@@ -409,9 +411,27 @@ export async function showEditor(root, quizId) {
     for (const k of keep) fresh[k] = q[k];
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
+    if (type === 'estimate' && q.estimate) fresh.estimate = q.estimate;
     arr[arr.indexOf(q)] = fresh;
     touch();
     renderForm();
+  }
+
+  /** Schätzfrage: Lösung als Zahl für den Zahlenstrahl (leer = aus der Antwort lesen). */
+  function estimateField(q) {
+    q.estimate ||= { value: null };
+    const guessed = () => {
+      const v = estimateValue({ ...q, estimate: { value: null } });
+      return v == null ? 'Aus der Antwort lässt sich keine Zahl lesen – bitte eintragen.' : `Leer lassen = ${v.toLocaleString('de-DE')} (aus der Antwort gelesen).`;
+    };
+    const hint = h('span', {}, guessed());
+    const el = h('input', { type: 'number', step: 'any', placeholder: 'z. B. 1189', value: q.estimate.value ?? '' });
+    el.addEventListener('input', () => {
+      q.estimate.value = el.value === '' ? null : Number(el.value);
+      touch();
+    });
+    return field('Lösung als Zahl (für den Zahlenstrahl)', el,
+      h('span', {}, 'Beim Spielen trägst du die Tipps der Teams ein; nach der Auflösung zeigt ein Zahlenstrahl, wer am nächsten lag. ', hint));
   }
 
   function hintsInput(q, placeholder) {

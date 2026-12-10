@@ -18,6 +18,7 @@ export async function showSetup(root, quizId) {
       color: t.color || TEAM_COLORS[i % TEAM_COLORS.length],
     })),
     kids: saved ? Boolean(saved.kids) : false,
+    jokers: true,
     startTeam: 0, // Index des Teams, das beginnt; -1 = Zufall
     mode: info.displays > 1 ? 'beamer' : 'solo',
   };
@@ -108,6 +109,17 @@ export async function showSetup(root, quizId) {
         ),
 
         h('section', { class: 'card' },
+          h('h3', {}, '🃏 Jokerfelder'),
+          h('label', { class: 'check' },
+            h('input', { type: 'checkbox', checked: state.jokers, onchange: (e) => (state.jokers = e.target.checked) }),
+            ' Jokerfelder verstecken – so viele wie Teams',
+          ),
+          h('p', { class: 'muted small' },
+            'Zufällig verteilt und erst beim Öffnen sichtbar. Richtig = doppelte Punkte, falsch = halbe Punkte Abzug. ' +
+            'Nicht bei Kinderfragen, Blitzrunden und „Alle Teams“-Kategorien.'),
+        ),
+
+        h('section', { class: 'card' },
           h('h3', {}, 'Bildschirm'),
           h('label', { class: 'radio' },
             h('input', { type: 'radio', name: 'mode', checked: state.mode === 'beamer', onchange: () => (state.mode = 'beamer') }),
@@ -130,7 +142,7 @@ export async function showSetup(root, quizId) {
               if (savedInfo && !confirm('Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?')) return;
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
               const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
-              start(createGame(quiz, { teams, kids: state.kids, startTeam }));
+              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers }));
             },
           }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
         ),

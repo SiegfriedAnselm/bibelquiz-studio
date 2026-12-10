@@ -253,14 +253,16 @@ await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () =
 // ---------- Spiel-Engine (ohne Fenster: Audio und Speichern werden ersetzt) ----------
 globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Promise.resolve(); } };
 globalThis.window ||= { studio: { saveGame: async () => {} } };
-const { GameEngine, createGame, teamScores } = await import('../src/renderer/game/engine.js');
+const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber } = await import('../src/renderer/game/engine.js');
+const { estimateValue } = await import('../src/shared/model.js');
 
-function engineFor(answerMode = 'team', othersCanAnswer = false) {
+function engineFor(answerMode = 'team', othersCanAnswer = false, jokers = []) {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',
     categories: [{ name: 'A', answerMode, questions: [{ id: 'q1', points: 100, answer: 'x', othersCanAnswer }, { id: 'q2', points: 200, answer: 'y' }] }],
   });
-  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], startTeam: 1 });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], startTeam: 1, jokers: false });
+  game.jokers = jokers;
   const engine = new GameEngine(quiz, game, {});
   engine.sound.playJingle = () => {};
   engine.flushSave = () => {};
@@ -343,7 +345,7 @@ await test('Zusatzhilfe und Lied zur Auflösung', () => {
   assert.equal(songUrl(q3), null);
   assert.deepEqual(createQuestion('emoji').extraHints, []);
 
-  const game = createGame(quiz, { teams: [{ name: 'Rot' }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
   const engine = new GameEngine(quiz, game, {});
   engine.flushSave = () => {};
   const played = [];
@@ -365,6 +367,113 @@ await test('Zusatzhilfe und Lied zur Auflösung', () => {
   engine.playFullSong(); // keine Datei → nichts
   assert.equal(played.length, 1);
   engine.dispose();
+});
+
+await test('Jokerfelder: so viele wie Teams, nur passende Felder, möglichst verteilt', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      { name: 'A', questions: [{ id: 'a1', points: 100 }, { id: 'a2', points: 200 }], kidsQuestions: [{ id: 'k1', points: 50 }] },
+      { name: 'B', questions: [{ id: 'b1', points: 100 }, { id: 'b2', type: 'blitz', points: 300 }] },
+      { name: 'C', answerMode: 'all', questions: [{ id: 'c1', points: 100 }] },
+      { name: 'D', questions: [{ id: 'd1', points: 100 }] },
+    ],
+  });
+  for (let i = 0; i < 30; i++) {
+    const three = pickJokers(quiz, 3);
+    assert.equal(three.length, 3);
+    assert.equal(new Set(three).size, 3);
+    for (const id of three) assert.ok(['a1', 'a2', 'b1', 'd1'].includes(id), id);
+    // drei Teams, drei Kategorien mit passenden Feldern → je Kategorie ein Joker
+    assert.equal(new Set(three.map((id) => id[0])).size, 3);
+  }
+  assert.equal(pickJokers(quiz, 9).length, 4); // mehr gibt es nicht
+  const game = createGame(quiz, { teams: [{ name: 'X' }, { name: 'Y' }] });
+  assert.equal(game.jokers.length, 2);
+  assert.deepEqual(createGame(quiz, { teams: [{ name: 'X' }, { name: 'Y' }], jokers: false }).jokers, []);
+});
+
+await test('Joker: richtig doppelt, falsch halbe Punkte Abzug, Zurücksetzen nimmt beides zurück', () => {
+  const { engine, game, rot, blau, gruen, done } = engineFor('team', true, ['q2']);
+  engine.openQuestion('q2'); engine.next(); engine.judge(true);
+  assert.equal(teamScores(game)[blau], 400);
+  engine.resetJudging();
+  assert.equal(teamScores(game)[blau], 0);
+  engine.judge(false);
+  assert.equal(teamScores(game)[blau], -100);
+  engine.closeQuestion();
+  // normales Feld: kein Abzug; Klau-Runde bleibt bei halben normalen Punkten
+  engine.openQuestion('q1'); engine.next(); engine.judge(false); // Grün ist dran
+  engine.toggleTeamCorrect(rot); engine.finishJudging();
+  assert.deepEqual(teamScores(game), { [rot]: 50, [blau]: -100, [gruen]: 0 });
+  done();
+});
+
+await test('Joker mit Klau-Runde: Abzug für das Team, halbe Punkte für die Klauer', () => {
+  const { engine, game, rot, blau, done } = engineFor('team', true, ['q1']);
+  engine.openQuestion('q1'); engine.next(); engine.judge(false);
+  engine.toggleTeamCorrect(rot); engine.next();
+  assert.equal(teamScores(game)[blau], -50);
+  assert.equal(teamScores(game)[rot], 50);
+  done();
+});
+
+await test('Zahlen aus Antworten lesen und Schätz-Lösung', () => {
+  assert.equal(parseNumber('Etwa 31.100 Verse'), 31100);
+  assert.equal(parseNumber('42 Generationen (3 × 14)'), 42);
+  assert.equal(parseNumber('1,5 km'), 1.5);
+  assert.ok(Number.isNaN(parseNumber('Kein einziges Mal!')));
+  assert.equal(estimateValue({ type: 'estimate', answer: '969 Jahre' }), 969);
+  assert.equal(estimateValue({ type: 'estimate', answer: 'Kein einziges Mal!', estimate: { value: 0 } }), 0);
+  assert.equal(estimateValue({ type: 'estimate', answer: 'nix' }), null);
+  assert.equal(estimateValue({ type: 'standard', answer: '12' }), null);
+  const q = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ type: 'estimate', answer: '5', estimate: { value: 'x' } }] }] }).categories[0].questions[0];
+  assert.deepEqual(q.estimate, { value: null });
+  assert.deepEqual(closestTeams({ type: 'estimate', answer: '100' }, { a: 90, b: 110, c: 150 }).sort(), ['a', 'b']);
+});
+
+await test('Schätzfrage: Tipps eintragen, nächster Tipp bekommt automatisch die Punkte', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'S', answerMode: 'all', questions: [{ id: 'e1', type: 'estimate', points: 200, answer: '1189 Kapitel' }] }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau, gruen] = game.teams.map((t) => t.id);
+  engine.openQuestion('e1');
+  engine.setGuess(rot, '1.000');
+  engine.setGuess(blau, '1250');
+  engine.setGuess(gruen, 'weiß nicht'); // keine Zahl → kein Tipp
+  assert.equal(game.current.phase, 'question');
+  assert.deepEqual(game.current.guesses, { [rot]: 1000, [blau]: 1250 });
+  engine.next(); // Fertig – Antwort zeigen
+  assert.equal(game.current.phase, 'answer');
+  assert.deepEqual(teamScores(game), { [rot]: 0, [blau]: 200, [gruen]: 0 });
+  engine.resetJudging();
+  engine.pickClosest();
+  engine.toggleTeamCorrect(rot); // Moderation darf zusätzlich ankreuzen
+  engine.finishJudging();
+  assert.deepEqual(teamScores(game), { [rot]: 200, [blau]: 200, [gruen]: 0 });
+  engine.dispose();
+});
+
+await test('Rangliste und Siegerehrung', () => {
+  const { engine, game, rot, blau, gruen, done } = engineFor();
+  engine.award(rot, 300); engine.award(blau, 300); engine.award(gruen, 100);
+  assert.deepEqual(ranking(game).map((e) => e.rank), [1, 1, 3]);
+  engine.openQuestion('q1');
+  engine.toggleFinale(true);
+  assert.equal(game.current, null); // Siegerehrung nur am Brett
+  assert.deepEqual(game.finale, { step: 0 });
+  engine.finaleStep(-1);
+  assert.equal(game.finale.step, 0);
+  for (let i = 0; i < 5; i++) engine.finaleStep(1);
+  assert.equal(game.finale.step, 3);
+  engine.toggleFinale();
+  assert.equal(game.finale, null);
+  done();
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

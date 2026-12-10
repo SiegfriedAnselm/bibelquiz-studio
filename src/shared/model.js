@@ -73,6 +73,7 @@ export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0
  *  - othersCanAnswer  Bei falscher Antwort dürfen die anderen Teams antworten (halbe Punkte)
  *  - extraHints Zusatzhilfe: Zeilen, die die Moderation nur bei Bedarf einzeln einblendet
  *               (z. B. die Liedzeilen vor dem letzten Hinweis, wenn die Kinder nicht draufkommen)
+ *  - estimate   { value } – Lösung der Schätzfrage als Zahl (für den Zahlenstrahl); leer = aus der Antwort lesen
  *  - song       { file, url } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube)
  */
 export function createQuestion(type = 'standard', points = 100) {
@@ -96,6 +97,7 @@ export function createQuestion(type = 'standard', points = 100) {
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
+  if (type === 'estimate') q.estimate = { value: null };
   return q;
 }
 
@@ -137,6 +139,10 @@ function normalizeQuestion(raw) {
   q.song = q.song && typeof q.song === 'object' ? { file: q.song.file || null, url: String(q.song.url || '') } : null;
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
+  if (type === 'estimate') {
+    const v = raw.estimate?.value;
+    q.estimate = { value: v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v) };
+  }
   return q;
 }
 
@@ -159,6 +165,26 @@ export function collectMedia(quiz) {
 /** Punkte für ein Team, das nach einer falschen Antwort „klaut“ (halbe Punkte, auf 5 gerundet). */
 export function halfPoints(points) {
   return Math.round((Number(points) || 0) / 10) * 5;
+}
+
+/** Zahl aus Text lesen: „31.100“ → 31100, „1,5“ → 1.5, „ca. 400 Jahre“ → 400. */
+export function parseNumber(text) {
+  if (typeof text === 'number') return text;
+  const m = String(text ?? '').replace(/\s/g, '').match(/-?\d[\d.,]*/);
+  if (!m) return NaN;
+  let t = m[0];
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else t = t.replace(/,(?=\d{3}$)/, '').replace(',', '.');
+  return Number(t);
+}
+
+/** Lösung einer Schätzfrage als Zahl (eigenes Feld, sonst aus dem Antworttext gelesen) oder null. */
+export function estimateValue(q) {
+  if (q?.type !== 'estimate') return null;
+  const own = q.estimate?.value;
+  if (own !== null && own !== undefined && own !== '' && Number.isFinite(Number(own))) return Number(own);
+  const n = parseNumber(q.answer);
+  return Number.isFinite(n) ? n : null;
 }
 
 /** Audiodatei für „Lied abspielen“ nach der Auflösung (eigene Datei, sonst die Ohrwurm-Datei). */

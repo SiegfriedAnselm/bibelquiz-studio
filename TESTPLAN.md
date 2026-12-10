@@ -55,10 +55,18 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Weihnachtsquiz, Kinderfrage „Welches Lied?“: alle Hinweise zeigen, dann mit **E** die Zusatzhilfe einblenden und mit Umschalt+E wieder aus.
    - [ ] Bei einer Frage im Editor unter „Lied zur Auflösung“ eine MP3 und einen YouTube-Link eintragen.
      Beim Spielen: Spielt **♫ Ganzes Lied abspielen** über die Lautsprecher? Öffnet **▶ YouTube-Video öffnen** den Browser?
+   - [ ] **Jokerfelder:** Beim Start „Jokerfelder verstecken“ angehakt lassen. Zeigt die Moderation am Brett „🃏 Noch … Jokerfelder“
+     und unter „Wo liegen sie?“ die Felder? Ein Jokerfeld öffnen: großer Joker-Auftritt mit Ton?
+     Richtig → doppelte Punkte, Falsch → halbe Punkte Abzug (unter der Antwort rot „Team … −…“)? **↺ Bewertung zurücksetzen** nimmt beides zurück?
+   - [ ] **Punktestand (S)** offen lassen und Punkte buchen: Zählen die Zahlen hoch, wachsen die Balken, rutschen die Teams auf ihren neuen Platz, trägt der Führende die 👑?
+   - [ ] **Schätzfrage** (Weihnachtsquiz, Kategorie „Schätzen“): Tipps der Teams in der Moderation eintragen. Sieht der Beamer nur, *wer* getippt hat?
+     „Fertig – Antwort zeigen“: Erscheint der Zahlenstrahl, fährt die Lösung ein, leuchtet der nächste Tipp und bekommt er automatisch die Punkte?
 8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
 9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
-11. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
+11. [ ] **Siegerehrung (G oder 🏆 Siegerehrung):** Mit Leertaste/Klicker Platz für Platz von hinten aufdecken.
+    Kommt beim Sieger erst der Trommelwirbel, dann Fanfare, Krone und Konfetti? Bei mehr als 3 Teams: stehen Platz 4+ unter dem Treppchen? Esc zurück zum Brett.
+12. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
     Lässt sich das Beamer-Fenster über den Knopf wieder öffnen?
 
 ## C. Austausch über Dropbox

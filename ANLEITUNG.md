@@ -95,6 +95,7 @@ Alles wird automatisch gespeichert.
    Oben auf dem Beamer steht immer „*Team …* ist an der Reihe“. In der Moderator-Ansicht lässt sich das jederzeit ändern
    (Auswahl oben oder Klick auf die Team-Karte unten).
 4. Optional **Kinder spielen mit** einschalten.
+   **🃏 Jokerfelder** sind standardmäßig an (siehe unten).
 5. Den Modus wählen:
    - **Beamer als zweiter Bildschirm** (empfohlen):
      - Der Beamer zeigt das Quiz im Vollbild.
@@ -114,6 +115,36 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
   - Sonst erscheint direkt die Antwort.
 - In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
 - Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
+
+### 🃏 Jokerfelder
+
+Beim Spielstart werden so viele Jokerfelder versteckt, wie es Teams gibt – zufällig verteilt, möglichst in verschiedenen Kategorien.
+So hat jedes Team die Chance, eins zu erwischen. Am Brett sieht man sie nicht; erst beim Öffnen gibt es einen großen Joker-Auftritt.
+
+- **Richtig:** doppelte Punkte.
+- **Falsch:** halbe Punkte werden abgezogen (sonst gibt es nie Abzug). Dürfen danach die anderen Teams antworten, bekommen sie wie üblich die halben normalen Punkte.
+- Jokerfelder gibt es nicht bei Kinderfragen, Blitzrunden und in „Alle Teams“-Kategorien.
+- Die Moderation sieht am Brett, wie viele Joker noch versteckt sind, und unter „Wo liegen sie?“ die genauen Felder.
+- Wer keine Joker möchte, nimmt beim Spielstart den Haken bei **Jokerfelder verstecken** raus.
+
+### 🔢 Schätzfragen mit Zahlenstrahl
+
+Bei einer Schätzfrage stehen in der Moderation Eingabefelder für die **Tipps der Teams**. Der Beamer zeigt vorher nur, *wer* schon getippt hat.
+Nach der Auflösung erscheint ein **Zahlenstrahl** mit allen Tipps; die Lösung fährt ein und der nächste Tipp leuchtet auf.
+
+- Kreuzt du kein Team an, bekommt beim „Fertig – Antwort zeigen“ automatisch das Team mit dem nächsten Tipp die Punkte (bei Gleichstand alle).
+  Mit **🎯 Nächsten Tipp als richtig markieren** geht das auch vorher, und du kannst weitere Teams dazu ankreuzen.
+- Die Lösung als Zahl liest das Programm aus der Antwort („Etwa 31.100 Verse“ → 31100). Klappt das nicht
+  (z. B. „Kein einziges Mal!“), trägst du sie im Editor unter **Lösung als Zahl** ein.
+
+### 📊 Punktestand und 🏆 Siegerehrung
+
+Der **Punktestand** (Taste **S**) zählt die Punkte sichtbar hoch, die Teams rutschen auf ihren neuen Platz, und der Führende trägt eine 👑.
+
+Zum Schluss startest du mit **🏆 Siegerehrung** (oder Taste **G**) die Siegerehrung. Sind alle Felder gespielt, steht dafür auch ein Knopf in der Moderation.
+Mit Leertaste/Klicker deckst du die Plätze **von hinten nach vorn** auf: Platz 4 und höher erscheinen unter dem Treppchen,
+dann Platz 3 und 2 auf dem Treppchen. Beim Sieger kommt ein Trommelwirbel, dann Fanfare, Krone und Konfetti.
+Bei Gleichstand teilen sich Teams den Platz. Esc führt zurück zum Brett.
 
 Ist bei einer Frage ein **Lied zur Auflösung** hinterlegt (beim Ohrwurm immer), gibt es **♫ Ganzes Lied abspielen**:
 Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist ein Link eingetragen, öffnet **▶ YouTube-Video öffnen** ihn im Browser.
@@ -138,6 +169,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | Alt + 1 – 9 | Bonuspunkte an Team 1–9 |
 | Z | Letzte Punktebuchung rückgängig machen |
 | S | Punktestand ein/aus |
+| G | Siegerehrung ein/aus (dort: Leertaste/→ = nächster Platz, ← = zurück, Esc = Brett) |
 | T | Timer starten/stoppen |
 | P | Ohrwurm: Ausschnitt wiederholen |
 | L | Ganzes Lied abspielen / stoppen (Ohrwurm oder Lied zur Auflösung) |

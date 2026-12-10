@@ -198,7 +198,7 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 
 /* Punktestand */
 .scores-overlay {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 10;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqh;
   background: rgb(8 6 14 / 0.94);
   animation: fade-in 0.3s;
@@ -282,3 +282,177 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 
 /* SVG-Bilder ohne eigene Größe würden sonst auf 0 schrumpfen */
 .reveal-image img, .q-image img { min-width: 25cqw; height: auto; object-fit: contain; }
+
+/* ---------- Jokerfeld ---------- */
+.intro.joker {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgb(255 230 140 / 0.55), transparent 55%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.35)), var(--cat);
+  animation: joker-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1.3);
+}
+.joker-burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.joker-burst i {
+  position: absolute; width: 3cqw; height: 140cqh;
+  background: linear-gradient(180deg, transparent, rgb(255 225 120 / 0.35) 50%, transparent);
+  transform: rotate(calc(var(--i) * 15deg));
+  animation: joker-rays 12s linear infinite;
+}
+.joker-title {
+  position: relative;
+  font-size: 13cqh; font-weight: 900; letter-spacing: 0.06em; line-height: 1;
+  color: #ffe27a; text-shadow: 0 0.6cqh 0 #7a4d00, 0 0 4cqh rgb(255 210 80 / 0.8);
+  animation: joker-pop 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1.6) both, joker-glow 1.6s 1s ease-in-out infinite alternate;
+}
+.intro.joker .intro-cat, .intro.joker .intro-points, .intro.joker .turn-tag { position: relative; }
+.intro.joker .intro-points { font-size: 22cqh; }
+.joker-rule {
+  position: relative;
+  font-size: 4.5cqh; font-weight: 800;
+  background: rgb(0 0 0 / 0.35); padding: 0.8cqh 3cqw; border-radius: 99px;
+  border: 0.35cqh solid #ffe27a;
+}
+.q-screen.joker .q-head { background: linear-gradient(90deg, var(--cat), color-mix(in srgb, var(--cat) 55%, #ffd24a)); }
+.turn-tag.joker { border-color: #ffe27a; box-shadow: 0 0 2.5cqh rgb(255 210 80 / 0.45); }
+.result.minus { background: #3a1010; border: 0.35cqh solid #ff5a4f; color: #ffb3ad; }
+@keyframes joker-in {
+  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; filter: brightness(3); }
+  60% { transform: scale(1.04) rotate(1deg); opacity: 1; }
+  100% { transform: none; filter: none; }
+}
+@keyframes joker-pop { from { transform: scale(0) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes joker-glow { to { text-shadow: 0 0.6cqh 0 #7a4d00, 0 0 8cqh rgb(255 210 80 / 1); transform: scale(1.04); } }
+@keyframes joker-rays { to { transform: rotate(calc(var(--i) * 15deg + 360deg)); } }
+
+/* ---------- Punktestand: Krone, Hochzählen ---------- */
+.score-row { position: relative; }
+.score-row.lead .score-value { color: #ffe27a; }
+.score-row.lead .score-bar i { box-shadow: 0 0 2cqh color-mix(in srgb, var(--team) 70%, #fff); }
+.crown { display: inline-block; animation: crown-bob 1.6s ease-in-out infinite alternate; }
+.score-bar i { transition: none; }
+.score-value { font-variant-numeric: tabular-nums; }
+@keyframes crown-bob { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-0.6cqh) rotate(6deg); } }
+
+/* ---------- Schätzfrage: Tipps und Zahlenstrahl ---------- */
+.guess-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1cqw; }
+.guess-label { font-size: 3.4cqh; font-weight: 700; opacity: 0.85; margin-right: 1cqw; }
+.guess-chip {
+  font-size: 3.2cqh; font-weight: 800; padding: 0.4cqh 1.6cqw; border-radius: 99px;
+  background: var(--team); animation: pop-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1.4) both;
+}
+.numline { width: 84cqw; padding: 10cqh 0 15cqh; }
+.numline-axis {
+  position: relative; height: 1cqh; border-radius: 99px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.2));
+}
+.numline-tip {
+  position: absolute; top: 50%;
+  display: flex; flex-direction: column; align-items: center; gap: 0.2cqh;
+  transform: translateX(-50%);
+  animation: tip-in 0.55s var(--d) cubic-bezier(0.2, 0.8, 0.2, 1.3) both;
+}
+.numline-tip::before {
+  content: ''; position: absolute; left: 50%; width: 0.4cqw; height: 4cqh; background: var(--team);
+  transform: translateX(-50%);
+}
+.numline-tip.above { bottom: 0; top: auto; flex-direction: column-reverse; padding-bottom: 4cqh; }
+.numline-tip.above::before { bottom: 0; }
+.numline-tip.below { padding-top: 4cqh; }
+.numline-tip.below::before { top: 0; }
+.tip-name, .tip-value {
+  font-size: 2.8cqh; font-weight: 800; white-space: nowrap;
+  padding: 0.2cqh 1cqw; border-radius: 0.8cqh; background: var(--team);
+}
+.tip-value { background: #111; border: 0.3cqh solid var(--team); font-variant-numeric: tabular-nums; }
+.tip-diff { font-size: 2.6cqh; font-weight: 800; color: #ffe27a; white-space: nowrap; }
+.numline-tip.best { z-index: 2; animation: tip-in 0.55s var(--d) cubic-bezier(0.2, 0.8, 0.2, 1.3) both, tip-best 0.9s 1.8s ease-in-out 3 alternate; }
+.numline-tip.best .tip-name { box-shadow: 0 0 2.5cqh 0.6cqh color-mix(in srgb, var(--team) 70%, #fff); }
+.numline-tip:not(.best) { opacity: 1; }
+.numline-target {
+  position: absolute; top: 50%; z-index: 3;
+  width: 0; display: flex; justify-content: center;
+  animation: target-in 0.8s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1.4) both;
+}
+.numline-target::before {
+  content: ''; position: absolute; top: -5cqh; width: 0.6cqw; height: 10cqh; background: #ffe27a; border-radius: 99px;
+  box-shadow: 0 0 2cqh #ffe27a;
+}
+.numline-target span {
+  position: absolute; top: -10.5cqh; white-space: nowrap;
+  font-size: 3.6cqh; font-weight: 900; color: #111; background: #ffe27a;
+  padding: 0.3cqh 1.4cqw; border-radius: 99px;
+}
+.numline.kept .numline-tip, .numline.kept .numline-target { animation: none; }
+.phase-answer.type-estimate .answer { padding: 2cqh 3cqw; }
+.phase-answer.type-estimate .answer-text { font-size: 5.5cqh; }
+.phase-answer.type-estimate .q-body { gap: 1.5cqh; }
+@keyframes tip-in { from { opacity: 0; transform: translateX(-50%) scale(0.3); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes tip-best { to { transform: translateX(-50%) scale(1.15); } }
+@keyframes target-in { from { opacity: 0; transform: translateY(-20cqh); } to { opacity: 1; transform: none; } }
+
+/* ---------- Siegerehrung ---------- */
+.finale {
+  position: absolute; inset: 0; overflow: hidden; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2cqh;
+  padding: 3cqh 4cqw 0;
+  background: radial-gradient(120% 90% at 50% 100%, #3b2a66 0%, #120c22 55%, #05040a 100%);
+  animation: fade-in 0.6s;
+}
+.finale::before {
+  content: ''; position: absolute; left: 50%; top: -20cqh; width: 60cqw; height: 120cqh;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgb(255 240 190 / 0.18), transparent 70%);
+  pointer-events: none;
+}
+.finale-title {
+  margin: 0 0 auto; padding-top: 2cqh; font-size: 8cqh; font-weight: 900; text-align: center;
+  animation: zoom-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.3);
+}
+.finale.done .finale-title { animation: zoom-in 0.6s 1.6s cubic-bezier(0.2, 0.8, 0.2, 1.4) both; color: #ffe27a; text-shadow: 0 0 4cqh rgb(255 210 80 / 0.6); }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 1.5cqw; width: 80cqw; }
+.podium-slot { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.podium-slot.empty { visibility: hidden; }
+.podium-team { display: flex; flex-direction: column; align-items: center; gap: 0.6cqh; min-height: 18cqh; justify-content: flex-end; padding-bottom: 1.5cqh; }
+.podium-name { font-size: 5cqh; font-weight: 900; text-align: center; line-height: 1.1; color: color-mix(in srgb, var(--team) 60%, #fff); }
+.podium-score { font-size: 4.5cqh; font-weight: 800; font-variant-numeric: tabular-nums; }
+.podium-crown { font-size: 8cqh; line-height: 1; animation: crown-bob 1.2s ease-in-out infinite alternate; }
+.podium-q { font-size: 9cqh; font-weight: 900; opacity: 0.35; }
+.podium-block {
+  width: 100%; display: grid; place-items: start center; padding-top: 2cqh;
+  border-radius: 1.2cqh 1.2cqh 0 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04));
+  border: 0.3cqh solid rgb(255 255 255 / 0.15); border-bottom: none;
+  font-size: 9cqh; font-weight: 900; color: rgb(255 255 255 / 0.9);
+  transition: background 0.4s;
+}
+.podium-slot.first .podium-block { height: 34cqh; }
+.podium-slot.second .podium-block { height: 24cqh; }
+.podium-slot.third .podium-block { height: 16cqh; }
+.podium-slot.open .podium-block { background: linear-gradient(180deg, color-mix(in srgb, var(--team) 85%, #fff), color-mix(in srgb, var(--team) 60%, #000)); }
+.podium-slot.new .podium-team { animation: podium-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1.3) both; }
+.podium-slot.new .podium-block { animation: podium-light 0.8s ease-out both; }
+.podium-slot.winner.new .podium-team, .podium-slot.winner.new .podium-block { animation-delay: 1.6s; }
+.podium-slot.winner .podium-block { box-shadow: 0 0 6cqh color-mix(in srgb, var(--team) 60%, #ffe27a); }
+.podium-slot.kept .podium-team, .podium-slot.kept .podium-block { animation: none; }
+.finale-rest { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw; width: 90cqw; margin-bottom: 2cqh; order: 3; }
+.rest-row {
+  display: flex; gap: 1cqw; align-items: baseline;
+  font-size: 3.8cqh; font-weight: 800; padding: 0.5cqh 1.8cqw; border-radius: 99px;
+  background: rgb(255 255 255 / 0.08); border: 0.3cqh solid rgb(255 255 255 / 0.15);
+}
+.rest-row.open { background: color-mix(in srgb, var(--team) 45%, #111); border-color: var(--team); animation: pop-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.4) both; }
+.rest-row.kept { animation: none; }
+.rest-rank { opacity: 0.75; }
+.rest-score { font-variant-numeric: tabular-nums; opacity: 0.9; }
+.podium { order: 4; }
+.confetti { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.confetti i {
+  position: absolute; top: -4cqh; border-radius: 0.2cqw;
+  animation: confetti-fall var(--dur) var(--delay) linear infinite both;
+}
+@keyframes confetti-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--drift), 112cqh) rotate(var(--spin)); opacity: 0.9; }
+}
+@keyframes podium-rise { from { opacity: 0; transform: translateY(8cqh) scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes podium-light { from { filter: brightness(2.5); } to { filter: none; } }
