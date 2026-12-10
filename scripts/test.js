@@ -542,7 +542,8 @@ await test('Kategorien-Intro: Folien, Erklärungen und Blättern', () => {
 
 // ---------------------------------------------------------------- Handys
 
-const { phoneState, phoneView } = await import('../src/renderer/game/engine.js');
+const engineMod = await import('../src/renderer/game/engine.js');
+const { phoneState, phoneView } = engineMod;
 const { phoneModeFor } = await import('../src/shared/model.js');
 
 function phoneEngine(questions, answerMode = 'team', jokers = []) {
@@ -665,6 +666,35 @@ await test('Eingabe „jede richtige zählt“: alle markierten Teams bekommen P
   assert.deepEqual([scores()[rot], scores()[blau]], [300, 100]);
   assert.equal(phoneModeFor({ type: 'standard', phoneMode: 'inputAll' }), 'inputAll');
   assert.equal(normalizeQuiz({ format: 'bibelquiz', categories: [{ questions: [{ phoneMode: 'inputAll' }] }] }).categories[0].questions[0].phoneMode, 'inputAll');
+  done();
+});
+
+await test('„Jede richtige zählt“: mehr Hinweise, weniger Punkte', () => {
+  const { hintPoints, phoneAnswerPoints } = engineMod;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((a) => hintPoints(400, a, 5)), [400, 400, 300, 200, 100, 100]);
+  assert.equal(hintPoints(400, 3, 1), 400);
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', type: 'reveal', points: 400, answer: 'Jona', hints: ['a', 'b', 'c', 'd'], phoneMode: 'inputAll' },
+    { id: 'q2', type: 'reveal', points: 400, answer: 'Jona', hints: ['a', 'b', 'c', 'd'] },
+  ]);
+  engine.openQuestion('q1');
+  assert.match(phoneState(quiz, game).rule, /Viertel/);
+  engine.next(); engine.next(); // Hinweis 1
+  engine.phoneAnswer(rot, 'Jona');
+  engine.next(); // Hinweis 2
+  engine.phoneAnswer(blau, 'Jona');
+  engine.next(); // Hinweis 3
+  engine.phoneAnswer(gruen, 'Jona');
+  assert.equal(phoneAnswerPoints(quiz, game, blau), 300);
+  engine.phoneFinish();
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [400, 300, 200]);
+  engine.closeQuestion();
+  // erste richtige gewinnt: keine Staffelung
+  engine.openQuestion('q2');
+  engine.next(); engine.next(); engine.next();
+  engine.phoneAnswer(blau, 'Jona');
+  engine.phoneFinish();
+  assert.equal(scores()[blau], 700);
   done();
 });
 

@@ -226,8 +226,32 @@ export function phoneRule(found, mode, p = null) {
   if (!found) return '';
   if (mode === 'buzzer') return 'Wer zuerst buzzert, antwortet. Falsch → das nächste Team ist dran.';
   if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
-  if (allCorrectCount(found, p)) return 'Jedes Team mit richtiger Antwort bekommt die Punkte.';
+  if (allCorrectCount(found, p)) {
+    return stepCount(found.q) > 1
+      ? 'Jedes Team mit richtiger Antwort bekommt Punkte – nach dem 1. Hinweis volle Punkte, jeder weitere Hinweis kostet ein Viertel.'
+      : 'Jedes Team mit richtiger Antwort bekommt die Punkte.';
+  }
   return 'Das erste Team mit richtiger Antwort bekommt die Punkte – früh einloggen lohnt sich, ändern geht nicht.';
+}
+
+/**
+ * Gestaffelte Punkte, wenn jede richtige Antwort zählt: bis zum 1. Hinweis volle Punkte,
+ * jeder weitere Hinweis kostet ein Viertel (400 → 300 → 200 → 100), weniger als ein Viertel gibt es nie.
+ */
+export function hintPoints(points, after, steps) {
+  if (steps < 2 || after <= 1) return points;
+  return Math.round((points * (4 - Math.min(after - 1, 3))) / 4);
+}
+
+/** Eingabe: Punkte, die ein Team für seine (richtige) Antwort bekommt. */
+export function phoneAnswerPoints(quiz, game, teamId) {
+  const cur = game.current;
+  const p = cur?.phone;
+  const found = cur && findQuestion(quiz, cur.qid);
+  if (!p || !found) return 0;
+  const pts = jokerPoints(game, found.q);
+  if (p.mode !== 'input' || found.q.type === 'estimate' || !allCorrectCount(found, p)) return pts;
+  return hintPoints(pts, p.answers[teamId]?.after || 0, stepCount(found.q));
 }
 
 /** Eingabe: zählt jede richtige Antwort (Antwortart „jede richtige zählt“ oder Kategorie „Alle Teams“)? */
@@ -674,8 +698,12 @@ export class GameEngine {
       if (q.type === 'estimate' && !marked.length) winners = closestTeams(q, cur.guesses);
       else if (q.type === 'estimate' || allCorrectCount(found, p)) winners = marked;
       else winners = marked.slice(0, 1);
-      const pts = jokerPoints(this.game, q);
-      for (const id of winners) if (pts) this.award(id, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt', true);
+      const full = jokerPoints(this.game, q);
+      for (const id of winners) {
+        const pts = phoneAnswerPoints(this.quiz, this.game, id);
+        const why = isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt';
+        if (pts) this.award(id, pts, pts < full ? `${why} (nach Hinweis ${p.answers[id]?.after})` : why, true);
+      }
     }
     p.done = true;
     p.winners = winners;

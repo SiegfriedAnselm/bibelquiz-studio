@@ -2,7 +2,7 @@
 import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
-  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking,
+  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
@@ -465,7 +465,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
                 h('span', { class: 'muted' }, `${i + 1}.`),
                 h('strong', {}, t.name),
                 h('span', { class: 'pa-a' }, a.text),
-                h('span', { class: 'muted small' }, `${a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`));
+                h('span', { class: 'muted small' }, `${a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
+                on || win ? h('span', { class: 'small' }, `+${phoneAnswerPoints(quiz, game, id)}`) : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
         missing.length && !ps.done ? h('p', { class: 'muted small' }, `Noch nicht eingeloggt: ${missing.map((t) => t.name).join(', ')}`) : null,

@@ -172,6 +172,8 @@ Es gibt zwei Arten, wie die Teams antworten:
   Das ist nur ein Vorschlag: **Du entscheidest**. Antippen schaltet richtig/falsch um, erst beim Auflösen gibt es Punkte.
   - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
   - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.
+    Hat die Frage mehrere Hinweise (Emoji, Hinweise, Audio-Ausschnitte), gibt es **gestaffelte Punkte**: Wer bis zum 1. Hinweis einloggt, bekommt die vollen Punkte,
+    jeder weitere Hinweis kostet ein Viertel – bei 400 Punkten also 400 / 300 / 200 / 100. Weniger als ein Viertel gibt es nie. Die Moderation zeigt bei jeder angekreuzten Antwort, wie viel sie bringt.
   - Schätzfrage: Der **nächste Tipp** gewinnt. Die Tipps landen automatisch im Zahlenstrahl.
 
   Nach der Auflösung zeigt der Beamer alle Antworten mit ✔/✘ und dem Sieger 🏆.
