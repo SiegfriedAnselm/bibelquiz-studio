@@ -15,6 +15,7 @@ export const KEY_HELP = [
   ['Alt + 1 – 9', 'Bonuspunkte an Team 1–9'],
   ['Z', 'Letzte Punktebuchung rückgängig'],
   ['S', 'Punktestand ein/aus'],
+  ['K', 'Kategorien-Intro ein/aus (dort: Leertaste = nächste Kategorie)'],
   ['G', 'Siegerehrung ein/aus (dort: Leertaste = nächster Platz)'],
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
@@ -41,6 +42,12 @@ export function handleKey(engine, k, hooks = {}) {
   const cur = engine.game.current;
   const onBoard = !cur;
 
+  // Kategorien-Intro: Weiter/Zurück blättern, Esc beendet es
+  if (engine.game.intro && onBoard) {
+    if (['Space', 'PageDown', 'ArrowRight', 'Enter', 'NumpadEnter'].includes(k.code)) return engine.introStep(1), true;
+    if (['PageUp', 'ArrowLeft'].includes(k.code)) return engine.introStep(-1), true;
+    if (['Escape', 'KeyK'].includes(k.code)) return engine.toggleIntro(false), true;
+  }
   // Siegerehrung: Weiter/Zurück decken Plätze auf, Esc beendet sie
   if (engine.game.finale && onBoard) {
     if (['Space', 'PageDown', 'ArrowRight', 'Enter', 'NumpadEnter'].includes(k.code)) return engine.finaleStep(1), true;
@@ -112,6 +119,9 @@ export function handleKey(engine, k, hooks = {}) {
       return true;
     case 'KeyS':
       engine.toggleScores();
+      return true;
+    case 'KeyK':
+      engine.toggleIntro();
       return true;
     case 'KeyG':
       engine.toggleFinale();

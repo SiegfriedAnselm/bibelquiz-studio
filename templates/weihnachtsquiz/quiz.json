@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_weihnachten",
   "title": "Weihnachtsquiz",
-  "templateVersion": 10,
+  "templateVersion": 11,
   "createdAt": "2026-12-09T00:00:00.000Z",
   "updatedAt": "2026-12-09T00:00:00.000Z",
   "settings": {
@@ -18,6 +18,7 @@
       "id": "cat_weihnachten",
       "name": "Weihnachten",
       "color": "#7030A0",
+      "description": "Alles rund um die Geburt Jesu – von der Volkszählung bis zu den Weisen aus dem Morgenland.",
       "questions": [
         {
           "id": "q_001",
@@ -99,6 +100,7 @@
       "id": "cat_welcheslied",
       "name": "Welches Lied?",
       "color": "#00A651",
+      "description": "Wörter aus einem Weihnachtslied erscheinen nach und nach – welches Lied ist gemeint?",
       "questions": [
         {
           "id": "q_008",
@@ -240,6 +242,7 @@
       "id": "cat_ergaenzen",
       "name": "Lied ergänzen",
       "color": "#E8731A",
+      "description": "Wir lesen den Anfang einer Liedzeile – wie geht es weiter?",
       "questions": [
         {
           "id": "q_015",
@@ -320,6 +323,7 @@
       "id": "cat_bibelwissen",
       "name": "Bibelwissen",
       "color": "#0070C0",
+      "description": "Quer durch die ganze Bibel – Personen und Geschichten, die nicht jeder sofort weiß.",
       "questions": [
         {
           "id": "q_022",
@@ -394,6 +398,7 @@
       "id": "cat_werbinich",
       "name": "Wer bin ich?",
       "color": "#B8860B",
+      "description": "Eine Person aus der Bibel erzählt von sich – mit jedem Hinweis wird es leichter.",
       "questions": [
         {
           "id": "q_029",
@@ -515,6 +520,7 @@
       "id": "cat_emoji",
       "name": "Emojis",
       "color": "#1F1F1F",
+      "description": "Eine biblische Geschichte in Emojis – erkennt ihr sie?",
       "questions": [
         {
           "id": "q_036",
@@ -646,6 +652,7 @@
       "id": "cat_schaetzen",
       "name": "Schätzen",
       "color": "#E02020",
+      "description": "Keiner weiß es genau – alle Teams schätzen, und wer am nächsten dran liegt, holt die Punkte.",
       "answerMode": "all",
       "questions": [
         {
@@ -720,6 +727,7 @@
       "id": "cat_blitz",
       "name": "Blitzrunde",
       "color": "#6B6B6B",
+      "description": "Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.",
       "questions": [
         {
           "id": "q_050",

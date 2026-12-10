@@ -264,6 +264,8 @@ input[type='number'] { font: inherit; color: var(--text); background: var(--bg);
 .ed-settings .media-field audio { width: 100%; }
 
 .answer-mode { margin-top: 0.5rem; gap: 0.6rem; }
+.cat-desc { margin-top: 0.5rem; gap: 0.6rem; }
+.cat-desc input { min-width: 0; }
 
 /* Jokerfelder, Schätz-Tipps, Siegerehrung (Moderation) */
 .chip.joker { background: #ffe27a; border-color: #d4a017; color: #5a3a00; font-weight: 700; }
@@ -284,3 +286,10 @@ input[type='number'] { font: inherit; color: var(--text); background: var(--bg);
 .finale-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
 .finale-list li { opacity: 0.5; }
 .finale-list li.shown { opacity: 1; font-weight: 650; }
+
+/* Kategorien-Intro (Moderation) */
+.intro-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.intro-list li { padding: 0.3rem 0.5rem; border-radius: 6px; color: var(--muted); border-left: 3px solid var(--cat, transparent); }
+.intro-list li.done { color: var(--text); }
+.intro-list li.current { background: var(--panel-2); color: var(--text); font-weight: 650; }
+.intro-list .small { display: block; font-weight: 400; }

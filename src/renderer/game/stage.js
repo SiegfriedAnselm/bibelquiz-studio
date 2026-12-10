@@ -3,8 +3,10 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue } from '../../shared/model.js';
-import { findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams } from './engine.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription } from '../../shared/model.js';
+import {
+  findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides,
+} from './engine.js';
 
 /**
  * @param {object} opts
@@ -17,12 +19,13 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
 
-  if (game.finale && !found) stage.append(renderFinale(game));
+  if (game.intro && !found) stage.append(renderIntro(quiz, game));
+  else if (game.finale && !found) stage.append(renderFinale(game));
   else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected }));
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
   if (game.timer) stage.append(renderTimer(game.timer));
-  if (game.showScores && !game.finale) stage.append(renderScores(game));
+  if (game.showScores && !game.finale && !game.intro) stage.append(renderScores(game));
   // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
   if (game.flash && Date.now() - game.flash.at < 1500) {
     stage.append(h('div', { class: `flash flash-${game.flash.kind}` },
@@ -42,7 +45,7 @@ export function stageKey(game, selected = null) {
   const current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
   return JSON.stringify([
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
-    game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null,
+    game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
   ]);
 }
 
@@ -370,6 +373,74 @@ function renderNumberLine(game, q, cur) {
       h('div', { class: 'numline-target', style: { left: pos(target) } }, h('span', {}, fmt(target))),
     ),
   );
+}
+
+// ---------------------------------------------------------------- Kategorien-Intro
+
+/** Vor dem Spiel: Titel, dann jede Kategorie mit einem erklärenden Satz (wie die Intro-Folien der PowerPoint-Vorlage). */
+function renderIntro(quiz, game) {
+  const slides = introSlides(quiz, game);
+  const step = Math.min(game.intro.step, slides.length - 1);
+  const slide = slides[step];
+  const cats = quiz.categories;
+  const key = `intro:${step}`;
+
+  if (slide.kind === 'title') {
+    return h('div', { class: 'cat-intro title', 'data-flip': key },
+      h('div', { class: 'ci-kicker' }, 'Bibelquiz'),
+      h('h1', { class: 'ci-title' }, quiz.title),
+      h('div', { class: 'ci-cats' },
+        cats.map((c, i) => h('span', { class: 'ci-cat-chip', style: { '--cat': c.color, '--d': `${0.5 + i * 0.12}s` } }, c.name)),
+      ),
+      game.teams.length
+        ? h('div', { class: 'ci-teams' },
+            h('span', { class: 'ci-teams-label' }, 'Heute spielen:'),
+            game.teams.map((t, i) => h('span', { class: 'ci-team', style: { '--team': t.color, '--d': `${0.9 + cats.length * 0.12 + i * 0.1}s` } }, t.name)),
+          )
+        : null,
+    );
+  }
+
+  if (slide.kind === 'cat') {
+    const c = slide.cat;
+    const labels = c.questions.map(boardLabel);
+    return h('div', { class: 'cat-intro cat', style: { '--cat': c.color }, 'data-flip': key },
+      h('div', { class: 'ci-shine' }),
+      h('div', { class: 'ci-count' }, `Kategorie ${slide.index + 1} von ${cats.length}`),
+      h('h1', { class: 'ci-name', style: { '--fit': introFit(c.name) } }, c.name),
+      categoryDescription(c) ? h('p', { class: 'ci-desc' }, categoryDescription(c)) : null,
+      c.answerMode === 'all' ? h('div', { class: 'ci-badge' }, '👥 Hier antworten alle Teams gleichzeitig') : null,
+      labels.length
+        ? h('div', { class: 'ci-points' }, labels.map((l, i) => h('span', { style: { '--d': `${1 + i * 0.1}s` } }, l)))
+        : null,
+    );
+  }
+
+  if (slide.kind === 'kids') {
+    return h('div', { class: 'cat-intro extra kids', 'data-flip': key },
+      h('div', { class: 'ci-icon' }, '🧒'),
+      h('h1', { class: 'ci-name' }, 'Kinderfragen'),
+      h('p', { class: 'ci-desc' }, 'Unten am Brett gibt es eine eigene Reihe: Jedes Team darf sie wählen – antworten darf aber nur ein Kind aus dem Team.'),
+    );
+  }
+
+  const n = game.jokers.length;
+  return h('div', { class: 'cat-intro extra joker', 'data-flip': key },
+    h('div', { class: 'joker-burst' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--i': i } }))),
+    h('div', { class: 'ci-icon' }, '🃏'),
+    h('h1', { class: 'ci-name' }, n === 1 ? 'Ein Jokerfeld' : `${n} Jokerfelder`),
+    h('p', { class: 'ci-desc' }, `Irgendwo am Brett ${n === 1 ? 'ist ein Joker' : `sind ${n} Joker`} versteckt – man sieht sie erst beim Aufdecken.`),
+    h('div', { class: 'ci-rules' },
+      h('span', { class: 'good' }, '✔ Richtig: doppelte Punkte'),
+      h('span', { class: 'bad' }, '✘ Falsch: halbe Punkte Abzug'),
+    ),
+  );
+}
+
+/** Schriftgröße, bei der das längste Wort des Kategorienamens in die Bühnenbreite passt. */
+function introFit(name) {
+  const longest = Math.max(1, ...String(name || '').split(/[\s-]+/).map((w) => [...w].length));
+  return `${(88 / (0.62 * longest)).toFixed(2)}cqw`;
 }
 
 // ---------------------------------------------------------------- Siegerehrung

@@ -55,6 +55,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Weihnachtsquiz, Kinderfrage „Welches Lied?“: alle Hinweise zeigen, dann mit **E** die Zusatzhilfe einblenden und mit Umschalt+E wieder aus.
    - [ ] Bei einer Frage im Editor unter „Lied zur Auflösung“ eine MP3 und einen YouTube-Link eintragen.
      Beim Spielen: Spielt **♫ Ganzes Lied abspielen** über die Lautsprecher? Öffnet **▶ YouTube-Video öffnen** den Browser?
+   - [ ] **Kategorien-Intro:** Neues Spiel starten (Haken „Kategorien vorstellen“ an). Kommen Titel, jede Kategorie mit ihrem Satz,
+     Kinderfragen und Joker-Regeln nacheinander? Ist der Satz von hinten im Raum lesbar? Nach der letzten Folie zum Brett? **K** zeigt es erneut.
+   - [ ] Im Editor bei einer Kategorie die **Erklärung** ändern – erscheint der neue Satz im Intro?
    - [ ] **Jokerfelder:** Beim Start „Jokerfelder verstecken“ angehakt lassen. Zeigt die Moderation am Brett „🃏 Noch … Jokerfelder“
      und unter „Wo liegen sie?“ die Felder? Ein Jokerfeld öffnen: großer Joker-Auftritt mit Ton?
      Richtig → doppelte Punkte, Falsch → halbe Punkte Abzug (unter der Antwort rot „Team … −…“)? **↺ Bewertung zurücksetzen** nimmt beides zurück?

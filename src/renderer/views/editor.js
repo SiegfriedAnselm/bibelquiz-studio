@@ -1,7 +1,7 @@
 // Editor: Quiz, Kategorien, Fragen und Kinderfragen bearbeiten. Speichert automatisch.
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
-  QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
+  QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
   estimateValue,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
@@ -207,6 +207,13 @@ export async function showEditor(root, quizId) {
         input(c, 'name', { cls: 'grow cat-name', placeholder: 'Name der Kategorie (auch Emojis möglich)' }),
         h('input', { type: 'color', value: c.color, title: 'Farbe', oninput: (e) => { c.color = e.target.value; touch(); } }),
         h('button', { class: 'icon', title: 'Kategorie löschen', onclick: () => deleteCategory(c) }, '🗑'),
+      ),
+      h('label', { class: 'row cat-desc' },
+        h('span', { class: 'muted small' }, 'Erklärung'),
+        input(c, 'description', {
+          cls: 'grow',
+          placeholder: categoryDescription({ ...c, description: '' }) || 'Ein Satz, der die Kategorie im Intro erklärt',
+        }),
       ),
       h('label', { class: 'row answer-mode' },
         h('span', { class: 'muted small' }, 'Wer antwortet?'),

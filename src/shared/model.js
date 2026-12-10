@@ -56,7 +56,27 @@ export const ANSWER_MODES = {
 };
 
 export function createCategory(name = 'Neue Kategorie', color = DEFAULT_COLORS[0]) {
-  return { id: newId('cat'), name, color, answerMode: 'team', questions: [], kidsQuestions: [] };
+  return { id: newId('cat'), name, color, description: '', answerMode: 'team', questions: [], kidsQuestions: [] };
+}
+
+/** Standard-Erklärung je Fragetyp – fürs Kategorien-Intro, wenn keine eigene Erklärung eingetragen ist. */
+export const DEFAULT_DESCRIPTIONS = {
+  standard: 'Frage lesen, Antwort finden – je schwerer, desto mehr Punkte.',
+  emoji: 'Eine biblische Geschichte in Emojis – erkennt ihr sie?',
+  reveal: 'Hinweis für Hinweis wird es leichter – wer kommt zuerst drauf?',
+  audio: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das?',
+  blitz: 'Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.',
+  estimate: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.',
+};
+
+/** Erklärung einer Kategorie in einem Satz: eigene Erklärung oder passend zum häufigsten Fragetyp. */
+export function categoryDescription(cat) {
+  const own = String(cat?.description || '').trim();
+  if (own) return own;
+  const count = {};
+  for (const q of cat?.questions || []) count[q.type] = (count[q.type] || 0) + 1;
+  const type = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+  return DEFAULT_DESCRIPTIONS[type] || '';
 }
 
 /**
@@ -122,6 +142,7 @@ export function normalizeQuiz(raw) {
   quiz.categories = (raw.categories || []).map((c, i) => {
     const cat = { ...createCategory(c.name, c.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]), ...c };
     if (!ANSWER_MODES[cat.answerMode]) cat.answerMode = 'team';
+    cat.description = String(cat.description || '');
     cat.questions = (c.questions || []).map(normalizeQuestion);
     cat.kidsQuestions = (c.kidsQuestions || []).map(normalizeQuestion);
     return cat;

@@ -41,6 +41,9 @@ Alle Medien stecken in der Datei.
 ## 2. Quiz bearbeiten
 
 Links stehen die **Kategorien**: hinzufügen, umbenennen, Farbe wählen, verschieben, löschen.
+Unter dem Namen steht die **Erklärung**: ein Satz, der die Kategorie im Kategorien-Intro vorstellt
+(z. B. „Wörter aus einem Weihnachtslied erscheinen nach und nach – welches Lied ist gemeint?“).
+Bleibt sie leer, nimmt das Programm einen passenden Standardsatz zum Fragetyp (grau im Feld zu sehen).
 Kategorien und Fragen pro Kategorie sind frei wählbar.
 
 Pro Kategorie stellst du ein, **wer antwortet**:
@@ -95,7 +98,7 @@ Alles wird automatisch gespeichert.
    Oben auf dem Beamer steht immer „*Team …* ist an der Reihe“. In der Moderator-Ansicht lässt sich das jederzeit ändern
    (Auswahl oben oder Klick auf die Team-Karte unten).
 4. Optional **Kinder spielen mit** einschalten.
-   **🃏 Jokerfelder** sind standardmäßig an (siehe unten).
+   **🃏 Jokerfelder** und das **🎬 Kategorien-Intro** sind standardmäßig an (siehe unten).
 5. Den Modus wählen:
    - **Beamer als zweiter Bildschirm** (empfohlen):
      - Der Beamer zeigt das Quiz im Vollbild.
@@ -115,6 +118,18 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
   - Sonst erscheint direkt die Antwort.
 - In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
 - Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
+
+### 🎬 Kategorien-Intro
+
+Zu Beginn stellt der Beamer das Quiz vor, wie die Intro-Folien der PowerPoint-Vorlage:
+
+1. Titel mit allen Kategorien und den Teams („Heute spielen: …“)
+2. jede Kategorie einzeln in ihrer Farbe, mit ihrer **Erklärung** und den Punktestufen; bei „Alle Teams“ steht das dabei
+3. falls Kinder mitspielen: wie die Kinderfragen funktionieren
+4. falls Joker versteckt sind: wie viele und die Joker-Regeln
+
+Mit Leertaste/Klicker geht es weiter, nach der letzten Folie zum Brett. Esc springt direkt zum Brett.
+Mit **🎬 Intro** (oder Taste **K**) lässt es sich jederzeit wieder zeigen.
 
 ### 🃏 Jokerfelder
 
@@ -169,6 +184,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | Alt + 1 – 9 | Bonuspunkte an Team 1–9 |
 | Z | Letzte Punktebuchung rückgängig machen |
 | S | Punktestand ein/aus |
+| K | Kategorien-Intro ein/aus (dort: Leertaste/→ = weiter, ← = zurück, Esc = Brett) |
 | G | Siegerehrung ein/aus (dort: Leertaste/→ = nächster Platz, ← = zurück, Esc = Brett) |
 | T | Timer starten/stoppen |
 | P | Ohrwurm: Ausschnitt wiederholen |

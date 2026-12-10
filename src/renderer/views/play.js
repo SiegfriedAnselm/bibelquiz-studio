@@ -1,8 +1,9 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking,
+  introSlides,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -166,6 +167,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
             ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
             : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
           h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '📊 Punktestand'),
+          h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
           h('label', { class: 'check' },
@@ -197,6 +199,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   // ---------- Moderations-Panel ----------
   function renderPanel() {
     const found = engine.currentQuestion;
+    if (!found && game.intro) return renderIntroPanel();
     if (!found && game.finale) return renderFinalePanel();
     if (!found) {
       const total = boardLayout(quiz, game).grid.flat().filter(Boolean);
@@ -365,6 +368,29 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       h('p', { class: 'muted small' },
         'Die Zahlen sieht das Publikum erst bei der Auflösung. Kreuzt du kein Team an, bekommt der nächste Tipp automatisch die Punkte.'),
     );
+  }
+
+  function renderIntroPanel() {
+    const slides = introSlides(quiz, game);
+    const step = Math.min(game.intro.step, slides.length - 1);
+    const title = (s) => s.kind === 'title' ? `Titel: ${quiz.title}` : s.kind === 'cat' ? s.cat.name : s.kind === 'kids' ? '🧒 Kinderfragen' : '🃏 Jokerfelder';
+    const next = slides[step + 1];
+    return [
+      h('h2', {}, '🎬 Kategorien-Intro'),
+      h('p', { class: 'muted' }, 'Stell die Kategorien vor – der Satz steht groß auf dem Beamer. Leertaste/Klicker = weiter.'),
+      h('ol', { class: 'intro-list' },
+        slides.map((s, i) => h('li', {
+          class: i === step ? 'current' : i < step ? 'done' : '',
+          style: s.kind === 'cat' ? { '--cat': s.cat.color } : null,
+        }, title(s), s.kind === 'cat' ? h('span', { class: 'muted small' }, categoryDescription(s.cat)) : null)),
+      ),
+      h('div', { class: 'step-buttons' },
+        h('button', { onclick: () => engine.introStep(-1), disabled: step === 0 }, '◀ Zurück'),
+        h('button', { class: 'primary grow', onclick: () => engine.introStep(1) },
+          next ? `Weiter: ${title(next)}  ▶` : 'Los geht\'s – zum Brett  ▶'),
+        h('button', { onclick: () => engine.toggleIntro(false), title: 'Esc' }, '⌂ Brett'),
+      ),
+    ];
   }
 
   function renderFinalePanel() {

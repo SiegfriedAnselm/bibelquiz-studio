@@ -10,11 +10,12 @@ import { SoundPlayer } from './sound.js';
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
 
-export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true }) {
+export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false }) {
   const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
     jokers: jokers ? pickJokers(quiz, list.length) : [],
     finale: null,
+    intro: intro ? { step: 0 } : null,
     id: newId('game'),
     quizId: quiz.id,
     startedAt: new Date().toISOString(),
@@ -55,6 +56,18 @@ export function pickJokers(quiz, count, random = Math.random) {
     if (!picked.includes(p.id)) picked.push(p.id);
   }
   return picked;
+}
+
+/**
+ * Folien des Kategorien-Intros: Titel → jede Kategorie mit einem Satz → Kinderfragen → Jokerfelder.
+ * Danach geht es zum Brett.
+ */
+export function introSlides(quiz, game) {
+  const slides = [{ kind: 'title' }];
+  quiz.categories.forEach((cat, i) => slides.push({ kind: 'cat', cat, index: i }));
+  if (game.kids && quiz.categories.some((c) => c.kidsQuestions.length)) slides.push({ kind: 'kids' });
+  if (game.jokers?.length) slides.push({ kind: 'joker' });
+  return slides;
 }
 
 export function isJoker(game, qid) {
@@ -168,6 +181,7 @@ export class GameEngine {
     if (!game.teams.some((t) => t.id === game.turnTeamId)) game.turnTeamId = game.teams[0]?.id || null;
     game.jokers ||= [];
     game.finale ||= null;
+    game.intro ||= null;
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -209,6 +223,7 @@ export class GameEngine {
     this.game.current = { qid, phase: 'intro', step: 0, extra: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     this.game.finale = null;
+    this.game.intro = null;
     if (isJoker(this.game, qid)) this.sound.playJingle('joker');
     if (found.q.type === 'blitz') {
       this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
@@ -424,6 +439,34 @@ export class GameEngine {
     }
   }
 
+  // ---------- Kategorien-Intro ----------
+
+  /** Intro starten bzw. beenden (nur am Brett). */
+  toggleIntro(on) {
+    const want = on ?? !this.game.intro;
+    if (want && this.game.current) this.closeQuestion();
+    this.game.intro = want ? { step: 0 } : null;
+    if (want) {
+      this.game.finale = null;
+      this.game.showScores = false;
+      this.sound.playJingle('reveal');
+    }
+    this.changed();
+  }
+
+  /** Nächste/vorige Intro-Folie; nach der letzten geht es zum Brett. */
+  introStep(delta = 1) {
+    const intro = this.game.intro;
+    if (!intro) return;
+    const total = introSlides(this.quiz, this.game).length;
+    const step = intro.step + delta;
+    if (step >= total) return this.toggleIntro(false);
+    if (step < 0) return;
+    intro.step = step;
+    if (delta > 0) this.sound.playJingle('reveal');
+    this.changed();
+  }
+
   // ---------- Siegerehrung ----------
 
   /** Siegerehrung starten bzw. beenden (nur am Brett). */
@@ -431,6 +474,7 @@ export class GameEngine {
     const want = on ?? !this.game.finale;
     if (want && this.game.current) this.closeQuestion();
     this.game.finale = want ? { step: 0 } : null;
+    if (want) this.game.intro = null;
     this.game.showScores = false;
     if (want) this.sound.playJingle('drumroll');
     this.changed();

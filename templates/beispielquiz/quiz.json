@@ -14,6 +14,7 @@
       "id": "cat_wissen",
       "name": "Bibelwissen",
       "color": "#7030A0",
+      "description": "Fragen quer durch die Bibel – je mehr Punkte, desto kniffliger.",
       "questions": [
         { "id": "q_wi1", "type": "standard", "points": 100, "prompt": "Wie viele Bücher hat das Alte Testament?", "answer": "39", "reference": "" },
         { "id": "q_wi2", "type": "standard", "points": 200, "prompt": "Wer war der erste König Israels?", "answer": "Saul", "reference": "1. Samuel 10" },
@@ -28,6 +29,7 @@
       "id": "cat_emoji",
       "name": "Emoji-Geschichten",
       "color": "#1F1F1F",
+      "description": "Eine biblische Geschichte in Emojis – erkennt ihr sie?",
       "questions": [
         { "id": "q_em1", "type": "emoji", "points": 100, "prompt": "Welche Geschichte ist das?", "hints": ["🐑👦", "🧔‍♂️⚔️🛡️", "🪨", "🎯", "💥", "🎉"], "answer": "David und Goliath", "reference": "1. Samuel 17" },
         { "id": "q_em2", "type": "emoji", "points": 200, "prompt": "Welche Geschichte ist das?", "hints": ["🧔", "⛵", "🌊🌪️", "🐋", "🙏", "🏙️"], "answer": "Jona", "reference": "Jona 1–3" },
@@ -41,6 +43,7 @@
       "id": "cat_ohrwurm",
       "name": "Ohrwurm",
       "color": "#00A651",
+      "description": "Ihr hört nur ein paar Sekunden – welches Lied ist das?",
       "questions": [
         { "id": "q_oh1", "type": "audio", "points": 200, "prompt": "Welches Lied ist das?", "audio": { "file": "media/beispiel-melodie.wav", "start": 0, "stages": [2, 4, 8] }, "answer": "Beispiel-Melodie", "notes": "Nur ein Beispiel: Im Editor eine eigene MP3 hochladen, Startstelle und Ausschnittlängen festlegen." }
       ],
@@ -50,6 +53,7 @@
       "id": "cat_detail",
       "name": "Ein Auge fürs Detail",
       "color": "#E8731A",
+      "description": "Hinweis für Hinweis oder ein genauer Blick – wer achtet auf die Kleinigkeiten?",
       "questions": [
         { "id": "q_de1", "type": "reveal", "points": 200, "prompt": "Welche Geschichte ist das?", "image": "media/arche.svg", "hints": ["Altes Testament", "Wasser", "Tiere", "Taube", "Regenbogen"], "answer": "Noah und die Arche", "reference": "1. Mose 6–9" },
         { "id": "q_de2", "type": "standard", "points": 300, "prompt": "Wie viele Körbe mit Resten wurden nach der Speisung der 5000 eingesammelt?", "answer": "12 Körbe", "reference": "Markus 6,43" }
@@ -60,6 +64,7 @@
       "id": "cat_blitz",
       "name": "Blitzrunde",
       "color": "#0070C0",
+      "description": "Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.",
       "questions": [
         {
           "id": "q_bl1", "type": "blitz", "points": 0, "label": "Blitz",
@@ -88,6 +93,7 @@
       "id": "cat_schaetzen",
       "name": "Schätzen",
       "color": "#E02020",
+      "description": "Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.",
       "questions": [
         { "id": "q_sc1", "type": "estimate", "points": 200, "prompt": "Wie viele Psalmen gibt es?", "answer": "150", "reference": "" },
         { "id": "q_sc2", "type": "estimate", "points": 300, "prompt": "Wie alt wurde Methusalah?", "answer": "969 Jahre", "reference": "1. Mose 5,27" },

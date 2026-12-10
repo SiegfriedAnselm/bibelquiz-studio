@@ -253,8 +253,8 @@ await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () =
 // ---------- Spiel-Engine (ohne Fenster: Audio und Speichern werden ersetzt) ----------
 globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Promise.resolve(); } };
 globalThis.window ||= { studio: { saveGame: async () => {} } };
-const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber } = await import('../src/renderer/game/engine.js');
-const { estimateValue } = await import('../src/shared/model.js');
+const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides } = await import('../src/renderer/game/engine.js');
+const { estimateValue, categoryDescription } = await import('../src/shared/model.js');
 
 function engineFor(answerMode = 'team', othersCanAnswer = false, jokers = []) {
   const quiz = normalizeQuiz({
@@ -474,6 +474,40 @@ await test('Rangliste und Siegerehrung', () => {
   engine.toggleFinale();
   assert.equal(game.finale, null);
   done();
+});
+
+await test('Kategorien-Intro: Folien, Erklärungen und Blättern', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      { name: 'A', description: '  Eigener Satz.  ', questions: [{ id: 'a1', points: 100 }], kidsQuestions: [{ id: 'k1', points: 50 }] },
+      { name: 'B', questions: [{ id: 'b1', type: 'emoji', points: 100 }, { id: 'b2', type: 'emoji', points: 200 }, { id: 'b3', points: 300 }] },
+    ],
+  });
+  assert.equal(categoryDescription(quiz.categories[0]), 'Eigener Satz.');
+  assert.match(categoryDescription(quiz.categories[1]), /Emojis/);
+  assert.equal(normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'X' }] }).categories[0].description, '');
+
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], kids: true, intro: true });
+  assert.deepEqual(introSlides(quiz, game).map((s) => s.kind), ['title', 'cat', 'cat', 'kids', 'joker']);
+  game.kids = false; game.jokers = [];
+  assert.deepEqual(introSlides(quiz, game).map((s) => s.kind), ['title', 'cat', 'cat']);
+  assert.equal(createGame(quiz, { teams: [{ name: 'Rot' }] }).intro, null);
+
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  assert.deepEqual(game.intro, { step: 0 });
+  engine.introStep(-1);
+  assert.equal(game.intro.step, 0);
+  engine.introStep(1); engine.introStep(1);
+  assert.equal(game.intro.step, 2);
+  engine.introStep(1); // nach der letzten Folie → Brett
+  assert.equal(game.intro, null);
+  engine.toggleIntro(true);
+  engine.openQuestion('a1'); // Feld öffnen beendet das Intro
+  assert.equal(game.intro, null);
+  engine.dispose();
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);
