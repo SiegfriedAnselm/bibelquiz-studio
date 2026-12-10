@@ -6,6 +6,7 @@ const JINGLES = {
   bad: [[155, 0, 0.55, 'sawtooth'], [148, 0, 0.55, 'square']],
   joker: [C6, E6, G6, C6 * 2, G6, C6 * 2].map((f, i) => [f, i * 0.07, 0.25 + (i === 5 ? 0.5 : 0), 'triangle']),
   reveal: [[G5, 0, 0.12, 'triangle'], [C6, 0.1, 0.4, 'triangle']],
+  buzz: [[220, 0, 0.45, 'square'], [330, 0, 0.45, 'sawtooth'], [440, 0, 0.45, 'square']],
   drumroll: [],
   fanfare: [
     [C5, 1.6, 0.18, 'square'], [C5, 1.8, 0.12, 'square'], [C5, 1.95, 0.12, 'square'],
@@ -29,7 +30,7 @@ export class SoundPlayer {
   /**
    * Kurze erzeugte Töne (keine Dateien nötig):
    *  good = Ding-Ding, bad = tiefer Summer, joker = Glitzer-Arpeggio,
-   *  reveal = Platz aufgedeckt, drumroll = Trommelwirbel, fanfare = Trommelwirbel + Siegerfanfare
+   *  reveal = Platz aufgedeckt, buzz = Handy-Buzzer, drumroll = Trommelwirbel, fanfare = Trommelwirbel + Siegerfanfare
    */
   playJingle(kind) {
     try {
@@ -39,7 +40,7 @@ export class SoundPlayer {
       const t0 = ctx.currentTime + 0.02;
       if (kind === 'drumroll' || kind === 'fanfare') this.drumroll(t0, 1.5);
       const notes = JINGLES[kind] || JINGLES.bad;
-      const volume = kind === 'bad' ? 0.12 : kind === 'fanfare' ? 0.22 : 0.3;
+      const volume = kind === 'bad' || kind === 'buzz' ? 0.12 : kind === 'fanfare' ? 0.22 : 0.3;
       for (const [freq, at, dur, type] of notes) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

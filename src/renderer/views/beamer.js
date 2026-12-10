@@ -14,12 +14,12 @@ export async function showBeamer(root) {
       root.replaceChildren(h('div', { class: 'beamer-wait' }, 'Bibelquiz'));
       return;
     }
-    const key = payload.quizId + stageKey(payload.game);
+    const key = payload.quizId + stageKey(payload.game, null, payload.phone);
     if (key === lastKey) return;
     lastKey = key;
     if (!quiz || quiz.id !== payload.quizId) quiz = await window.studio.loadQuiz(payload.quizId);
     const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
-    swapStage(root, renderStage({ quiz, game: payload.game, mediaUrl }));
+    swapStage(root, renderStage({ quiz, game: payload.game, mediaUrl, phone: payload.phone }));
   }
 
   window.studio.onGameState(render);

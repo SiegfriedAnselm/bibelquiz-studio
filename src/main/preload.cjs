@@ -41,4 +41,22 @@ contextBridge.exposeInMainWorld('studio', {
   onBeamerClosed: listen('beamer:closed'),
 
   toggleFullscreen: () => ipcRenderer.invoke('window:fullscreen'),
+
+  // Handys (Buzzer / Antworten einloggen)
+  startPhones: () => ipcRenderer.invoke('phone:start'),
+  phoneState: (view) => ipcRenderer.send('phone:state', view),
+  onPhoneAction: (fn) => {
+    const handler = async (_e, msg) => {
+      let result;
+      try {
+        result = await fn(msg);
+      } catch (err) {
+        result = { ok: false, error: String(err?.message || err) };
+      }
+      ipcRenderer.send('phone:reply', msg.id, result);
+    };
+    ipcRenderer.on('phone:action', handler);
+    return () => ipcRenderer.removeListener('phone:action', handler);
+  },
+  onPhoneClients: listen('phone:clients'),
 });

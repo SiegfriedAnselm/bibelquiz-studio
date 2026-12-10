@@ -3,7 +3,7 @@ import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking,
-  introSlides,
+  introSlides, phoneState, phoneView,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -31,6 +31,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   let selected = firstOpenCell();
   let showHelp = false;
   let beamerOpen = false;
+  let phone = null; // Handy-Server: { url, qr, clients, error }
 
   const engine = new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
 
@@ -67,12 +68,36 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   window.addEventListener('keydown', onKey);
   const offBeamerKey = window.studio.onBeamerKey((k) => handleKey(engine, k, hooks));
   const offBeamerClosed = window.studio.onBeamerClosed(() => { beamerOpen = false; update(); });
+  // Handys: Buzzer und eingeloggte Antworten kommen hier an; die Antwort geht ans Handy zurück
+  const offPhoneAction = window.studio.onPhoneAction((msg) =>
+    msg.type === 'buzz' ? engine.phoneBuzz(msg.teamId) : engine.phoneAnswer(msg.teamId, msg.text));
+  const offPhoneClients = window.studio.onPhoneClients((counts) => {
+    if (phone) phone.clients = counts || {};
+    update();
+  });
+
+  async function startPhones() {
+    try {
+      const r = await window.studio.startPhones();
+      phone = r?.unsupported
+        ? { clients: {}, error: 'Handys gehen nur mit der Desktop-App (nicht im Browser).' }
+        : { url: r.url, qr: r.qr, clients: r.clients || {}, error: r.url ? null : 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden und das Spiel neu öffnen.' };
+    } catch (err) {
+      phone = { clients: {}, error: `Der Handy-Server konnte nicht starten: ${err.message}` };
+    }
+    update();
+  }
+  /** Was die Bühne über die Handys wissen muss (QR-Code, verbundene Teams). */
+  const stagePhone = () => (game.phones && phone ? { url: phone.url || null, qr: phone.qr || null, clients: phone.clients, error: phone.error } : null);
 
   active = {
     dispose() {
       window.removeEventListener('keydown', onKey);
       offBeamerKey();
       offBeamerClosed();
+      offPhoneAction();
+      offPhoneClients();
+      window.studio.phoneState(null);
       engine.dispose();
       if (!solo) window.studio.closeBeamer();
     },
@@ -91,7 +116,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       // Markierung auf ein offenes Feld setzen
       selected = firstOpenCell();
     }
-    window.studio.broadcast({ quizId: quiz.id, game });
+    window.studio.broadcast({ quizId: quiz.id, game, phone: stagePhone() });
+    if (phone) window.studio.phoneState(phoneView(quiz, game));
     if (solo) renderSolo();
     else renderModerator();
   }
@@ -101,10 +127,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   let shell = null;
   let lastStageKey = null;
   function updateStage(container) {
-    const key = stageKey(game, selected);
+    const key = stageKey(game, selected, stagePhone());
     if (key === lastStageKey) return;
     lastStageKey = key;
-    swapStage(container, renderStage({ quiz, game, mediaUrl, onCellClick, selected }));
+    swapStage(container, renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone: stagePhone() }));
   }
 
   function renderSolo() {
@@ -170,6 +196,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
           h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
+          renderPhoneButton(),
           h('label', { class: 'check' },
             h('input', { type: 'checkbox', checked: game.kids, onchange: (e) => engine.setKids(e.target.checked) }),
             ' 🧒 Kinder'),
@@ -228,6 +255,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
             )
           : null,
         h('p', { class: 'muted' }, 'Feld in der Vorschau anklicken oder mit den Pfeiltasten auswählen und Enter drücken.'),
+        renderPhoneInfo(),
         game.log.length ? renderLog() : null,
       ];
     }
@@ -246,6 +274,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       q.type === 'blitz' ? renderBlitzPanel(q) : renderAnswerBox(q),
       q.type === 'estimate' ? renderGuessBox(q, cur) : null,
       q.type === 'blitz' ? null : renderJudgeBox(q),
+      renderPhoneBox(q, cur),
       q.type === 'emoji' || q.type === 'reveal' ? renderHints(q, cur) : null,
       q.type === 'audio' ? renderAudioPanel(q, cur) : null,
       q.type === 'blitz' ? null : renderExtraBox(q, cur),
@@ -334,6 +363,126 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       ];
     }
     return h('div', { class: 'judge-box' }, ...body.filter(Boolean));
+  }
+
+  // ---------- Handys ----------
+  const connected = () => game.teams.reduce((n, t) => n + (phone?.clients?.[t.id] || 0), 0);
+
+  function renderPhoneButton() {
+    if (game.phones) {
+      return h('button', { class: game.showJoin ? 'on' : '', onclick: () => engine.toggleJoin(), title: 'Q – QR-Code auf dem Beamer' },
+        `📱 Handys (${connected()})`);
+    }
+    if (window.studio.platform !== 'desktop') return null;
+    return h('button', {
+      title: 'Teams spielen mit dem Handy mit (Buzzer / Antworten eintippen)',
+      onclick: async () => { engine.setPhones(true); await startPhones(); engine.toggleJoin(true); },
+    }, '📱 Handys an');
+  }
+
+  function renderPhoneInfo() {
+    if (!game.phones) return null;
+    const c = phone?.clients || {};
+    return h('div', { class: 'phone-info' },
+      h('h3', {}, '📱 Handys'),
+      phone?.url ? h('p', {}, 'Adresse: ', h('strong', {}, phone.url)) : h('p', { class: 'warn' }, phone?.error || 'Handy-Server startet …'),
+      h('ul', { class: 'small phone-teams' },
+        game.teams.map((t) => h('li', {},
+          h('span', { class: 'team-dot', style: { background: t.color } }),
+          ` ${t.name}: `, c[t.id] ? h('strong', {}, `${c[t.id]} Handy${c[t.id] > 1 ? 's' : ''}`) : h('span', { class: 'muted' }, 'noch keins'))),
+      ),
+      h('div', { class: 'row' },
+        h('button', { class: game.showJoin ? 'on' : 'primary', onclick: () => engine.toggleJoin() },
+          game.showJoin ? 'QR-Code ausblenden (Q)' : '📱 QR-Code auf dem Beamer zeigen (Q)'),
+        h('button', { onclick: () => { if (confirm('Handys für die nächsten Fragen ausschalten?')) engine.setPhones(false); } }, 'Handys aus'),
+      ),
+      h('p', { class: 'muted small' },
+        'Laptop und Handys müssen im selben WLAN sein. Fragt der Mac beim ersten Mal nach eingehenden Verbindungen, auf „Erlauben“ klicken.'),
+    );
+  }
+
+  /** Buzzer-Reihenfolge bzw. eingeloggte Antworten der offenen Frage. */
+  function renderPhoneBox(q, cur) {
+    if (!game.phones || q.type === 'blitz') return null;
+    const ps = phoneState(quiz, game);
+    const p = cur.phone;
+    const locked = Boolean(p && (p.buzzes.length || Object.keys(p.answers).length || p.done));
+    const modeNow = p?.mode || 'off';
+    const switcher = h('div', { class: 'phone-modes' },
+      [['buzzer', '🔔 Buzzer'], ['input', '✍ Eingabe'], ['off', 'Ohne Handys']].map(([m, label]) =>
+        h('button', { class: modeNow === m ? 'on' : '', disabled: locked && modeNow !== m, onclick: () => engine.setPhoneMode(m) }, label)),
+    );
+    if (!ps) {
+      return h('div', { class: 'judge-box phone-box' }, h('div', { class: 'label' }, '📱 Handys'), switcher,
+        h('p', { class: 'muted small' }, 'Bei dieser Frage antworten die Teams ohne Handy.'));
+    }
+    const team = (id) => game.teams.find((t) => t.id === id);
+    const unit = q.type === 'audio' ? 'Ausschnitt' : 'Hinweis';
+    const result = ps.done
+      ? h('div', { class: `judge-title ${ps.winners.length ? 'good' : 'bad'}` },
+          ps.winners.length ? `✔ Punkte für ${ps.winners.map((id) => team(id)?.name).join(', ')}` : '✘ Kein Team hatte recht.')
+      : null;
+    let body;
+    if (ps.mode === 'buzzer') {
+      const buzzes = p.buzzes;
+      body = [
+        h('p', { class: 'muted small' }, ps.rule),
+        buzzes.length
+          ? h('ol', { class: 'phone-list' }, buzzes.map((b) => {
+              const t = team(b.teamId);
+              if (!t) return null;
+              const cls = [ps.wrong.includes(b.teamId) && 'wrong', ps.active === b.teamId && 'active', ps.winners.includes(b.teamId) && 'win'].filter(Boolean).join(' ');
+              return h('li', { class: cls, style: { '--team': t.color } },
+                h('span', { class: 'team-dot', style: { background: t.color } }), ` ${t.name}`,
+                h('span', { class: 'muted small' }, b.at === buzzes[0].at ? '  zuerst' : `  +${((b.at - buzzes[0].at) / 1000).toFixed(2)} s`),
+                ps.active === b.teamId ? h('strong', {}, '  ← antwortet') : null);
+            }))
+          : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Die Buzzer werden frei, sobald die Frage gezeigt wird.' : '⏳ Warte auf den ersten Buzzer …'),
+        ps.active
+          ? h('div', { class: 'row judge-buttons' },
+              h('button', { class: 'good', onclick: () => engine.phoneJudge(true), title: 'J' }, `✔ Richtig +${jokerPoints(game, q)}`),
+              h('button', { class: 'danger', onclick: () => engine.phoneJudge(false), title: 'N' },
+                `✘ Falsch${jokerPenalty(game, q) ? ` −${jokerPenalty(game, q)}` : ''}`))
+          : null,
+        result,
+      ];
+    } else {
+      const missing = game.teams.filter((t) => !p.answers[t.id]);
+      body = [
+        h('p', { class: 'muted small' }, ps.rule),
+        ps.order.length
+          ? h('div', { class: 'phone-answers-mod' }, ps.order.map((id, i) => {
+              const t = team(id);
+              const a = p.answers[id];
+              if (!t || !a) return null;
+              const on = ps.marked.includes(id);
+              const win = ps.winners.includes(id);
+              return h('button', {
+                class: `pick phone-answer${on ? ' on-good' : ''}${win ? ' win' : ''}`, style: { '--team': t.color },
+                disabled: ps.done, onclick: () => engine.phoneMark(id), title: `Richtig/falsch umschalten – Taste ${game.teams.indexOf(t) + 1}`,
+              },
+                h('span', { class: 'pick-mark' }, win ? '🏆' : on ? '✔' : '○'),
+                h('span', { class: 'muted' }, `${i + 1}.`),
+                h('strong', {}, t.name),
+                h('span', { class: 'pa-a' }, a.text),
+                h('span', { class: 'muted small' }, a.after ? `nach ${unit} ${a.after}` : 'sofort'));
+            }))
+          : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
+        missing.length && !ps.done ? h('p', { class: 'muted small' }, `Noch nicht eingeloggt: ${missing.map((t) => t.name).join(', ')}`) : null,
+        !ps.done && ps.order.length
+          ? h('button', { class: 'primary', onclick: () => engine.phoneFinish() },
+              q.type === 'estimate' && !ps.marked.length ? '🎯 Auflösen – nächster Tipp gewinnt' : '✔ Auflösen – Punkte vergeben')
+          : null,
+        !ps.done && ps.order.length ? h('p', { class: 'muted small' }, 'Richtige Antworten antippen (oder Taste 1–9), dann auflösen.') : null,
+        result,
+      ];
+    }
+    return h('div', { class: 'judge-box phone-box' },
+      h('div', { class: 'label' }, ps.mode === 'buzzer' ? '🔔 Handy-Buzzer' : '✍ Antworten von den Handys'),
+      switcher,
+      ...body.filter(Boolean),
+      ps.done ? h('button', { class: 'small-btn', onclick: () => engine.phoneReset() }, '↺ Bewertung zurücksetzen') : null,
+    );
   }
 
   /** Schätzfrage: Tipps der Teams eintragen; nach der Auflösung zeigt der Beamer den Zahlenstrahl. */
@@ -523,16 +672,17 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     if (cur.phase === 'intro') return 'Frage zeigen';
     if (cur.phase === 'answer') return 'Zurück zum Brett';
     if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
+    const reveal = cur.phone?.mode === 'input' && !cur.phone.done ? 'Auflösen – Punkte vergeben' : 'Antwort zeigen';
     if (q.type === 'audio') {
       const stages = q.audio?.stages || [];
       if (q.audio?.file && cur.audioStage < stages.length - 1) {
         return `▶ Ausschnitt ${cur.audioStage + 2} abspielen (${stages[cur.audioStage + 1]} s)`;
       }
-      return 'Antwort zeigen';
+      return reveal;
     }
     const n = stepCount(q);
     if (cur.step < n) return `Hinweis ${cur.step + 1} von ${n} zeigen`;
-    return 'Antwort zeigen';
+    return reveal;
   }
 
   function renderStepButtons(q, cur) {
@@ -573,7 +723,8 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
             onclick: () => engine.setTurn(t.id),
           },
             h('span', { class: 'team-key' }, String(i + 1)),
-            h('span', { class: 'team-name' }, isTurn ? '▶ ' : '', t.name),
+            h('span', { class: 'team-name' }, isTurn ? '▶ ' : '', t.name,
+              game.phones && phone?.clients?.[t.id] ? h('span', { class: 'phone-count', title: 'verbundene Handys' }, ` 📱${phone.clients[t.id] > 1 ? phone.clients[t.id] : ''}`) : null),
             h('span', { class: 'team-score' }, String(scores[t.id])),
           ),
           game.current
@@ -590,6 +741,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     ];
   }
 
+  if (game.phones) startPhones();
   if (!solo) {
     const info = await window.studio.appInfo();
     // Im Browser darf ein Fenster nur nach einem Klick geöffnet werden.

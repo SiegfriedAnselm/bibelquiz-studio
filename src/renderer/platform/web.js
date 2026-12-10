@@ -326,5 +326,11 @@ export async function installWebPlatform() {
     onBeamerKey: on(listeners.key),
     onBeamerClosed: on(listeners.closed),
     toggleFullscreen,
+
+    // Handys als Buzzer gehen nur mit der Desktop-App (sie braucht einen eigenen Server im WLAN).
+    startPhones: async () => ({ unsupported: true }),
+    phoneState: () => {},
+    onPhoneAction: () => () => {},
+    onPhoneClients: () => () => {},
   };
 }

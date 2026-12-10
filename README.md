@@ -35,6 +35,7 @@ Alt+1–9 Bonus · Z rückgängig · S Punktestand · T Timer · P Ohrwurm wiede
 npm test                                                                  # Format, ZIP, Import/Export
 npx electron . --library=out/testlib --script=scripts/smoke-play.json     # Spielablauf mit Screenshots in out/
 npx electron . --library=out/testlib --export-dir=out/export --script=scripts/smoke-editor.json   # Editor, Export/Import
+npx electron . --library=out/testlib-phones --script=scripts/smoke-phones.json   # Handys (dazu Handys simulieren oder echte verbinden)
 ```
 
 ## Aufbau
@@ -42,7 +43,8 @@ npx electron . --library=out/testlib --export-dir=out/export --script=scripts/sm
 | Ordner | Inhalt |
 |---|---|
 | `src/shared/model.js` | Datenmodell: Quiz → Kategorien → Fragen (+ Kinderfragen), Fragetypen |
-| `src/main/` | Hauptprozess: Fenster, Quiz-Bibliothek, Medien-Auslieferung (`quiz://`) |
+| `src/main/` | Hauptprozess: Fenster, Quiz-Bibliothek, Medien-Auslieferung (`quiz://`), Handy-Server im WLAN (`phones.js`) |
+| `src/phone/index.html` | Seite für die Handys der Teams (Buzzer / Antwort einloggen) |
 | `src/renderer/` | Oberfläche: Übersicht, Editor, Spieleinrichtung, Moderation, Beamer-Ansicht |
 | `src/renderer/platform/web.js` | Browser-Version der Schnittstelle (IndexedDB, Beamer-Fenster per BroadcastChannel) |
 | `src/shared/zip.js`, `transfer.js` | `.bibelquiz`-Dateien schreiben/lesen, Import/Export, Duplizieren |

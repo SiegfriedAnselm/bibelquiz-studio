@@ -72,6 +72,18 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 12. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
     Lässt sich das Beamer-Fenster über den Knopf wieder öffnen?
 
+## B2. Handys als Buzzer (Desktop-App, mit 2–3 echten Handys)
+
+1. [ ] Beim Spielstart **📱 Handys als Buzzer** anhaken. Fragt der Mac nach eingehenden Verbindungen, auf **Erlauben** klicken.
+2. [ ] Handys ins selbe WLAN bringen, den QR-Code (Taste **Q** am Brett) scannen, Team antippen. Zeigt die Moderation die verbundenen Handys pro Team?
+3. [ ] **Buzzer-Frage** (normale Frage): Mehrere Handys drücken fast gleichzeitig. Stimmen Reihenfolge, Signal und „Ihr seid dran!“ auf dem richtigen Handy?
+   Bei ✘ Falsch ist das nächste Team dran, bei ✔ Richtig gibt es Punkte.
+4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte?
+5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
+6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
+7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
+8. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
+
 ## C. Austausch über Dropbox
 
 1. [ ] Auf Rechner A ein Quiz mit Fotos und MP3 **exportieren** und die Datei in die Dropbox legen.

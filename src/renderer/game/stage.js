@@ -6,6 +6,7 @@ import { h, multiline } from '../dom.js';
 import { boardLabel, halfPoints, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
   findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides,
+  phoneState,
 } from './engine.js';
 
 /**
@@ -13,17 +14,19 @@ import {
  *   quiz, game, mediaUrl(relPath)
  *   onCellClick(qid)  – Klick auf ein Feld (nur steuernde Ansichten)
  *   selected          – qid des per Tastatur markierten Feldes
+ *   phone             – { url, qr, clients } wenn Handys mitspielen (für den QR-Code)
  */
-export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
+export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone }) {
   const stage = h('div', { class: 'stage' });
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
 
-  if (game.intro && !found) stage.append(renderIntro(quiz, game));
+  if (game.intro && !found) stage.append(renderIntro(quiz, game, phone));
   else if (game.finale && !found) stage.append(renderFinale(game));
   else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected }));
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
+  if (game.showJoin && game.phones && !found) stage.append(renderJoin(game, phone));
   if (game.timer) stage.append(renderTimer(game.timer));
   if (game.showScores && !game.finale && !game.intro) stage.append(renderScores(game));
   // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
@@ -39,13 +42,16 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected }) {
  * Punktebuchung ohne eingeblendeten Punktestand), wird die Bühne nicht neu gezeichnet –
  * so laufen Animationen nicht erneut ab.
  */
-export function stageKey(game, selected = null) {
+export function stageKey(game, selected = null, phone = null) {
   // Das Ankreuzen einzelner Teams sieht das Publikum erst bei der Auflösung.
   const j = game.current?.judge;
-  const current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
+  let current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
+  const p = current?.phone;
+  if (p && !p.done) current = { ...current, phone: { ...p, marked: null } };
   return JSON.stringify([
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
+    game.phones, game.showJoin, game.phones ? phone : null,
   ]);
 }
 
@@ -160,6 +166,8 @@ function turnTeam(game) {
 /** Wer antwortet gerade? Wird oben auf dem Frage-Bildschirm angezeigt. */
 function renderTurnTag(quiz, game, found, intro = false) {
   if (found.q.type === 'blitz') return null;
+  const ps = phoneState(quiz, game);
+  if (ps) return renderPhoneTag(game, ps, intro);
   const st = judgeState(quiz, game);
   const turn = turnTeam(game);
   if (!st || (!turn && st.mode === 'team')) return null;
@@ -184,6 +192,100 @@ function renderResults(game, qid) {
     got.map((e) => h('span', { class: `result${e.delta < 0 ? ' minus' : ''}`, style: { '--team': teams[e.teamId].color } },
       `${teams[e.teamId].name} ${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`)),
   );
+}
+
+// ---------------------------------------------------------------- Handys
+
+function teamById(game, id) {
+  return game.teams.find((t) => t.id === id) || null;
+}
+
+/** Oben auf dem Frage-Bildschirm: Buzzer frei / wer ist dran / Antwort aufs Handy. */
+function renderPhoneTag(game, ps, intro) {
+  if (ps.mode === 'buzzer') {
+    const active = teamById(game, ps.active);
+    if (active && !intro) {
+      return h('div', { class: 'turn-tag buzzed', style: { '--team': active.color } }, '🔔 ', h('strong', {}, active.name), ' antwortet!');
+    }
+    return h('div', { class: 'turn-tag phone' }, '📱 Buzzer! Wer es weiß, drückt zuerst');
+  }
+  return h('div', { class: 'turn-tag phone' }, '📱 Antwort aufs Handy – das erste richtige Team gewinnt');
+}
+
+/** Während der Frage: Buzzer-Reihenfolge bzw. wer schon eingeloggt hat (ohne die Antworten zu verraten). */
+function renderPhoneProgress(game, q, cur, ps) {
+  if (ps.mode === 'buzzer') {
+    const list = cur.phone.buzzes.map((b) => b.teamId);
+    if (!list.length) return null;
+    return h('div', { class: 'guess-chips phone-chips' },
+      list.map((id, i) => {
+        const t = teamById(game, id);
+        if (!t) return null;
+        const wrong = ps.wrong.includes(id);
+        return h('span', {
+          class: `guess-chip${wrong ? ' wrong' : ''}${id === ps.active ? ' active' : ''}`,
+          style: { '--team': t.color }, 'data-flip': `${cur.qid}:b:${id}`,
+        }, `${i + 1}. ${t.name}`);
+      }),
+    );
+  }
+  if (q.type === 'estimate') return null; // zeigt renderGuessCount
+  if (!ps.order.length) return null;
+  return h('div', { class: 'guess-chips phone-chips' },
+    h('span', { class: 'guess-label' }, `🔒 ${ps.order.length} von ${game.teams.length} eingeloggt`),
+    ps.order.map((id, i) => {
+      const t = teamById(game, id);
+      return t ? h('span', { class: 'guess-chip', style: { '--team': t.color }, 'data-flip': `${cur.qid}:a:${id}` }, `${i + 1}. ${t.name}`) : null;
+    }),
+  );
+}
+
+/** Nach der Auflösung: alle eingeloggten Antworten in der Reihenfolge der Abgabe. */
+function renderPhoneAnswers(game, q, cur, ps) {
+  if (ps.mode !== 'input' || q.type === 'estimate' || !ps.order.length) return null;
+  const unit = q.type === 'audio' ? 'Ausschnitt' : 'Hinweis';
+  return h('div', { class: 'phone-answers', 'data-flip': `${cur.qid}:answers` },
+    ps.order.map((id, i) => {
+      const t = teamById(game, id);
+      const a = cur.phone.answers[id];
+      if (!t || !a) return null;
+      const win = ps.winners.includes(id);
+      const right = ps.marked.includes(id);
+      return h('div', { class: `pa-row${win ? ' win' : right ? ' right' : ''}`, style: { '--team': t.color, '--d': `${0.3 + i * 0.12}s` } },
+        h('span', { class: 'pa-team' }, t.name),
+        h('span', { class: 'pa-text' }, a.text),
+        h('span', { class: 'pa-when' }, a.after ? `nach ${unit} ${a.after}` : 'sofort'),
+        h('span', { class: 'pa-mark' }, win ? '🏆' : right ? '✔' : '✘'),
+      );
+    }),
+  );
+}
+
+/** QR-Code zum Mitspielen (am Brett mit Taste Q). */
+function renderJoin(game, phone) {
+  const clients = phone?.clients || {};
+  return h('div', { class: 'join-overlay', 'data-flip': 'join' },
+    h('h2', {}, '📱 Mit dem Handy mitspielen'),
+    phone?.qr
+      ? h('div', { class: 'join-body' },
+          qrImage(phone.qr, 'join-qr'),
+          h('div', { class: 'join-side' },
+            h('p', { class: 'join-step' }, '1. Ins WLAN dieses Laptops gehen'),
+            h('p', { class: 'join-step' }, '2. QR-Code scannen oder eintippen:'),
+            h('p', { class: 'join-url' }, phone.url.replace(/^http:\/\//, '').replace(/\/$/, '')),
+            h('p', { class: 'join-step' }, '3. Euer Team antippen'),
+            h('div', { class: 'join-teams' },
+              game.teams.map((t) => h('span', { class: `join-team${clients[t.id] ? ' on' : ''}`, style: { '--team': t.color } },
+                t.name, clients[t.id] ? ` · 📱${clients[t.id] > 1 ? ` ${clients[t.id]}` : ''}` : '')),
+            ),
+          ),
+        )
+      : h('p', { class: 'join-step' }, phone?.error || 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden.'),
+  );
+}
+
+function qrImage(svg, cls) {
+  return h('img', { class: cls, alt: 'QR-Code', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
 }
 
 // ---------------------------------------------------------------- Fragen
@@ -294,6 +396,9 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       add(h('div', { class: 'q-prompt' }, multiline(q.prompt)));
   }
 
+  const ps = phoneState(quiz, game);
+  if (ps && !showAnswer) add(renderPhoneProgress(game, q, cur, ps));
+
   const extra = q.type === 'blitz' ? [] : (q.extraHints || []).slice(0, cur.extra || 0);
   if (extra.length) {
     add(
@@ -322,6 +427,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
           : null,
       ),
       q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
+      ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),
     );
   }
@@ -378,7 +484,7 @@ function renderNumberLine(game, q, cur) {
 // ---------------------------------------------------------------- Kategorien-Intro
 
 /** Vor dem Spiel: Titel, dann jede Kategorie mit einem erklärenden Satz (wie die Intro-Folien der PowerPoint-Vorlage). */
-function renderIntro(quiz, game) {
+function renderIntro(quiz, game, phone) {
   const slides = introSlides(quiz, game);
   const step = Math.min(game.intro.step, slides.length - 1);
   const slide = slides[step];
@@ -397,6 +503,9 @@ function renderIntro(quiz, game) {
             h('span', { class: 'ci-teams-label' }, 'Heute spielen:'),
             game.teams.map((t, i) => h('span', { class: 'ci-team', style: { '--team': t.color, '--d': `${0.9 + cats.length * 0.12 + i * 0.1}s` } }, t.name)),
           )
+        : null,
+      game.phones && phone?.qr
+        ? h('div', { class: 'ci-join' }, qrImage(phone.qr, 'ci-qr'), h('span', {}, '📱 Mitspielen:', h('br'), phone.url.replace(/^http:\/\//, '').replace(/\/$/, '')))
         : null,
     );
   }

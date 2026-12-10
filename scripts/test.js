@@ -510,4 +510,164 @@ await test('Kategorien-Intro: Folien, Erklärungen und Blättern', () => {
   engine.dispose();
 });
 
+// ---------------------------------------------------------------- Handys
+
+const { phoneState, phoneView } = await import('../src/renderer/game/engine.js');
+const { phoneModeFor } = await import('../src/shared/model.js');
+
+function phoneEngine(questions, answerMode = 'team', jokers = []) {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', answerMode, questions, kidsQuestions: [{ id: 'k1', points: 50, answer: 'k' }] }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], jokers: false, phones: true });
+  game.jokers = jokers;
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau, gruen] = game.teams.map((t) => t.id);
+  return { quiz, engine, game, rot, blau, gruen, scores: () => teamScores(game), done: () => engine.dispose() };
+}
+
+await test('Handy-Modus nach Fragetyp', () => {
+  assert.equal(phoneModeFor({ type: 'standard' }), 'buzzer');
+  assert.equal(phoneModeFor({ type: 'reveal' }), 'input');
+  assert.equal(phoneModeFor({ type: 'estimate' }), 'input');
+  assert.equal(phoneModeFor({ type: 'blitz', phoneMode: 'buzzer' }), 'off');
+  assert.equal(phoneModeFor({ type: 'standard' }, true), 'off');
+  assert.equal(phoneModeFor({ type: 'standard', phoneMode: 'input' }), 'input');
+  assert.equal(normalizeQuiz({ format: 'bibelquiz', categories: [{ questions: [{ phoneMode: 'quatsch' }] }] }).categories[0].questions[0].phoneMode, 'auto');
+});
+
+await test('Buzzer: erster drückt, falsch → nächster, richtig → Punkte', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
+  engine.openQuestion('q1');
+  assert.equal(game.current.phone.mode, 'buzzer');
+  assert.equal(engine.phoneBuzz(gruen).ok, false); // Frage noch nicht gezeigt
+  engine.next();
+  engine.phoneBuzz(gruen); engine.phoneBuzz(rot); engine.phoneBuzz(gruen);
+  assert.deepEqual(phoneState(quiz, game).queue, [gruen, rot]);
+  assert.equal(phoneState(quiz, game).active, gruen);
+  engine.judge(false); // J/N gehen an das Team am Buzzer
+  assert.equal(phoneState(quiz, game).active, rot);
+  assert.equal(engine.phoneBuzz(gruen).ok, true); // nochmal drücken ändert nichts
+  assert.deepEqual(phoneState(quiz, game).queue, [rot]);
+  engine.judge(true);
+  assert.equal(scores()[rot], 100);
+  assert.equal(scores()[gruen], 0);
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(engine.phoneBuzz(blau).ok, false);
+  engine.phoneReset();
+  assert.equal(scores()[rot], 0);
+  assert.equal(phoneState(quiz, game).active, gruen);
+  done();
+});
+
+await test('Buzzer auf Jokerfeld: richtig doppelt, falsch halber Abzug', () => {
+  const { engine, rot, blau, scores, done } = phoneEngine([{ id: 'q1', points: 200, answer: 'x' }], 'team', ['q1']);
+  engine.openQuestion('q1'); engine.next();
+  engine.phoneBuzz(rot); engine.phoneBuzz(blau);
+  engine.phoneJudge(false); engine.phoneJudge(true);
+  assert.equal(scores()[rot], -100);
+  assert.equal(scores()[blau], 400);
+  done();
+});
+
+await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'reveal', points: 300, answer: 'Mose', hints: ['a', 'b'] }]);
+  engine.openQuestion('q1'); engine.next(); engine.next(); // Hinweis 1
+  assert.equal(engine.phoneAnswer(gruen, '  Mose ').ok, true);
+  assert.equal(engine.phoneAnswer(gruen, 'Aaron').ok, false);
+  assert.equal(engine.phoneAnswer(rot, '').ok, false);
+  engine.next(); // Hinweis 2
+  engine.phoneAnswer(rot, 'Aaron');
+  engine.phoneAnswer(blau, 'mose');
+  assert.equal(game.current.phone.answers[gruen].text, 'Mose');
+  assert.equal(game.current.phone.answers[gruen].after, 1);
+  assert.equal(game.current.phone.answers[blau].after, 2);
+  assert.deepEqual(phoneState(quiz, game).order, [gruen, rot, blau]);
+  engine.phoneMark(blau); engine.phoneMark(gruen);
+  engine.next(); // alle Hinweise gezeigt → Auflösen
+  assert.equal(game.current.phase, 'answer');
+  assert.deepEqual(game.current.phone.winners, [gruen]);
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [0, 0, 300]);
+  // Handys sehen keine fremden Antworten
+  const view = phoneView(quiz, game);
+  assert.equal(JSON.stringify(view).includes('Aaron'), false);
+  assert.equal(view.question.answer, 'Mose');
+  done();
+});
+
+await test('Eingabe bei „Alle Teams“: jedes markierte Team bekommt Punkte', () => {
+  const { engine, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'emoji', points: 100, answer: 'x', hints: ['🐟'] }], 'all');
+  engine.openQuestion('q1'); engine.next();
+  for (const id of [rot, blau, gruen]) engine.phoneAnswer(id, 'x');
+  engine.phoneMark(rot); engine.phoneMark(gruen);
+  engine.phoneFinish();
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [100, 0, 100]);
+  done();
+});
+
+await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => {
+  const { engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'estimate', points: 200, answer: '969 Jahre', estimate: { value: 969 } }]);
+  engine.openQuestion('q1'); engine.next();
+  assert.equal(engine.phoneAnswer(rot, 'sehr alt').ok, false);
+  engine.phoneAnswer(rot, '900'); engine.phoneAnswer(blau, 'ca. 1.000'); engine.phoneAnswer(gruen, '500');
+  assert.equal(game.current.guesses[blau], 1000);
+  engine.next();
+  assert.deepEqual(game.current.phone.winners, [blau]);
+  assert.equal(scores()[blau], 200);
+  done();
+});
+
+await test('Antwortart umschalten und Kinderfrage ohne Handys', () => {
+  const { engine, game, rot, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
+  engine.openQuestion('k1');
+  assert.equal(game.current.phone, undefined);
+  engine.openQuestion('q1');
+  engine.setPhoneMode('input');
+  assert.equal(game.current.phone.mode, 'input');
+  engine.next(); engine.phoneAnswer(rot, 'x');
+  engine.setPhoneMode('buzzer'); // schon eingeloggt → bleibt
+  assert.equal(game.current.phone.mode, 'input');
+  engine.setPhones(false);
+  engine.closeQuestion(); engine.openQuestion('q1');
+  assert.equal(game.current.phone, undefined);
+  done();
+});
+
+await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () => {
+  const { PhoneServer, lanAddress } = await import('../src/main/phones.js');
+  assert.equal(lanAddress({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en0: [{ family: 'IPv4', address: '192.168.178.20', internal: false }] }), '192.168.178.20');
+  const actions = [];
+  let counts = null;
+  const server = new PhoneServer({
+    onAction: async (msg) => (actions.push(msg), { ok: msg.type === 'buzz' }),
+    onClients: (c) => (counts = c),
+  });
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const page = await fetch(base + '/');
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /BUZZ!/);
+    server.setState({ gameId: 'g1', teams: [] });
+    const ctrl = new AbortController();
+    const sse = await fetch(base + '/api/events?team=t1', { signal: ctrl.signal });
+    const reader = sse.body.getReader();
+    const first = new TextDecoder().decode((await reader.read()).value);
+    assert.match(first, /"gameId":"g1"/);
+    assert.deepEqual(counts, { t1: 1 });
+    server.setState({ gameId: 'g2', teams: [] });
+    const second = new TextDecoder().decode((await reader.read()).value);
+    assert.match(second, /"gameId":"g2"/);
+    const buzz = await (await fetch(base + '/api/buzz', { method: 'POST', body: JSON.stringify({ teamId: 't1' }) })).json();
+    assert.deepEqual(buzz, { ok: true });
+    await fetch(base + '/api/answer', { method: 'POST', body: JSON.stringify({ teamId: 't1', text: 'Mose' }) });
+    assert.deepEqual(actions, [{ type: 'buzz', teamId: 't1', text: '' }, { type: 'answer', teamId: 't1', text: 'Mose' }]);
+    const bad = await (await fetch(base + '/api/answer', { method: 'POST', body: 'kein json' })).json();
+    assert.equal(bad.ok, false);
+    ctrl.abort();
+  } finally {
+    await server.stop();
+  }
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

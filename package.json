@@ -15,5 +15,8 @@
   "private": true,
   "devDependencies": {
     "electron": "^38.8.6"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

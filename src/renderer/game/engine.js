@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songFile, estimateValue, parseNumber } from '../../shared/model.js';
+import { newId, halfPoints, songFile, estimateValue, parseNumber, phoneModeFor } from '../../shared/model.js';
 
 export { parseNumber };
 import { SoundPlayer } from './sound.js';
@@ -10,10 +10,12 @@ import { SoundPlayer } from './sound.js';
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
 
-export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false }) {
+export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false, phones = false }) {
   const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
     jokers: jokers ? pickJokers(quiz, list.length) : [],
+    phones: Boolean(phones),
+    showJoin: false,
     finale: null,
     intro: intro ? { step: 0 } : null,
     id: newId('game'),
@@ -139,7 +141,7 @@ export function answerMode(found) {
 export function judgeState(quiz, game) {
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
-  if (!found || found.q.type === 'blitz') return null;
+  if (!found || found.q.type === 'blitz' || cur.phone) return null;
   const mode = answerMode(found);
   const j = cur.judge || {};
   const stealOpen = mode === 'team' && Boolean(j.steal);
@@ -170,6 +172,97 @@ export function currentPoints(quiz, game) {
   return jokerPoints(game, found.q);
 }
 
+// ---------------------------------------------------------------- Handys
+
+/** Leerer Handy-Zustand einer Frage. */
+function newPhoneState(mode) {
+  return { mode, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [] };
+}
+
+/** Fortschritt der Frage (wie viele Hinweise/Ausschnitte schon zu sehen sind) – zeigt, wie früh ein Team abgegeben hat. */
+export function questionProgress(q, cur) {
+  if (!cur || cur.phase === 'intro') return 0;
+  if (q?.type === 'audio') return Math.max(0, cur.audioStage + 1);
+  return cur.step || 0;
+}
+
+/**
+ * Handy-Lage der offenen Frage (für Moderation, Bühne und Handys):
+ *  - mode      'buzzer' | 'input'
+ *  - open      es darf gerade gebuzzert bzw. eingeloggt werden
+ *  - active    Buzzer: Team, das gerade antworten darf
+ *  - queue     Buzzer: Reihenfolge der Teams, die gedrückt haben (ohne die, die falsch lagen)
+ *  - order     Eingabe: Teams in der Reihenfolge ihrer Abgabe
+ */
+export function phoneState(quiz, game) {
+  const cur = game.current;
+  const p = cur?.phone;
+  if (!p) return null;
+  const found = findQuestion(quiz, cur.qid);
+  const open = !p.done && cur.phase === 'question';
+  const queue = p.buzzes.map((b) => b.teamId).filter((id) => !p.wrong.includes(id));
+  const order = Object.entries(p.answers).sort((a, b) => a[1].at - b[1].at).map(([id]) => id);
+  return {
+    mode: p.mode,
+    open,
+    active: p.mode === 'buzzer' && !p.done ? queue[0] || null : null,
+    queue,
+    wrong: p.wrong,
+    order,
+    marked: p.marked,
+    done: p.done,
+    winners: p.winners,
+    kind: found?.q.type === 'estimate' ? 'number' : 'text',
+    rule: phoneRule(found, p.mode),
+  };
+}
+
+/** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
+export function phoneRule(found, mode) {
+  if (!found) return '';
+  if (mode === 'buzzer') return 'Wer zuerst buzzert, antwortet. Falsch → das nächste Team ist dran.';
+  if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
+  if (answerMode(found) === 'all') return 'Jedes Team mit richtiger Antwort bekommt die Punkte.';
+  return 'Das erste Team mit richtiger Antwort bekommt die Punkte – früh einloggen lohnt sich, ändern geht nicht.';
+}
+
+/** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
+export function phoneView(quiz, game) {
+  const scores = teamScores(game);
+  const view = {
+    gameId: game.id,
+    title: quiz.title,
+    teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: scores[t.id] })),
+    question: null,
+  };
+  const cur = game.current;
+  const st = phoneState(quiz, game);
+  if (!cur || !st) return view;
+  const { cat, q } = findQuestion(quiz, cur.qid);
+  const answered = Object.fromEntries(Object.entries(cur.phone.answers).map(([id, a]) => [id, { at: a.at, after: a.after }]));
+  view.question = {
+    id: cur.qid,
+    cat: cat.name,
+    color: cat.color,
+    points: jokerPoints(game, q),
+    joker: isJoker(game, q.id),
+    phase: cur.phase,
+    prompt: cur.phase === 'intro' ? '' : q.type === 'emoji' || q.type === 'reveal' ? '' : String(q.prompt || ''),
+    mode: st.mode,
+    kind: st.kind,
+    open: st.open,
+    rule: st.rule,
+    active: st.active,
+    queue: st.queue,
+    wrong: st.wrong,
+    answered,
+    done: st.done,
+    winners: st.winners,
+    answer: cur.phase === 'answer' ? String(q.answer || '') : '',
+  };
+  return view;
+}
+
 export class GameEngine {
   constructor(quiz, game, { onChange, mediaUrl }) {
     this.quiz = quiz;
@@ -182,6 +275,8 @@ export class GameEngine {
     game.jokers ||= [];
     game.finale ||= null;
     game.intro ||= null;
+    game.phones = Boolean(game.phones);
+    game.showJoin = Boolean(game.showJoin);
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -224,6 +319,9 @@ export class GameEngine {
     this.game.flash = null;
     this.game.finale = null;
     this.game.intro = null;
+    this.game.showJoin = false;
+    const mode = this.game.phones ? phoneModeFor(found.q, found.isKids) : 'off';
+    if (mode !== 'off') this.game.current.phone = newPhoneState(mode);
     if (isJoker(this.game, qid)) this.sound.playJingle('joker');
     if (found.q.type === 'blitz') {
       this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
@@ -256,10 +354,12 @@ export class GameEngine {
           return;
         }
         this.sound.stop();
+        if (cur.phone && !cur.phone.done) return this.phoneFinish();
         cur.phase = 'answer';
       } else if (cur.step < stepCount(q)) {
         cur.step += 1;
       } else {
+        if (cur.phone && !cur.phone.done) return this.phoneFinish();
         cur.phase = 'answer';
       }
     } else if (cur.phase === 'answer') {
@@ -327,6 +427,7 @@ export class GameEngine {
 
   /** Antwort des Teams, das dran ist, bewerten. Richtig → Punkte automatisch buchen. */
   judge(correct) {
+    if (this.game.current?.phone) return this.phoneJudge(correct);
     const cur = this.game.current;
     const found = this.currentQuestion;
     const st = judgeState(this.quiz, this.game);
@@ -439,6 +540,151 @@ export class GameEngine {
     }
   }
 
+  // ---------- Handys ----------
+
+  /** Handys im laufenden Spiel ein-/ausschalten (gilt ab der nächsten Frage). */
+  setPhones(on) {
+    this.game.phones = Boolean(on);
+    if (!on) this.game.showJoin = false;
+    this.changed();
+  }
+
+  /** QR-Code zum Mitspielen auf dem Beamer zeigen (nur am Brett). */
+  toggleJoin(on) {
+    const want = on ?? !this.game.showJoin;
+    this.game.showJoin = Boolean(want && this.game.phones);
+    if (this.game.showJoin) this.game.showScores = false;
+    this.changed();
+  }
+
+  /** Antwortart der offenen Frage umschalten – solange noch niemand gebuzzert oder eingeloggt hat. */
+  setPhoneMode(mode) {
+    const cur = this.game.current;
+    if (!cur || this.currentQuestion?.q.type === 'blitz') return;
+    const p = cur.phone;
+    if (p && (p.buzzes.length || Object.keys(p.answers).length || p.done)) return;
+    cur.phone = mode === 'buzzer' || mode === 'input' ? newPhoneState(mode) : null;
+    cur.judge = null;
+    this.changed();
+  }
+
+  /** Ein Handy hat gebuzzert. Liefert { ok, error }. */
+  phoneBuzz(teamId) {
+    const cur = this.game.current;
+    const p = cur?.phone;
+    if (!p || p.mode !== 'buzzer') return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
+    if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
+    if (p.done || cur.phase !== 'question') return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
+    if (p.buzzes.some((b) => b.teamId === teamId)) return { ok: true };
+    const wasFree = !phoneState(this.quiz, this.game).active;
+    p.buzzes.push({ teamId, at: Date.now(), after: questionProgress(this.currentQuestion.q, cur) });
+    if (wasFree) {
+      // Erster Buzzer: Lied anhalten, Signal spielen
+      if (cur.audioPlayingUntil || cur.audioFull) this.stopAudioSilently();
+      this.sound.playJingle('buzz');
+    }
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Buzzer: Antwort des Teams, das gerade dran ist, bewerten. */
+  phoneJudge(correct) {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    const st = phoneState(this.quiz, this.game);
+    if (!found || !st || st.mode !== 'buzzer' || !st.active) return;
+    const { q } = found;
+    const teamId = st.active;
+    if (correct) {
+      const pts = jokerPoints(this.game, q);
+      if (pts) this.award(teamId, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'Buzzer: richtig', true);
+      cur.phone.done = true;
+      cur.phone.winners = [teamId];
+      if (q.type === 'audio') this.stopAudioSilently();
+      cur.phase = 'answer';
+      this.flash('good');
+    } else {
+      const minus = jokerPenalty(this.game, q);
+      if (minus) this.award(teamId, -minus, 'Joker: Abzug', true);
+      cur.phone.wrong.push(teamId);
+      this.flash('bad');
+    }
+    this.changed();
+  }
+
+  /** Ein Handy loggt eine Antwort ein (endgültig). Liefert { ok, error }. */
+  phoneAnswer(teamId, text) {
+    const cur = this.game.current;
+    const p = cur?.phone;
+    const found = this.currentQuestion;
+    if (!p || p.mode !== 'input' || !found) return { ok: false, error: 'Gerade kann man nichts einloggen.' };
+    if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
+    if (p.done || cur.phase !== 'question') return { ok: false, error: 'Einloggen ist gerade nicht möglich.' };
+    if (p.answers[teamId]) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
+    const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (!clean) return { ok: false, error: 'Bitte eine Antwort eingeben.' };
+    if (found.q.type === 'estimate') {
+      const n = parseNumber(clean);
+      if (!Number.isFinite(n)) return { ok: false, error: 'Bitte eine Zahl eingeben.' };
+      cur.guesses ||= {};
+      cur.guesses[teamId] = n;
+    }
+    p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur) };
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Eingabe: Antwort eines Teams als richtig markieren bzw. die Markierung zurücknehmen. */
+  phoneMark(teamId) {
+    const p = this.game.current?.phone;
+    if (!p || p.mode !== 'input' || p.done || !p.answers[teamId]) return;
+    const i = p.marked.indexOf(teamId);
+    if (i >= 0) p.marked.splice(i, 1);
+    else p.marked.push(teamId);
+    this.changed();
+  }
+
+  /**
+   * Auflösen: Punkte vergeben und die Antwort zeigen.
+   * Eingabe: Schätzfrage → nächster Tipp; „Alle Teams“ → jedes markierte Team; sonst das zuerst eingeloggte markierte Team.
+   * Buzzer: niemand hatte recht → keine Punkte.
+   */
+  phoneFinish() {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    const p = cur?.phone;
+    if (!p || !found || p.done) return;
+    const { q } = found;
+    let winners = [];
+    if (p.mode === 'input') {
+      const st = phoneState(this.quiz, this.game);
+      const marked = st.order.filter((id) => p.marked.includes(id));
+      if (q.type === 'estimate' && !marked.length) winners = closestTeams(q, cur.guesses);
+      else if (q.type === 'estimate' || answerMode(found) === 'all') winners = marked;
+      else winners = marked.slice(0, 1);
+      const pts = jokerPoints(this.game, q);
+      for (const id of winners) if (pts) this.award(id, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt', true);
+    }
+    p.done = true;
+    p.winners = winners;
+    if (q.type === 'audio') this.stopAudioSilently();
+    cur.phase = 'answer';
+    this.flash(winners.length ? 'good' : 'bad');
+    this.changed();
+  }
+
+  /** Handy-Bewertung zurücknehmen (gebuchte Punkte weg, Buzzer/Antworten bleiben). */
+  phoneReset() {
+    const cur = this.game.current;
+    const p = cur?.phone;
+    if (!p) return;
+    this.game.log = this.game.log.filter((e) => !(e.qid === cur.qid && e.auto));
+    Object.assign(p, { done: false, winners: [], wrong: [] });
+    this.game.flash = null;
+    if (cur.phase === 'answer') cur.phase = 'question';
+    this.changed();
+  }
+
   // ---------- Kategorien-Intro ----------
 
   /** Intro starten bzw. beenden (nur am Brett). */
@@ -448,6 +694,7 @@ export class GameEngine {
     this.game.intro = want ? { step: 0 } : null;
     if (want) {
       this.game.finale = null;
+      this.game.showJoin = false;
       this.game.showScores = false;
       this.sound.playJingle('reveal');
     }
@@ -474,7 +721,7 @@ export class GameEngine {
     const want = on ?? !this.game.finale;
     if (want && this.game.current) this.closeQuestion();
     this.game.finale = want ? { step: 0 } : null;
-    if (want) this.game.intro = null;
+    if (want) { this.game.intro = null; this.game.showJoin = false; }
     this.game.showScores = false;
     if (want) this.sound.playJingle('drumroll');
     this.changed();

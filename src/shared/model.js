@@ -20,6 +20,28 @@ export const QUESTION_TYPES = {
   estimate: { label: 'Schätzfrage', icon: '🔢' },
 };
 
+/**
+ * Handy-Modus (nur wenn beim Spielstart „Handys“ eingeschaltet ist): wie antworten die Teams auf diese Frage?
+ *  - auto    nach Fragetyp (siehe phoneModeFor)
+ *  - buzzer  wer zuerst drückt, antwortet laut
+ *  - input   jedes Team loggt seine Antwort auf dem Handy ein; das erste richtige Team gewinnt
+ *  - off     ohne Handys wie gewohnt
+ */
+export const PHONE_MODES = {
+  auto: 'Automatisch',
+  buzzer: '🔔 Buzzer',
+  input: '✍ Antwort eintippen',
+  off: 'Ohne Handys',
+};
+
+/** Handy-Modus einer Frage: Buzzer bei normalen Fragen, Eingabe bei Hinweis-, Lied- und Schätzfragen, aus bei Blitzrunde/Kinderfrage. */
+export function phoneModeFor(q, isKids = false) {
+  if (!q || q.type === 'blitz') return 'off';
+  if (q.phoneMode && q.phoneMode !== 'auto' && PHONE_MODES[q.phoneMode]) return q.phoneMode;
+  if (isKids) return 'off';
+  return q.type === 'standard' ? 'buzzer' : 'input';
+}
+
 export const DEFAULT_COLORS = ['#7030A0', '#00A651', '#E8731A', '#0070C0', '#E02020', '#0F8B8D', '#B8860B', '#1F1F1F'];
 
 let counter = 0;
@@ -114,6 +136,7 @@ export function createQuestion(type = 'standard', points = 100) {
     othersCanAnswer: false,
     extraHints: [],
     song: null,
+    phoneMode: 'auto',
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
@@ -158,6 +181,7 @@ function normalizeQuestion(raw) {
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
   q.song = q.song && typeof q.song === 'object' ? { file: q.song.file || null, url: String(q.song.url || '') } : null;
+  if (!PHONE_MODES[q.phoneMode]) q.phoneMode = 'auto';
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
   if (type === 'estimate') {

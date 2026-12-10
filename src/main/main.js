@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Library } from './library.js';
 import { GameStore } from './games.js';
+import QRCode from 'qrcode';
+import { PhoneServer } from './phones.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -39,6 +41,9 @@ let games;
 let mainWin = null;
 let beamerWin = null;
 let lastBroadcast = null;
+let phones = null;
+const phoneReplies = new Map();
+let phoneSeq = 0;
 
 const webPreferences = {
   preload: path.join(__dirname, 'preload.cjs'),
@@ -156,6 +161,31 @@ async function capture(win, file) {
   await fs.writeFile(path.resolve(file), img.toPNG());
 }
 
+// ---------------------------------------------------------------- Handys
+
+/** Handy-Server: Aktionen der Handys gehen an die Moderation, die Antwort geht zurück ans Handy. */
+function phoneServer() {
+  phones ||= new PhoneServer({
+    onAction: (msg) =>
+      new Promise((resolve) => {
+        if (!mainWin || mainWin.isDestroyed()) return resolve({ ok: false, error: 'Das Quiz ist gerade nicht offen.' });
+        const id = ++phoneSeq;
+        const timer = setTimeout(() => {
+          phoneReplies.delete(id);
+          resolve({ ok: false, error: 'Das Quiz antwortet gerade nicht.' });
+        }, 4000);
+        phoneReplies.set(id, (result) => {
+          clearTimeout(timer);
+          phoneReplies.delete(id);
+          resolve(result);
+        });
+        mainWin.webContents.send('phone:action', { id, ...msg });
+      }),
+    onClients: (counts) => mainWin?.webContents.send('phone:clients', counts),
+  });
+  return phones;
+}
+
 // ---------------------------------------------------------------- IPC
 
 function registerIpc() {
@@ -228,6 +258,15 @@ function registerIpc() {
   // Tasten im Beamer-Fenster werden an die Moderation weitergereicht
   ipcMain.on('beamer:key', (_e, key) => mainWin?.webContents.send('beamer:key', key));
 
+  ipcMain.handle('phone:start', async () => {
+    const server = phoneServer();
+    const { url } = await server.start();
+    const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
+    return { url, qr, clients: server.counts() };
+  });
+  ipcMain.on('phone:state', (_e, view) => phones?.setState(view));
+  ipcMain.on('phone:reply', (_e, id, result) => phoneReplies.get(id)?.(result));
+
   ipcMain.handle('window:fullscreen', (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (win) win.setFullScreen(!win.isFullScreen());
@@ -274,6 +313,10 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (!mainWin) createMainWindow();
   });
+});
+
+app.on('before-quit', () => {
+  phones?.stop();
 });
 
 app.on('window-all-closed', () => {

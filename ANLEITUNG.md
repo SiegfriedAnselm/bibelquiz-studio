@@ -142,6 +142,37 @@ So hat jedes Team die Chance, eins zu erwischen. Am Brett sieht man sie nicht; e
 - Die Moderation sieht am Brett, wie viele Joker noch versteckt sind, und unter „Wo liegen sie?“ die genauen Felder.
 - Wer keine Joker möchte, nimmt beim Spielstart den Haken bei **Jokerfelder verstecken** raus.
 
+### 📱 Handys als Buzzer
+
+Mit der **Desktop-App** können die Teams mit dem Handy mitspielen. Dann darf **jedes Team jede Frage beantworten**.
+Das Team, das dran ist, wählt weiterhin das Feld aus. Die Browser-Version kann das nicht, weil sie keinen eigenen Server im WLAN starten kann.
+
+**Einschalten:** Beim Spielstart den Haken bei **📱 Handys als Buzzer** setzen. Im laufenden Spiel geht es auch mit **📱 Handys an** in der oberen Leiste.
+
+**Verbinden:** Laptop und Handys müssen im **selben WLAN** sein. Der QR-Code steht auf der Titelfolie des Intros.
+Am Brett zeigst du ihn mit **📱 QR-Code auf dem Beamer zeigen** oder mit Taste **Q** groß an. Die Teams scannen ihn und tippen ihr Team an.
+Daneben steht die Adresse zum Eintippen (z. B. `192.168.178.20:8770`). Am Brett und in der Teamleiste siehst du, wie viele Handys pro Team verbunden sind.
+Fragt der Mac beim ersten Mal, ob das Programm eingehende Verbindungen annehmen darf, klickst du auf **Erlauben**.
+
+Es gibt zwei Arten, wie die Teams antworten:
+
+- **🔔 Buzzer** (Standard bei normalen Fragen): Sobald die Frage gezeigt wird, drücken die Teams auf den großen Knopf.
+  Wer zuerst drückt, antwortet laut. Du bewertest mit **✔ Richtig** / **✘ Falsch** (oder J / N).
+  Bei falsch ist automatisch das nächste Team in der Buzzer-Reihenfolge dran. Die Moderation sieht die Reihenfolge mit den Abständen in Sekunden.
+  Beim ersten Buzzer ertönt ein Signal und ein laufendes Lied stoppt.
+- **✍ Antwort eintippen** (Standard bei Emoji-, Hinweis-, Ohrwurm- und Schätzfragen): Jedes Team tippt seine Antwort ein und **loggt sie ein**, wann es will.
+  Ändern geht danach nicht mehr. Früh einloggen lohnt sich also, ist aber riskant.
+  Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.
+  - Normale Kategorie: Das **erste** Team mit richtiger Antwort bekommt die Punkte.
+  - „Alle Teams“-Kategorie: **jedes** richtige Team bekommt die Punkte.
+  - Schätzfrage: Der **nächste Tipp** gewinnt. Die Tipps landen automatisch im Zahlenstrahl.
+
+  Nach der Auflösung zeigt der Beamer alle Antworten mit ✔/✘ und dem Sieger 🏆.
+
+Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspielen** ein. Im Spiel kannst du sie umschalten, solange noch niemand gebuzzert oder eingeloggt hat.
+Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys.
+Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
+
 ### 🔢 Schätzfragen mit Zahlenstrahl
 
 Bei einer Schätzfrage stehen in der Moderation Eingabefelder für die **Tipps der Teams**. Der Beamer zeigt vorher nur, *wer* schon getippt hat.
@@ -177,9 +208,9 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | ← / Bild↑ | Einen Schritt zurück |
 | Esc | Zurück zum Brett |
 | Pfeiltasten + Enter | Am Brett ein Feld auswählen und öffnen |
-| J oder R | Antwort richtig |
-| N | Antwort falsch |
-| 1 – 9 | Punkte der Frage an Team 1–9. Bei „Alle Teams“ oder wenn die anderen Teams antworten dürfen: Team 1–9 als richtig markieren |
+| J oder R | Antwort richtig (bei Handys: das Team am Buzzer) |
+| N | Antwort falsch (bei Handys: das nächste gebuzzerte Team ist dran) |
+| 1 – 9 | Punkte der Frage an Team 1–9. Bei „Alle Teams“ oder wenn die anderen Teams antworten dürfen: Team 1–9 als richtig markieren (auch bei eingetippten Handy-Antworten) |
 | Umschalt + 1 – 9 | Punkte bei Team 1–9 abziehen |
 | Alt + 1 – 9 | Bonuspunkte an Team 1–9 |
 | Z | Letzte Punktebuchung rückgängig machen |
@@ -191,6 +222,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | L | Ganzes Lied abspielen / stoppen (Ohrwurm oder Lied zur Auflösung) |
 | E / Umschalt + E | Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden |
 | Enter / N | Blitzrunde: richtig / weiter |
+| Q | Am Brett: QR-Code zum Mitspielen mit dem Handy ein/aus |
 | F | Vollbild |
 | H | Hilfe |
 

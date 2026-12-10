@@ -3,6 +3,7 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
   estimateValue,
+  PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { renderStage } from '../game/stage.js';
@@ -393,6 +394,7 @@ export async function showEditor(root, quizId) {
                   h('br'), h('span', { class: 'muted small' }, `Wer dann richtig antwortet, bekommt die halben Punkte (${halfPoints(q.points)}).`)),
               ),
             ),
+        phoneField(q, kids),
       );
     }
     parts.push(field('Notizen für die Moderation', input(q, 'notes', { rows: 2 }), 'Nur in der Moderator-Ansicht sichtbar.'));
@@ -412,9 +414,21 @@ export async function showEditor(root, quizId) {
     regions.form.replaceChildren(h('h3', {}, kids ? '🧒 Kinderfrage bearbeiten' : 'Frage bearbeiten'), ...parts);
   }
 
+  /** Wie antworten die Teams auf dieser Frage, wenn Handys mitspielen? */
+  function phoneField(q, kids) {
+    const auto = phoneModeFor({ ...q, phoneMode: 'auto' }, kids);
+    return field('📱 Wenn Handys mitspielen',
+      h('select', { onchange: (e) => { q.phoneMode = e.target.value; touch(); } },
+        Object.entries(PHONE_MODES).map(([value, label]) =>
+          h('option', { value, selected: (q.phoneMode || 'auto') === value },
+            value === 'auto' ? `${label} (${PHONE_MODES[auto]})` : label)),
+      ),
+      'Buzzer: wer zuerst drückt, antwortet laut. Eintippen: jedes Team loggt eine Antwort ein, das erste richtige gewinnt.');
+  }
+
   function changeType(arr, q, type) {
     const fresh = createQuestion(type, q.points);
-    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer', 'extraHints', 'song'];
+    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer', 'extraHints', 'song', 'phoneMode'];
     for (const k of keep) fresh[k] = q[k];
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;

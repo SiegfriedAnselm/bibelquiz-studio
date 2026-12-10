@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14121c">
+<title>Bibelquiz – Buzzer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #14121c; color: #f4f1fa; --team: #7a6fa8;
+    display: flex; flex-direction: column; min-height: 100dvh;
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    background: color-mix(in srgb, var(--team) 35%, #14121c); border-bottom: 3px solid var(--team);
+  }
+  header .name { font-weight: 800; font-size: 1.15rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .score { font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  header button { background: none; border: 1px solid #ffffff44; color: inherit; border-radius: 8px; padding: 6px 10px; font-size: .85rem; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 18px; text-align: center; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  p { margin: 0; line-height: 1.4; }
+  .muted { color: #b9b2cc; }
+  .small { font-size: .9rem; }
+  .teams { display: grid; gap: 12px; width: 100%; max-width: 420px; }
+  .teams button {
+    font-size: 1.3rem; font-weight: 700; padding: 18px; border-radius: 14px; border: none; color: #fff;
+    background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000);
+  }
+  .chip { display: inline-block; padding: 4px 12px; border-radius: 99px; background: var(--cat, #555); font-weight: 700; }
+  .points { font-size: 2.4rem; font-weight: 900; }
+  .buzzer {
+    width: min(78vw, 340px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff3;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--team) 60%, #fff), var(--team) 55%, color-mix(in srgb, var(--team) 60%, #000));
+    color: #fff; font-size: 2.6rem; font-weight: 900; letter-spacing: .05em;
+    box-shadow: 0 12px 0 color-mix(in srgb, var(--team) 45%, #000), 0 0 60px color-mix(in srgb, var(--team) 50%, transparent);
+    transition: transform .06s;
+  }
+  .buzzer:active { transform: translateY(8px); box-shadow: 0 4px 0 color-mix(in srgb, var(--team) 45%, #000); }
+  .big { font-size: 2rem; font-weight: 900; }
+  .state-icon { font-size: 4rem; line-height: 1; }
+  .turn { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { transform: scale(1.06); } }
+  form { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+  input[type=text] {
+    font-size: 1.4rem; padding: 14px; border-radius: 12px; border: 2px solid #ffffff33; background: #221f2e; color: inherit; width: 100%;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--team); }
+  .send {
+    font-size: 1.3rem; font-weight: 800; padding: 16px; border-radius: 12px; border: none; color: #fff; background: var(--team);
+  }
+  .send.confirm { background: #e0a400; color: #1a1400; }
+  .send:disabled { opacity: .5; }
+  .prompt { font-size: 1.05rem; background: #ffffff10; border-radius: 12px; padding: 12px 14px; max-width: 440px; white-space: pre-line; }
+  .error { color: #ff8a80; font-weight: 600; min-height: 1.2em; }
+  .answer-box { background: #ffffff12; border-radius: 12px; padding: 12px 16px; max-width: 440px; }
+  .good { color: #69f0ae; }
+  .bad { color: #ff8a80; }
+  .offline {
+    position: fixed; left: 0; right: 0; bottom: 0; background: #b71c1c; color: #fff; text-align: center; padding: 8px; font-weight: 600;
+    transform: translateY(100%); transition: transform .3s;
+  }
+  .offline.show { transform: none; }
+</style>
+</head>
+<body>
+<header id="head" hidden>
+  <span class="name" id="teamName"></span>
+  <span class="score" id="teamScore"></span>
+  <button id="switchTeam" type="button">Team wechseln</button>
+</header>
+<main id="main"><p class="muted">Verbinde …</p></main>
+<div class="offline" id="offline">Keine Verbindung zum Quiz – versuche es erneut …</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const main = $('main');
+let view = null;
+let teamId = null;
+let source = null;
+let lastKey = null;
+let confirmTimer = null;
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c);
+  return el;
+}
+
+const storeKey = () => `bibelquiz-team:${view?.gameId || ''}`;
+const myTeam = () => view?.teams.find((t) => t.id === teamId) || null;
+const answerKey = (qid) => `bibelquiz-answer:${view?.gameId}:${qid}`;
+
+function connect() {
+  source?.close();
+  source = new EventSource(`/api/events${teamId ? `?team=${encodeURIComponent(teamId)}` : ''}`);
+  source.addEventListener('state', (e) => {
+    $('offline').classList.remove('show');
+    const next = JSON.parse(e.data);
+    const gameChanged = next && view && next.gameId !== view.gameId;
+    view = next;
+    if (view && (!teamId || gameChanged)) {
+      const saved = localStorage.getItem(storeKey());
+      if (saved && view.teams.some((t) => t.id === saved)) return chooseTeam(saved);
+      if (gameChanged) return chooseTeam(null);
+    }
+    render();
+  });
+  source.addEventListener('error', () => $('offline').classList.add('show'));
+}
+
+function chooseTeam(id) {
+  teamId = id;
+  if (view) {
+    if (id) localStorage.setItem(storeKey(), id);
+    else localStorage.removeItem(storeKey());
+  }
+  lastKey = null;
+  connect();
+  render();
+}
+$('switchTeam').addEventListener('click', () => chooseTeam(null));
+
+async function post(path, body) {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await res.json();
+  } catch {
+    return { ok: false, error: 'Keine Verbindung zum Quiz.' };
+  }
+}
+
+function render() {
+  const team = myTeam();
+  const head = $('head');
+  if (!view) {
+    head.hidden = true;
+    return screen('wait', () => [h('h1', {}, '📱 Bibelquiz'), h('p', { class: 'muted' }, 'Das Quiz hat noch nicht begonnen. Gleich geht es los!')]);
+  }
+  if (!team) {
+    head.hidden = true;
+    document.body.style.setProperty('--team', '#7a6fa8');
+    return screen(`pick:${view.teams.map((t) => t.id + t.name).join()}`, () => [
+      h('h1', {}, view.title),
+      h('p', { class: 'muted' }, 'Zu welchem Team gehört ihr?'),
+      h('div', { class: 'teams' }, view.teams.map((t) =>
+        h('button', { type: 'button', style: { '--c': t.color }, onclick: () => chooseTeam(t.id) }, t.name))),
+    ]);
+  }
+  head.hidden = false;
+  document.body.style.setProperty('--team', team.color);
+  $('teamName').textContent = team.name;
+  $('teamScore').textContent = String(team.score);
+
+  const q = view.question;
+  if (!q) return screen('board', () => [h('div', { class: 'state-icon' }, '⏳'), h('p', { class: 'big' }, 'Gleich kommt die nächste Frage'), h('p', { class: 'muted' }, 'Schaut auf den Beamer.')]);
+
+  const head2 = () => h('div', {}, h('span', { class: 'chip', style: { '--cat': q.color } }, q.cat), ' ', q.joker ? '🃏 ' : '', h('div', { class: 'points' }, String(q.points)));
+  const prompt = () => (q.prompt ? h('p', { class: 'prompt' }, q.prompt) : null);
+
+  if (q.done || q.phase === 'answer') {
+    const won = q.winners.includes(teamId);
+    return screen(`done:${q.id}:${won}:${q.answer}`, () => [
+      head2(),
+      h('div', { class: 'state-icon' }, won ? '🎉' : q.winners.length ? '🙈' : '🤷'),
+      h('p', { class: `big ${won ? 'good' : ''}` }, won ? `Richtig! +${q.points}` : 'Diesmal nicht'),
+      q.answer ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Lösung'), h('strong', {}, q.answer)) : null,
+      ownAnswer(q),
+    ]);
+  }
+  if (q.phase === 'intro') {
+    return screen(`intro:${q.id}`, () => [head2(), h('p', { class: 'muted' }, q.mode === 'buzzer' ? '🔔 Buzzer-Frage' : '✍ Antwort eintippen'), h('p', { class: 'small muted' }, q.rule)]);
+  }
+
+  if (q.mode === 'buzzer') {
+    if (q.wrong.includes(teamId)) return screen(`wrong:${q.id}`, () => [head2(), h('div', { class: 'state-icon' }, '✘'), h('p', { class: 'big bad' }, 'Leider falsch'), h('p', { class: 'muted' }, 'Bei dieser Frage seid ihr raus.')]);
+    const pos = q.queue.indexOf(teamId);
+    if (q.active === teamId) return screen(`turn:${q.id}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, 'Antwortet laut.')]);
+    if (pos > 0) return screen(`queue:${q.id}:${pos}`, () => [head2(), h('div', { class: 'state-icon' }, '✋'), h('p', { class: 'big' }, `Gedrückt – Platz ${pos + 1}`), h('p', { class: 'muted' }, 'Wenn die anderen falsch liegen, seid ihr dran.')]);
+    if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
+    return screen(`buzz:${q.id}`, () => [
+      head2(),
+      prompt(),
+      h('button', { class: 'buzzer', type: 'button', onclick: buzz }, 'BUZZ!'),
+      h('p', { class: 'error', id: 'err' }),
+    ]);
+  }
+
+  // Eingabe
+  if (q.answered[teamId]) {
+    return screen(`answered:${q.id}`, () => [
+      head2(),
+      h('div', { class: 'state-icon' }, '🔒'),
+      h('p', { class: 'big' }, 'Eingeloggt!'),
+      ownAnswer(q),
+      h('p', { class: 'muted small' }, `${Object.keys(q.answered).length} von ${view.teams.length} Teams haben eingeloggt.`),
+    ]);
+  }
+  if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
+  return screen(`input:${q.id}`, () => {
+    const input = h('input', {
+      type: 'text', id: 'answer', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 140,
+      placeholder: q.kind === 'number' ? 'Euer Tipp (Zahl)' : 'Eure Antwort',
+      inputmode: q.kind === 'number' ? 'decimal' : 'text',
+    });
+    const btn = h('button', { class: 'send', type: 'submit' }, '🔒 Einloggen');
+    const err = h('p', { class: 'error' });
+    const form = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) { err.textContent = 'Bitte erst eine Antwort eintippen.'; return; }
+        if (!btn.classList.contains('confirm')) {
+          btn.classList.add('confirm');
+          btn.textContent = 'Sicher? Nochmal tippen – ändern geht nicht mehr';
+          clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '🔒 Einloggen'; }, 4000);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        btn.disabled = true;
+        const res = await post('/api/answer', { teamId, text });
+        if (res.ok) {
+          localStorage.setItem(answerKey(q.id), text);
+          navigator.vibrate?.(60);
+        } else {
+          err.textContent = res.error || 'Hat nicht geklappt.';
+          btn.disabled = false;
+          btn.classList.remove('confirm');
+          btn.textContent = '🔒 Einloggen';
+        }
+      },
+    }, input, btn, err);
+    return [head2(), prompt(), form, h('p', { class: 'muted small' }, q.rule)];
+  });
+}
+
+function ownAnswer(q) {
+  const text = localStorage.getItem(answerKey(q.id));
+  return text ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Eure Antwort'), h('strong', {}, text)) : null;
+}
+
+async function buzz(e) {
+  navigator.vibrate?.(80);
+  e.currentTarget.disabled = true;
+  const res = await post('/api/buzz', { teamId });
+  if (!res.ok) {
+    const err = document.getElementById('err');
+    if (err) err.textContent = res.error || 'Hat nicht geklappt.';
+    e.currentTarget.disabled = false;
+  }
+}
+
+/** Bildschirm nur neu bauen, wenn er sich wirklich ändert – so bleibt ein angefangener Text im Eingabefeld stehen. */
+function screen(key, build) {
+  if (key === lastKey) return;
+  lastKey = key;
+  main.replaceChildren(...build().filter(Boolean));
+}
+
+connect();
+</script>
+</body>
+</html>

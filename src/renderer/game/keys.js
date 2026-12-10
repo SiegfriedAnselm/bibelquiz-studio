@@ -8,9 +8,9 @@ export const KEY_HELP = [
   ['← / Bild↑', 'Einen Schritt zurück'],
   ['Esc', 'Zurück zum Brett'],
   ['Pfeiltasten + Enter', 'Am Brett: Feld auswählen und öffnen'],
-  ['J / R', 'Antwort richtig (Punkte gehen automatisch an das Team, das dran ist)'],
-  ['N', 'Antwort falsch (bzw. Blitzrunde: weiter)'],
-  ['1 – 9', 'Punkte an Team 1–9 – bei „Alle Teams“ / Klau-Runde: Team 1–9 richtig'],
+  ['J / R', 'Antwort richtig (Punkte gehen automatisch an das Team, das dran ist bzw. gebuzzert hat)'],
+  ['N', 'Antwort falsch (bzw. Blitzrunde: weiter; Buzzer: nächstes Team ist dran)'],
+  ['1 – 9', 'Punkte an Team 1–9 – bei „Alle Teams“ / Klau-Runde / Handy-Antworten: Team 1–9 richtig'],
   ['Umschalt + 1 – 9', 'Punkte bei Team 1–9 abziehen'],
   ['Alt + 1 – 9', 'Bonuspunkte an Team 1–9'],
   ['Z', 'Letzte Punktebuchung rückgängig'],
@@ -22,6 +22,7 @@ export const KEY_HELP = [
   ['L', 'Ganzes Lied abspielen / stoppen (Ohrwurm oder hinterlegte Lieddatei)'],
   ['E / Umschalt + E', 'Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
+  ['Q', 'Handys: QR-Code zum Mitspielen auf dem Beamer ein/aus'],
   ['F', 'Vollbild'],
   ['H', 'Diese Hilfe'],
 ];
@@ -60,7 +61,8 @@ export function handleKey(engine, k, hooks = {}) {
   if (digit) {
     const i = Number(digit[1]) - 1;
     const team = engine.game.teams[i];
-    if (!k.alt && !k.shift && team && judgeState(engine.quiz, engine.game)?.picking) engine.toggleTeamCorrect(team.id);
+    if (!k.alt && !k.shift && team && cur?.phone?.mode === 'input' && !cur.phone.done) engine.phoneMark(team.id);
+    else if (!k.alt && !k.shift && team && judgeState(engine.quiz, engine.game)?.picking) engine.toggleTeamCorrect(team.id);
     else if (k.alt) engine.awardBonus(i);
     else engine.awardCurrent(i, k.shift ? -1 : 1);
     return true;
@@ -131,6 +133,9 @@ export function handleKey(engine, k, hooks = {}) {
       return true;
     case 'KeyP':
       engine.replayAudio();
+      return true;
+    case 'KeyQ':
+      if (onBoard) engine.toggleJoin();
       return true;
     case 'KeyF':
       hooks.fullscreen?.();

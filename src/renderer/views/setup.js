@@ -20,6 +20,7 @@ export async function showSetup(root, quizId) {
     kids: saved ? Boolean(saved.kids) : false,
     jokers: true,
     intro: true,
+    phones: Boolean(saved?.phones),
     startTeam: 0, // Index des Teams, das beginnt; -1 = Zufall
     mode: info.displays > 1 ? 'beamer' : 'solo',
   };
@@ -132,6 +133,20 @@ export async function showSetup(root, quizId) {
         ),
 
         h('section', { class: 'card' },
+          h('h3', {}, '📱 Handys als Buzzer'),
+          info.platform === 'desktop'
+            ? h('label', { class: 'check' },
+                h('input', { type: 'checkbox', checked: state.phones, onchange: (e) => (state.phones = e.target.checked) }),
+                ' Teams spielen mit dem Handy mit – jedes Team kann jede Frage beantworten',
+              )
+            : h('p', { class: 'warn' }, 'Geht nur mit der Desktop-App: Sie startet dafür einen kleinen Server im WLAN.'),
+          h('p', { class: 'muted small' },
+            'Normale Fragen: 🔔 Buzzer – wer zuerst drückt, antwortet laut. Hinweis-, Lied- und Schätzfragen: ✍ Antwort aufs Handy einloggen – ' +
+            'das erste richtige Team bekommt die Punkte (Schätzen: der nächste Tipp). Pro Frage im Editor oder im Spiel umstellbar. ' +
+            'Laptop und Handys müssen im selben WLAN sein; die Teams scannen einen QR-Code auf dem Beamer.'),
+        ),
+
+        h('section', { class: 'card' },
           h('h3', {}, 'Bildschirm'),
           h('label', { class: 'radio' },
             h('input', { type: 'radio', name: 'mode', checked: state.mode === 'beamer', onchange: () => (state.mode = 'beamer') }),
@@ -154,7 +169,7 @@ export async function showSetup(root, quizId) {
               if (savedInfo && !confirm('Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?')) return;
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
               const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
-              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro }));
+              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop' }));
             },
           }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
         ),
