@@ -662,6 +662,48 @@ await test('Antwortart umschalten und Kinderfrage ohne Handys', () => {
   done();
 });
 
+await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Blitzrunde ohne Handys', () => {
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], jokers: false, phones: true });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau] = game.teams.map((t) => t.id);
+  const modes = {};
+  for (const cat of quiz.categories) {
+    for (const q of cat.kidsQuestions) {
+      engine.openQuestion(q.id);
+      assert.equal(game.current.phone, undefined, `Kinderfrage ${q.id}`);
+      engine.closeQuestion();
+    }
+    for (const q of cat.questions) {
+      engine.openQuestion(q.id);
+      const mode = game.current.phone?.mode || 'off';
+      modes[cat.name] = mode;
+      if (mode === 'buzzer') {
+        engine.next();
+        assert.equal(engine.phoneBuzz(rot).ok, true, q.id);
+        engine.judge(true);
+      } else if (mode === 'input') {
+        engine.next();
+        const guess = q.type === 'estimate' ? String(estimateValue(q)) : q.answer;
+        assert.equal(engine.phoneAnswer(blau, guess).ok, true, q.id);
+        engine.phoneMark(blau);
+        engine.phoneFinish();
+      }
+      if (mode !== 'off') assert.equal(game.current.phase, 'answer', q.id);
+      engine.closeQuestion();
+    }
+  }
+  assert.deepEqual(modes, {
+    'Weihnachten': 'buzzer', 'Welches Lied?': 'input', 'Lied ergänzen': 'buzzer', 'Bibelwissen': 'buzzer',
+    'Wer bin ich?': 'input', 'Emojis': 'input', 'Schätzen': 'input', 'Blitzrunde': 'off',
+  });
+  const s = teamScores(game);
+  assert.ok(s[rot] > 0 && s[blau] > 0);
+  engine.dispose();
+});
+
 await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () => {
   const { PhoneServer, lanAddress } = await import('../src/main/phones.js');
   assert.equal(lanAddress({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en0: [{ family: 'IPv4', address: '192.168.178.20', internal: false }] }), '192.168.178.20');

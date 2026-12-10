@@ -83,7 +83,8 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
-8. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
+8. [ ] **Weihnachtsquiz mit Handys**: Weihnachten, Lied ergänzen und Bibelwissen laufen als Buzzer; Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Kinderfragen und Blitzrunde ohne Handys.
+9. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
 
 ## C. Austausch über Dropbox
 
