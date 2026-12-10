@@ -80,6 +80,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 3. [ ] **Buzzer-Frage** (normale Frage): Mehrere Handys drücken fast gleichzeitig. Stimmen Reihenfolge, Signal und „Ihr seid dran!“ auf dem richtigen Handy?
    Bei ✘ Falsch ist das nächste Team dran, bei ✔ Richtig gibt es Punkte.
 4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte? Dann in der Moderation auf **✍ Jede richtige** umschalten (vor dem ersten Einloggen): Bekommen jetzt alle richtigen Teams die Punkte?
+   Mit Tippfehlern einloggen (z. B. „Melchisedeck“ statt „Melchisedek“): Ist die Antwort schon angekreuzt und mit „erkannt“ markiert? Eine falsche Antwort (z. B. „Paul“ statt „Saul“) darf nicht angekreuzt sein. Antippen schaltet um.
 5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.

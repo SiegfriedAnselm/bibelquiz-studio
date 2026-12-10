@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip, readZip, crc32 } from '../src/shared/zip.js';
 import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl } from '../src/shared/model.js';
+import { answerMatches } from '../src/shared/answers.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz, mediaFileName, isSafeMediaPath } from '../src/shared/transfer.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -612,7 +613,10 @@ await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', (
   assert.equal(game.current.phone.answers[gruen].after, 1);
   assert.equal(game.current.phone.answers[blau].after, 2);
   assert.deepEqual(phoneState(quiz, game).order, [gruen, rot, blau]);
-  engine.phoneMark(blau); engine.phoneMark(gruen);
+  // passende Antworten sind vorab angekreuzt, die Moderation kann umschalten
+  assert.deepEqual(game.current.phone.marked, [gruen, blau]);
+  assert.equal(game.current.phone.answers[rot].auto, false);
+  engine.phoneMark(blau); engine.phoneMark(blau);
   engine.next(); // alle Hinweise gezeigt → Auflösen
   assert.equal(game.current.phase, 'answer');
   assert.deepEqual(game.current.phone.winners, [gruen]);
@@ -625,7 +629,7 @@ await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', (
 });
 
 await test('Eingabe bei „Alle Teams“: jedes markierte Team bekommt Punkte', () => {
-  const { engine, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'emoji', points: 100, answer: 'x', hints: ['🐟'] }], 'all');
+  const { engine, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'emoji', points: 100, answer: 'Jona', hints: ['🐟'] }], 'all');
   engine.openQuestion('q1'); engine.next();
   for (const id of [rot, blau, gruen]) engine.phoneAnswer(id, 'x');
   engine.phoneMark(rot); engine.phoneMark(gruen);
@@ -636,8 +640,8 @@ await test('Eingabe bei „Alle Teams“: jedes markierte Team bekommt Punkte', 
 
 await test('Eingabe „jede richtige zählt“: alle markierten Teams bekommen Punkte', () => {
   const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
-    { id: 'q1', type: 'reveal', points: 200, answer: 'x', hints: ['a'], phoneMode: 'inputAll' },
-    { id: 'q2', type: 'reveal', points: 100, answer: 'y', hints: ['a'] },
+    { id: 'q1', type: 'reveal', points: 200, answer: 'Jona', hints: ['a'], phoneMode: 'inputAll' },
+    { id: 'q2', type: 'reveal', points: 100, answer: 'Jona', hints: ['a'] },
   ]);
   engine.openQuestion('q1');
   assert.equal(game.current.phone.mode, 'input');
@@ -662,6 +666,22 @@ await test('Eingabe „jede richtige zählt“: alle markierten Teams bekommen P
   assert.equal(phoneModeFor({ type: 'standard', phoneMode: 'inputAll' }), 'inputAll');
   assert.equal(normalizeQuiz({ format: 'bibelquiz', categories: [{ questions: [{ phoneMode: 'inputAll' }] }] }).categories[0].questions[0].phoneMode, 'inputAll');
   done();
+});
+
+await test('Antwortabgleich: Tippfehler und Schreibweisen ja, andere Namen nein', () => {
+  const ok = [
+    ['Melchisedek', 'melchisedeck'], ['Ebed-Melech', 'Ebed Melek'], ['Obadja, der Hofmeister Ahabs', 'Obadia'],
+    ['Elifas, Bildad und Zofar', 'Zophar, Eliphas und Bildad'], ['Jitro (auch Reguël genannt)', 'Reguel'], ['König Josia', 'Josia'],
+    ['38 Jahre', '38'], ['Du großer Gott', 'du grosser gott'], ['Der Turmbau zu Babel', 'Turmbau zu Babel'],
+    ['Hiskia; der Schatten an der Sonnenuhr ging zehn Stufen zurück', 'Hiskia'], ['Amos', 'Ich glaube Amos'], ['Kaleb', 'Caleb'],
+    ['„… warum liegst du so arm in diesem Stall?“', 'warum liegst du so arm in diesem Stall'],
+  ];
+  const no = [
+    ['Mose', 'Aaron'], ['Saul', 'Paul'], ['Elia', 'Elisa'], ['König Josia', 'Josua'], ['Elifas, Bildad und Zofar', 'Bildad'],
+    ['276', '267'], ['38 Jahre', '39 Jahre'], ['Welch ein treuer Freund ist Jesus', 'Jesus'], ['Der Turmbau zu Babel', 'Babel'], ['Mose', ''],
+  ];
+  for (const [a, g] of ok) assert.equal(answerMatches(a, g), true, `${a} | ${g}`);
+  for (const [a, g] of no) assert.equal(answerMatches(a, g), false, `${a} | ${g}`);
 });
 
 await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => {
@@ -718,7 +738,8 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
         engine.next();
         const guess = q.type === 'estimate' ? String(estimateValue(q)) : q.answer;
         assert.equal(engine.phoneAnswer(blau, guess).ok, true, q.id);
-        engine.phoneMark(blau);
+        if (q.type !== 'estimate') assert.ok(game.current.phone.marked.includes(blau), `Lösung nicht erkannt: ${q.id}`);
+        else engine.phoneMark(blau);
         engine.phoneFinish();
       }
       if (mode !== 'off') assert.equal(game.current.phase, 'answer', q.id);

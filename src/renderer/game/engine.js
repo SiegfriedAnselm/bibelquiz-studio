@@ -6,6 +6,7 @@ import { newId, halfPoints, songFile, estimateValue, parseNumber, phoneModeFor }
 
 export { parseNumber };
 import { SoundPlayer } from './sound.js';
+import { answerMatches } from '../../shared/answers.js';
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
@@ -637,7 +638,10 @@ export class GameEngine {
       cur.guesses ||= {};
       cur.guesses[teamId] = n;
     }
-    p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur) };
+    // Vorschlag: Antworten, die (bis auf Tippfehler) zur Lösung passen, sind schon angekreuzt
+    const auto = found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
+    p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur), auto };
+    if (auto && !p.marked.includes(teamId)) p.marked.push(teamId);
     this.changed();
     return { ok: true };
   }

@@ -14,7 +14,7 @@
   { "js": "({log: __engine.game.log.map(e=>[e.delta,e.reason])})", "log": "Buchungen" },
   { "js": "__engine.closeQuestion(); __engine.openQuestion('q_em2'); __engine.next(); __engine.next(); __engine.next()", "wait": 300 },
   { "js": "new Promise(r=>{const t=Date.now();const i=setInterval(()=>{const n=Object.keys(__engine.game.current.phone.answers).length;if(n>=3||Date.now()-t>20000){clearInterval(i);r(n)}},100)})", "log": "Eingeloggte Antworten", "wait": 600 },
-  { "js": "const p=__engine.game.current.phone; Object.entries(p.answers).filter(([,a])=>/jona/i.test(a.text)).forEach(([id])=>__engine.phoneMark(id))", "wait": 500, "shot": "out/phones-10-moderator-eingabe.png" },
+  { "js": "const p=__engine.game.current.phone; Object.entries(p.answers).filter(([id,a])=>/jona/i.test(a.text)&&!p.marked.includes(id)).forEach(([id])=>__engine.phoneMark(id))", "wait": 500, "shot": "out/phones-10-moderator-eingabe.png" },
   { "target": "beamer", "shot": "out/phones-11-beamer-eingabe.png" },
   { "js": "__engine.phoneFinish()", "wait": 2200, "target": "beamer", "shot": "out/phones-12-beamer-eingabe-aufloesung.png" },
   { "js": "__engine.closeQuestion(); __engine.openQuestion('q_sc1'); __engine.next()", "wait": 300 },

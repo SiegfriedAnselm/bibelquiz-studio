@@ -167,6 +167,9 @@ Es gibt zwei Arten, wie die Teams antworten:
 - **✍ Antwort eintippen** (Standard bei Emoji-, Hinweis-, Ohrwurm- und Schätzfragen): Jedes Team tippt seine Antwort ein und **loggt sie ein**, wann es will.
   Ändern geht danach nicht mehr. Früh einloggen lohnt sich also, ist aber riskant.
   Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.
+  Antworten, die zur Lösung passen, sind **schon angekreuzt** und mit „erkannt“ markiert. Kleine Tippfehler, Groß-/Kleinschreibung, Umlaute (ö/oe)
+  und Schreibweisen wie Eliphas/Elifas stören dabei nicht. Kurze Namen müssen genau stimmen (Saul ist nicht Paul).
+  Das ist nur ein Vorschlag: **Du entscheidest**. Antippen schaltet richtig/falsch um, erst beim Auflösen gibt es Punkte.
   - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
   - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.
   - Schätzfrage: Der **nächste Tipp** gewinnt. Die Tipps landen automatisch im Zahlenstrahl.

@@ -465,7 +465,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
                 h('span', { class: 'muted' }, `${i + 1}.`),
                 h('strong', {}, t.name),
                 h('span', { class: 'pa-a' }, a.text),
-                h('span', { class: 'muted small' }, a.after ? `nach ${unit} ${a.after}` : 'sofort'));
+                h('span', { class: 'muted small' }, `${a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`));
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
         missing.length && !ps.done ? h('p', { class: 'muted small' }, `Noch nicht eingeloggt: ${missing.map((t) => t.name).join(', ')}`) : null,
@@ -473,7 +473,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
           ? h('button', { class: 'primary', onclick: () => engine.phoneFinish() },
               q.type === 'estimate' && !ps.marked.length ? '🎯 Auflösen – nächster Tipp gewinnt' : '✔ Auflösen – Punkte vergeben')
           : null,
-        !ps.done && ps.order.length ? h('p', { class: 'muted small' }, 'Richtige Antworten antippen (oder Taste 1–9), dann auflösen.') : null,
+        !ps.done && ps.order.length ? h('p', { class: 'muted small' }, 'Passende Antworten sind schon angekreuzt („erkannt“) – bitte prüfen. Antippen (oder Taste 1–9) schaltet richtig/falsch um, dann auflösen.') : null,
         result,
       ];
     }
