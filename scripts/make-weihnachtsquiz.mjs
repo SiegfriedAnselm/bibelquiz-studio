@@ -26,6 +26,7 @@ const blitz = (label, items, pointsPerCorrect = 50) =>
 // 1) Weihnachten – die biblische Weihnachtsgeschichte
 const weihnachten = {
   id: 'cat_weihnachten', name: 'Weihnachten', color: '#7030A0',
+  description: 'Alles rund um die Geburt Jesu – von der Volkszählung bis zu den Weisen aus dem Morgenland.',
   questions: [
     std(100, 'Welcher Kaiser befahl die Volkszählung, wegen der Josef und Maria nach Bethlehem zogen?', 'Augustus', 'Lukas 2,1',
       { bonus: { points: 50, text: 'Wer war damals Statthalter in Syrien? – Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2' } }),
@@ -56,6 +57,7 @@ const weihnachten = {
 // Jedes Lied kommt im ganzen Quiz nur einmal vor.
 const welchesLied = {
   id: 'cat_welcheslied', name: 'Welches Lied?', color: '#00A651',
+  description: 'Wörter aus einem Weihnachtslied erscheinen nach und nach – welches Lied ist gemeint?',
   questions: [
     reveal(100, 'Welches Weihnachtslied? (Wörter aus dem Text)',
       ['uns zu versühnen', 'Himmlische Heere', 'gnadenbringende Weihnachtszeit', 'Freue, freue dich, o Christenheit!'],
@@ -93,6 +95,7 @@ const welchesLied = {
 // 3) Lied ergänzen – wie geht es weiter?
 const liedErgaenzen = {
   id: 'cat_ergaenzen', name: 'Lied ergänzen', color: '#E8731A',
+  description: 'Wir lesen den Anfang einer Liedzeile – wie geht es weiter?',
   questions: [
     std(100, '„Du kleines Städtchen Bethlehem, wie still liegst du vor mir! …“',
       '„… Du schläfst, und nur der Sterne Heer zieht hin leis über dir.“', 'Du kleines Städtchen Bethlehem, Str. 1'),
@@ -118,6 +121,7 @@ const liedErgaenzen = {
 // 4) Bibelwissen – quer durch die Bibel
 const bibelwissen = {
   id: 'cat_bibelwissen', name: 'Bibelwissen', color: '#0070C0',
+  description: 'Quer durch die ganze Bibel – Personen und Geschichten, die nicht jeder sofort weiß.',
   questions: [
     std(100, 'Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?', 'Jitro (auch Reguël genannt)', '2. Mose 3,1; 2,18'),
     std(200, 'Welcher Prophet sollte auf Gottes Befehl eine Hure heiraten – als Bild für Israels Untreue?', 'Hosea (seine Frau hieß Gomer)', 'Hosea 1,2–3'),
@@ -137,6 +141,7 @@ const bibelwissen = {
 // 5) Wer bin ich? – Hinweise werden nacheinander aufgedeckt
 const werbinich = {
   id: 'cat_werbinich', name: 'Wer bin ich?', color: '#B8860B',
+  description: 'Eine Person aus der Bibel erzählt von sich – mit jedem Hinweis wird es leichter.',
   questions: [
     reveal(100, 'Wer bin ich?', [
       'Ich gehörte zum Stamm Juda.',
@@ -195,6 +200,7 @@ const werbinich = {
 // 6) Emojis – Geschichten quer durch die Bibel
 const emojis = {
   id: 'cat_emoji', name: 'Emojis', color: '#1F1F1F',
+  description: 'Eine biblische Geschichte in Emojis – erkennt ihr sie?',
   questions: [
     emoji(100, ['🧱🧱🧱', '⬆️⬆️', '☁️', '👑🙋', '🗣️❓', '🌍'], 'Der Turmbau zu Babel', '1. Mose 11,1–9'),
     emoji(200, ['🌙', '🎣', '0️⃣🐟', '🧔⛵', '🗣️➡️🌊', '🐟🐟🐟🐟', '🕸️💥'],
@@ -215,6 +221,7 @@ const emojis = {
 // Wie in der eigenen Vorlage (Bibelquiz 2025): Zahlen, die man nicht auswendig weiß, sondern wirklich schätzen muss.
 const schaetzen = {
   id: 'cat_schaetzen', name: 'Schätzen', color: '#E02020', answerMode: 'all',
+  description: 'Keiner weiß es genau – alle Teams schätzen, und wer am nächsten dran liegt, holt die Punkte.',
   questions: [
     est(100, 'Wie viele Verse hat das längste Kapitel der Bibel, Psalm 119?', '176 Verse', 'Psalm 119',
       { notes: '22 Abschnitte (einer pro hebräischem Buchstaben) zu je 8 Versen.' }),
@@ -227,7 +234,7 @@ const schaetzen = {
   ],
   kidsQuestions: [
     est(100, 'Wie oft kommt das Wort „Weihnachten“ in der Bibel vor?', 'Kein einziges Mal!', '',
-      { notes: 'Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht.' }),
+      { estimate: { value: 0 }, notes: 'Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht.' }),
     est(200, 'Wie viele Kilometer ist es ungefähr von Nazareth nach Bethlehem – den Weg, den Maria und Josef gingen?', 'Etwa 150 km',
       'Lukas 2,4–5', { notes: 'Luftlinie ca. 110 km; auf den damaligen Wegen etwa 150 km – mehrere Tage zu Fuß.' }),
   ],
@@ -494,6 +501,7 @@ if (BLITZ.length !== 200) throw new Error(`Blitz hat ${BLITZ.length} statt 200 F
 
 const blitzCat = {
   id: 'cat_blitz', name: 'Blitzrunde', color: '#6B6B6B',
+  description: 'Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.',
   questions: [0, 1, 2, 3, 4].map((i) => blitz(`⚡ ${i + 1}`, BLITZ.slice(i * 40, i * 40 + 40))),
   kidsQuestions: [blitz('⚡ K1', KIDS_BLITZ_A), blitz('⚡ K2', KIDS_BLITZ_B)],
 };
@@ -505,7 +513,7 @@ const quiz = {
   title: 'Weihnachtsquiz',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 9,
+  templateVersion: 11,
   createdAt: '2026-12-09T00:00:00.000Z',
   updatedAt: '2026-12-09T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

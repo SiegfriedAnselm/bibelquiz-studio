@@ -652,8 +652,8 @@
       "id": "cat_schaetzen",
       "name": "Schätzen",
       "color": "#E02020",
-      "description": "Keiner weiß es genau – alle Teams schätzen, und wer am nächsten dran liegt, holt die Punkte.",
       "answerMode": "all",
+      "description": "Keiner weiß es genau – alle Teams schätzen, und wer am nächsten dran liegt, holt die Punkte.",
       "questions": [
         {
           "id": "q_043",
@@ -707,10 +707,10 @@
           "prompt": "Wie oft kommt das Wort „Weihnachten“ in der Bibel vor?",
           "answer": "Kein einziges Mal!",
           "reference": "",
-          "notes": "Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht.",
           "estimate": {
             "value": 0
-          }
+          },
+          "notes": "Trickfrage: Die Geburt Jesu steht in der Bibel (Lukas 2, Matthäus 1–2), das Wort „Weihnachten“ aber nicht."
         },
         {
           "id": "q_049",

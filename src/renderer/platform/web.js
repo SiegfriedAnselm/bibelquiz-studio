@@ -95,10 +95,11 @@ async function removeStoredQuiz(id) {
 
 async function installTemplates(libraryEmpty) {
   const state = loadTemplateState(libraryEmpty);
-  const names = await fetch(new URL('index.json', TEMPLATES)).then((r) => r.json());
+  // no-cache: beim Server nachfragen, ob es Neues gibt – sonst erscheinen neue Vorlagen erst später
+  const names = await fetch(new URL('index.json', TEMPLATES), { cache: 'no-cache' }).then((r) => r.json());
   for (const name of names) {
     const base = new URL(`${name}/`, TEMPLATES);
-    const quiz = normalizeQuiz(await fetch(new URL('quiz.json', base)).then((r) => r.json()));
+    const quiz = normalizeQuiz(await fetch(new URL('quiz.json', base), { cache: 'no-cache' }).then((r) => r.json()));
     const version = Number(quiz.templateVersion) || 1;
     const entry = state[name];
     if (entry && version <= entry.version) continue;
