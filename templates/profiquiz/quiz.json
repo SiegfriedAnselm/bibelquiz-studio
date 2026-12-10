@@ -1,0 +1,580 @@
+{
+  "format": "bibelquiz",
+  "version": 1,
+  "id": "quiz_profi",
+  "title": "Bibelquiz für Profis",
+  "templateVersion": 1,
+  "createdAt": "2026-12-10T00:00:00.000Z",
+  "updatedAt": "2026-12-10T00:00:00.000Z",
+  "settings": {
+    "blitzSeconds": 45,
+    "sounds": {
+      "start": "media/start.wav",
+      "stop": "media/stop.wav"
+    }
+  },
+  "categories": [
+    {
+      "id": "cat_bibelwissen",
+      "name": "Bibelwissen",
+      "color": "#0070C0",
+      "description": "Buzzer-Runde: Wer zuerst drückt, antwortet laut – bei falscher Antwort ist das nächste Team dran.",
+      "questions": [
+        {
+          "id": "pq_001",
+          "type": "standard",
+          "points": 100,
+          "prompt": "Wie hieß der Vater von Josua?",
+          "answer": "Nun",
+          "reference": "Josua 1,1; 4. Mose 13,16",
+          "othersCanAnswer": true,
+          "phoneMode": "buzzer"
+        },
+        {
+          "id": "pq_002",
+          "type": "standard",
+          "points": 200,
+          "prompt": "Welcher Prophet war Viehhirte aus Tekoa und züchtete Maulbeerfeigen?",
+          "answer": "Amos",
+          "reference": "Amos 1,1; 7,14",
+          "othersCanAnswer": true,
+          "phoneMode": "buzzer"
+        },
+        {
+          "id": "pq_003",
+          "type": "standard",
+          "points": 300,
+          "prompt": "Welcher König von Juda wurde aussätzig, weil er selbst im Tempel räuchern wollte?",
+          "answer": "Usija (auch Asarja genannt)",
+          "reference": "2. Chronik 26,16–21; 2. Könige 15,5",
+          "othersCanAnswer": true,
+          "phoneMode": "buzzer"
+        },
+        {
+          "id": "pq_004",
+          "type": "standard",
+          "points": 400,
+          "prompt": "Wie hieß der Silberschmied, der in Ephesus einen Aufruhr gegen Paulus anzettelte?",
+          "answer": "Demetrius",
+          "reference": "Apostelgeschichte 19,24–29",
+          "othersCanAnswer": true,
+          "bonus": {
+            "points": 50,
+            "text": "Für welche Göttin machte er silberne Tempelchen? – Artemis (Luther: Diana), Apostelgeschichte 19,24"
+          },
+          "phoneMode": "buzzer"
+        },
+        {
+          "id": "pq_005",
+          "type": "standard",
+          "points": 500,
+          "prompt": "Paulus schlug auf Zypern einen Zauberer mit Blindheit. Wie hieß der Zauberer – und welcher Statthalter kam dadurch zum Glauben?",
+          "answer": "Elymas (auch Bar-Jesus); der Statthalter Sergius Paulus",
+          "reference": "Apostelgeschichte 13,6–12",
+          "othersCanAnswer": true,
+          "notes": "Volle Punkte für beide Namen, halbe für einen.",
+          "phoneMode": "buzzer"
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_werbinich",
+      "name": "Wer bin ich?",
+      "color": "#B8860B",
+      "description": "Eine wenig bekannte Person erzählt von sich – jedes Team tippt seinen Tipp ins Handy, wer zuerst richtig liegt, gewinnt.",
+      "questions": [
+        {
+          "id": "pq_006",
+          "type": "reveal",
+          "points": 100,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich stammte aus Alexandria.",
+            "Ich war beredt und mächtig in der Schrift.",
+            "Ich kannte nur die Taufe des Johannes.",
+            "Priszilla und Aquila legten mir den Weg Gottes noch genauer aus.",
+            "In Korinth sagten manche: „Ich gehöre zu Paulus“ – andere nannten meinen Namen."
+          ],
+          "answer": "Apollos",
+          "reference": "Apostelgeschichte 18,24–28; 1. Korinther 1,12",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_007",
+          "type": "reveal",
+          "points": 200,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich war Hofmeister im Palast eines gottlosen Königs.",
+            "Ich fürchtete den Herrn von Jugend auf.",
+            "Ich versteckte hundert Propheten in zwei Höhlen, je fünfzig.",
+            "Ich versorgte sie mit Brot und Wasser.",
+            "Elia schickte mich zu Ahab: „Sag deinem Herrn: Elia ist da!“"
+          ],
+          "answer": "Obadja, der Hofmeister Ahabs",
+          "reference": "1. Könige 18,3–16",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "notes": "Nicht der Prophet Obadja – „Obadja“ allein zählt aber als richtig."
+        },
+        {
+          "id": "pq_008",
+          "type": "reveal",
+          "points": 300,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich war ein sehr reicher Mann aus Gilead.",
+            "Als der König vor seinem eigenen Sohn floh, versorgte ich ihn in Mahanajim.",
+            "Ich war damals schon 80 Jahre alt.",
+            "Der König wollte mich mit nach Jerusalem nehmen – ich wollte lieber in meiner Stadt sterben.",
+            "An meiner Stelle zog Kimham mit König David."
+          ],
+          "answer": "Barsillai",
+          "reference": "2. Samuel 17,27–29; 19,32–41",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_009",
+          "type": "reveal",
+          "points": 400,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich war Kämmerer im Haus von König Zedekia.",
+            "Ich stammte aus Kusch (Äthiopien).",
+            "Ich setzte mich beim König für einen Propheten ein.",
+            "Mit 30 Männern und alten Lumpen zog ich ihn aus einer Zisterne.",
+            "Der Prophet war Jeremia."
+          ],
+          "answer": "Ebed-Melech",
+          "reference": "Jeremia 38,7–13; 39,15–18",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_010",
+          "type": "reveal",
+          "points": 500,
+          "prompt": "Wer bin ich?",
+          "hints": [
+            "Ich wachte vom Beginn der Gerstenernte, bis Regen vom Himmel fiel.",
+            "Ich breitete einen Sack auf dem Felsen aus.",
+            "Ich ließ am Tag keine Vögel und in der Nacht keine wilden Tiere an die Toten heran.",
+            "Meine zwei Söhne wurden den Gibeonitern ausgeliefert.",
+            "Ich war eine Nebenfrau von König Saul."
+          ],
+          "answer": "Rizpa, die Tochter Ajas",
+          "reference": "2. Samuel 21,8–11; 3,7",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_welcheslied",
+      "name": "Welches Lied?",
+      "color": "#00A651",
+      "description": "Wörter aus einem Lied der Evangeliumsklänge erscheinen nach und nach – tippt den Liedtitel ein!",
+      "questions": [
+        {
+          "id": "pq_011",
+          "type": "reveal",
+          "points": 100,
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
+          "hints": [
+            "Allmachtswort",
+            "gleich goldnen Schiffen",
+            "den König dort in seiner Schöne",
+            "Dann jauchzt mein Herz dir, großer Herrscher, zu …"
+          ],
+          "answer": "Du großer Gott",
+          "reference": "Evangeliumsklänge 305",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "extraHints": [
+            "Wenn ich auf alle jene Wesen achte, die du regierst und nährest fort und fort,"
+          ]
+        },
+        {
+          "id": "pq_012",
+          "type": "reveal",
+          "points": 200,
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
+          "hints": [
+            "Freudenstern",
+            "der Müden Stärke",
+            "Stehst du einsam und verlassen?",
+            "Welch ein Vorrecht ist’s, zu bringen alles im Gebet zum Herrn!"
+          ],
+          "answer": "Welch ein treuer Freund ist Jesus",
+          "reference": "Evangeliumsklänge 289",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "extraHints": [
+            "… der da immer hilft so gern!"
+          ]
+        },
+        {
+          "id": "pq_013",
+          "type": "reveal",
+          "points": 300,
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
+          "hints": [
+            "Ruheort",
+            "wie Jakob dort",
+            "übers Sternenmeer",
+            "Wenn auch des Kreuzes Last liegt auf mir …"
+          ],
+          "answer": "Näher, mein Gott, zu dir",
+          "reference": "Evangeliumsklänge 315",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "extraHints": [
+            "… soll doch trotz Kreuz und Pein dies meine Losung sein:"
+          ]
+        },
+        {
+          "id": "pq_014",
+          "type": "reveal",
+          "points": 400,
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
+          "hints": [
+            "als Schüler zu den Füßen",
+            "nichts von Furcht und Weh",
+            "sein Eigentum",
+            "wo durch Leiden Jesus bracht’ mir das Heil …"
+          ],
+          "answer": "In dem Schatten seines Kreuzes",
+          "reference": "Evangeliumsklänge 128",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "extraHints": [
+            "Dort am Kreuz auf Golgatha unsre Reinigung geschah."
+          ]
+        },
+        {
+          "id": "pq_015",
+          "type": "reveal",
+          "points": 500,
+          "prompt": "Welches Lied? (Wörter aus dem Text)",
+          "hints": [
+            "ein zwiefaches Werk",
+            "weißer denn Schnee",
+            "von der Seite des Herrn",
+            "Geh, wasch dich im blutroten Strom!"
+          ],
+          "answer": "Es fließet ein Strom",
+          "reference": "Evangeliumsklänge 186",
+          "othersCanAnswer": true,
+          "phoneMode": "input",
+          "extraHints": [
+            "… ein herrlicher, blutroter Strom;"
+          ]
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_emoji",
+      "name": "Emojis",
+      "color": "#1F1F1F",
+      "description": "Eine biblische Geschichte in Emojis – aber keine, die man jeden Sonntag hört. Tippt ein, welche es ist!",
+      "questions": [
+        {
+          "id": "pq_016",
+          "type": "emoji",
+          "points": 100,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🏡💰",
+            "🤝",
+            "🤫💰",
+            "🙊",
+            "⚰️",
+            "⏳3️⃣",
+            "⚰️"
+          ],
+          "answer": "Hananias und Saphira belügen die Apostel",
+          "reference": "Apostelgeschichte 5,1–11",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_017",
+          "type": "emoji",
+          "points": 200,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🧔🧔🏠⬆️",
+            "🌳🪓",
+            "🪓💦⬇️",
+            "😱 „geliehen!“",
+            "🪵➡️💦",
+            "🪓⬆️"
+          ],
+          "answer": "Elisa lässt das Eisen der Axt schwimmen",
+          "reference": "2. Könige 6,1–7",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_018",
+          "type": "emoji",
+          "points": 300,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "👨‍🌾",
+            "🫏🫏❓",
+            "🔍🔍🔍",
+            "👴🔮",
+            "🍖🍽️",
+            "🫒💧👑"
+          ],
+          "answer": "Saul sucht die Eselinnen seines Vaters und wird von Samuel zum König gesalbt",
+          "reference": "1. Samuel 9–10",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_019",
+          "type": "emoji",
+          "points": 400,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "🐫🐫🐫",
+            "🏃‍♀️",
+            "🗿🗿🤫",
+            "👴🔎⛺",
+            "🐪🪑",
+            "🙅"
+          ],
+          "answer": "Rahel stiehlt die Hausgötter ihres Vaters Laban und versteckt sie im Kamelsattel",
+          "reference": "1. Mose 31,19–35",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_020",
+          "type": "emoji",
+          "points": 500,
+          "prompt": "Welche Geschichte ist das?",
+          "hints": [
+            "⛰️🧔🗣️",
+            "🌳🌳🌳",
+            "👑❓",
+            "🫒🙅",
+            "🍇🙅",
+            "🌵👑",
+            "🔥🌲"
+          ],
+          "answer": "Jotams Fabel: Die Bäume suchen einen König – am Ende wird der Dornbusch König",
+          "reference": "Richter 9,7–15",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_details",
+      "name": "Details",
+      "color": "#E8731A",
+      "description": "Auge fürs Detail: Zahlen und Kleinigkeiten, die beim Lesen leicht untergehen – jedes Team tippt seine Antwort ein.",
+      "questions": [
+        {
+          "id": "pq_021",
+          "type": "standard",
+          "points": 100,
+          "prompt": "Wie viele Jahre war der Kranke am Teich Betesda schon krank, als Jesus ihn heilte?",
+          "answer": "38 Jahre",
+          "reference": "Johannes 5,5",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_022",
+          "type": "standard",
+          "points": 200,
+          "prompt": "Wie viele Menschen waren auf dem Schiff, mit dem Paulus vor Malta Schiffbruch erlitt?",
+          "answer": "276",
+          "reference": "Apostelgeschichte 27,37",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_023",
+          "type": "standard",
+          "points": 300,
+          "prompt": "Wie viele steinerne Wasserkrüge standen bei der Hochzeit zu Kana?",
+          "answer": "6 Krüge",
+          "reference": "Johannes 2,6",
+          "othersCanAnswer": true,
+          "bonus": {
+            "points": 50,
+            "text": "Wie viel fasste jeder Krug? – Je zwei oder drei Maß (etwa 80–120 Liter), Johannes 2,6"
+          },
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_024",
+          "type": "standard",
+          "points": 400,
+          "prompt": "Bei Jesu Gefangennahme floh ein junger Mann nackt davon. Was hatte er vorher an, das die Häscher zu fassen bekamen?",
+          "answer": "Ein leinenes Tuch (Leinengewand) auf der bloßen Haut",
+          "reference": "Markus 14,51–52",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_025",
+          "type": "standard",
+          "points": 500,
+          "prompt": "Nach seiner Bekehrung ging Paulus nach drei Jahren nach Jerusalem, um Petrus kennenzulernen. Wie viele Tage blieb er bei ihm?",
+          "answer": "15 Tage",
+          "reference": "Galater 1,18",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_wirsuchen",
+      "name": "Wir suchen",
+      "color": "#7030A0",
+      "description": "Wir suchen einen Ort, einen Namen oder eine Sache – genau eine Antwort ist richtig. Wer tippt sie zuerst ein?",
+      "questions": [
+        {
+          "id": "pq_026",
+          "type": "standard",
+          "points": 100,
+          "prompt": "Wir suchen … den Berg, von dem aus Mose das verheißene Land sah, bevor er starb.",
+          "answer": "Nebo (der Gipfel des Pisga)",
+          "reference": "5. Mose 34,1",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_027",
+          "type": "standard",
+          "points": 200,
+          "prompt": "Wir suchen … die Stadt, in der die Jünger zuerst „Christen“ genannt wurden.",
+          "answer": "Antiochia",
+          "reference": "Apostelgeschichte 11,26",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_028",
+          "type": "standard",
+          "points": 300,
+          "prompt": "Wir suchen … den Ort, an dem Jakob die ganze Nacht mit Gott rang.",
+          "answer": "Pnuël (Peniël) am Jabbok",
+          "reference": "1. Mose 32,23–32",
+          "othersCanAnswer": true,
+          "notes": "„Am Jabbok“ allein: halbe Punkte nach Ermessen.",
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_029",
+          "type": "standard",
+          "points": 400,
+          "prompt": "Wir suchen … das Tal, in dem David Goliat besiegte.",
+          "answer": "Eichgrund (Terebinthental, Ela-Tal)",
+          "reference": "1. Samuel 17,2.19",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        },
+        {
+          "id": "pq_030",
+          "type": "standard",
+          "points": 500,
+          "prompt": "Wir suchen … den zweiten Namen, den Gott dem kleinen Salomo durch den Propheten Nathan gab.",
+          "answer": "Jedidja („Geliebter des Herrn“)",
+          "reference": "2. Samuel 12,24–25",
+          "othersCanAnswer": true,
+          "phoneMode": "input"
+        }
+      ],
+      "kidsQuestions": []
+    },
+    {
+      "id": "cat_schaetzen",
+      "name": "Schätzen",
+      "color": "#E02020",
+      "answerMode": "all",
+      "description": "Keiner weiß es genau – alle Teams tippen eine Zahl ins Handy, und wer am nächsten dran liegt, holt die Punkte.",
+      "questions": [
+        {
+          "id": "pq_031",
+          "type": "estimate",
+          "points": 100,
+          "prompt": "Wie viele Kapitel hat das Buch Jesaja?",
+          "answer": "66 Kapitel",
+          "reference": "Jesaja 1–66",
+          "estimate": {
+            "value": 66
+          },
+          "phoneMode": "input",
+          "notes": "Schöner Zufall: genauso viele wie die Bibel Bücher hat."
+        },
+        {
+          "id": "pq_032",
+          "type": "estimate",
+          "points": 200,
+          "prompt": "Wie viele Kilometer ist der See Genezareth von Nord nach Süd ungefähr lang?",
+          "answer": "Etwa 21 km",
+          "reference": "",
+          "estimate": {
+            "value": 21
+          },
+          "phoneMode": "input",
+          "notes": "Rund 21 km lang und bis zu 13 km breit."
+        },
+        {
+          "id": "pq_033",
+          "type": "estimate",
+          "points": 300,
+          "prompt": "Wie viele Meter liegt das Ufer des Toten Meeres heute ungefähr unter dem Meeresspiegel?",
+          "answer": "Etwa 430 Meter",
+          "reference": "",
+          "estimate": {
+            "value": 430
+          },
+          "phoneMode": "input",
+          "notes": "Tiefster Ort an Land; der Wasserspiegel sinkt jedes Jahr um etwa einen Meter (zuletzt rund 430–440 m)."
+        },
+        {
+          "id": "pq_034",
+          "type": "estimate",
+          "points": 400,
+          "prompt": "Wie hoch ist der Berg Hermon (in Metern)?",
+          "answer": "2.814 Meter",
+          "reference": "Psalm 133,3",
+          "estimate": {
+            "value": 2814
+          },
+          "phoneMode": "input",
+          "notes": "Höchster Berg an der Nordgrenze Israels; sein Schnee speist die Quellen des Jordan."
+        },
+        {
+          "id": "pq_035",
+          "type": "estimate",
+          "points": 500,
+          "prompt": "Wie viele Kilometer sind es Luftlinie von Jerusalem nach Rom – dorthin, wo Paulus am Ende als Gefangener hinkam?",
+          "answer": "Etwa 2.300 km",
+          "reference": "Apostelgeschichte 28,16",
+          "estimate": {
+            "value": 2300
+          },
+          "phoneMode": "input",
+          "notes": "Luftlinie rund 2.300 km; Paulus reiste per Schiff über Kreta und Malta, das war deutlich weiter."
+        }
+      ],
+      "kidsQuestions": []
+    }
+  ]
+}

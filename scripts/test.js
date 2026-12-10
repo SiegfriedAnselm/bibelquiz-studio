@@ -131,6 +131,35 @@ await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', ()
   }
 });
 
+await test('Profi-Quiz: Handy-Modus gesetzt, nichts doppelt, Lieder verraten den Titel nicht', async () => {
+  const m = await import('../src/shared/model.js');
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'profiquiz', 'quiz.json'), 'utf8')));
+  const norm = (a) => a.toLowerCase().replace(/[„“"()!.?]/g, '').split(/[;,(–]/)[0].trim();
+  const answers = new Map();
+  for (const c of quiz.categories) {
+    assert.ok(c.description.trim(), `${c.name}: Erklärung fehlt`);
+    assert.ok(c.name.length <= 13, `${c.name}: Name zu lang`);
+    assert.equal(c.questions.length, 5, c.name);
+    for (const q of c.questions) {
+      const where = `${c.name} ${q.points}`;
+      assert.ok(q.reference.trim() || q.type === 'estimate', `${where}: Bibelstelle fehlt`);
+      assert.equal(m.phoneModeFor(q), c.id === 'cat_bibelwissen' ? 'buzzer' : 'input', where);
+      if (q.type === 'estimate') assert.ok(Number.isFinite(m.estimateValue(q)), `${where}: Schätzwert fehlt`);
+      const a = norm(q.answer);
+      if (/^\d/.test(a)) continue;
+      assert.ok(!answers.has(a), `„${q.answer}“ kommt doppelt vor: ${answers.get(a)} und ${where}`);
+      answers.set(a, where);
+    }
+  }
+  const words = (t) => t.toLowerCase().replace(/[^a-zäöüß ]/g, ' ').split(/\s+/).filter(Boolean);
+  const songs = quiz.categories.find((c) => c.id === 'cat_welcheslied').questions;
+  assert.equal(new Set(songs.map((q) => q.answer)).size, songs.length);
+  for (const q of songs) {
+    const title = words(q.answer).slice(0, 3).join(' ');
+    for (const hint of q.hints) assert.ok(!words(hint).join(' ').includes(title), `Hinweis verrät den Titel: „${hint}“ (${q.answer})`);
+  }
+});
+
 await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {
   const { Library } = await import('../src/main/library.js');
   const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));

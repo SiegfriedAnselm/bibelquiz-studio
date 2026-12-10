@@ -7,6 +7,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 ## A. Probelauf am eigenen Rechner (ca. 30 Min.)
 
 1. [ ] **Starten:** `npm start` (oder die Browser-Seite). Beispielquiz **und Weihnachtsquiz** sind in der Liste (auch in einer schon vorhandenen Bibliothek), das Weihnachtsquiz nur **einmal** und mit 7 Kategorien + Blitzrunde. Ein gelöschtes Weihnachtsquiz kommt nach Neustart nicht wieder.
+   Auch **Bibelquiz für Profis** ist da (7 Kategorien, Prüfliste „Alles vollständig“). Mit Handys: Bibelwissen startet als Buzzer, die anderen Kategorien mit „Antwort eintippen“.
    - [ ] Brett am Beamer: Kein Kategoriename wird mitten im Wort getrennt, alle Namen sind lesbar.
 2. [ ] **Eigenes Quiz anlegen:** „+ Neues Quiz“, dann:
    - [ ] zwei Kategorien mit je 3 Fragen anlegen, Farben ändern, Reihenfolge verschieben

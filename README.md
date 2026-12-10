@@ -48,7 +48,7 @@ npx electron . --library=out/testlib-phones --script=scripts/smoke-phones.json  
 | `src/renderer/` | Oberfläche: Übersicht, Editor, Spieleinrichtung, Moderation, Beamer-Ansicht |
 | `src/renderer/platform/web.js` | Browser-Version der Schnittstelle (IndexedDB, Beamer-Fenster per BroadcastChannel) |
 | `src/shared/zip.js`, `transfer.js` | `.bibelquiz`-Dateien schreiben/lesen, Import/Export, Duplizieren |
-| `templates/` | Mitgelieferte Quizze: Beispielquiz und Weihnachtsquiz (erzeugt mit `scripts/make-weihnachtsquiz.mjs`; bei Änderungen `templateVersion` erhöhen) (Inhalte und Medien selbst erstellt, siehe `scripts/make-example-media.py`) |
+| `templates/` | Mitgelieferte Quizze: Beispielquiz, Weihnachtsquiz und Bibelquiz für Profis (erzeugt mit `scripts/make-weihnachtsquiz.mjs` bzw. `scripts/make-profiquiz.mjs`; bei Änderungen `templateVersion` erhöhen) (Inhalte und Medien selbst erstellt, siehe `scripts/make-example-media.py`) |
 
 ## Quiz-Format
 

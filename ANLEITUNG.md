@@ -27,6 +27,10 @@ fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes erset
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel – dazu 5 Blitzrunden
 mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden. Keine Person, Geschichte oder Liedzeile kommt doppelt vor,
 jedes Lied nur einmal. Die Liedtexte sind mit den Noten der Gemeinde abgeglichen (z. B. „Stille Nacht“ in der Fassung aus dem Russischen).
+*Bibelquiz für Profis*: schwere Fragen für den Handy-Modus, bei dem jedes Team jede Frage beantworten kann – 7 Kategorien mit je 5 Fragen,
+ohne Kinderfragen und Blitzrunde. *Bibelwissen* läuft mit Buzzer, alle anderen Kategorien (Wer bin ich?, Welches Lied?, Emojis, Details,
+Wir suchen, Schätzen) mit eingetippten Antworten. Jede Antwort hat eine Bibelstelle, die Liedtexte stammen aus den Evangeliumsklängen.
+Ohne Handys lässt es sich genauso spielen.
 Neue mitgelieferte Quizze erscheinen nach einem Update automatisch in der Liste; ein gelöschtes kommt nicht wieder.
 Gibt es eine neue Fassung eines mitgelieferten Quiz, wird es ersetzt – aber nur, wenn du es nicht selbst bearbeitet hast.
 Sonst bleibt deine Fassung, und die neue kommt zusätzlich dazu.
