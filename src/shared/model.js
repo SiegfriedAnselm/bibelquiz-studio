@@ -107,7 +107,8 @@ export function categoryDescription(cat) {
  * Eine Frage. Nicht jedes Feld ist für jeden Typ relevant:
  *  - prompt     Fragetext (bei emoji/reveal optional, z. B. "Welche Geschichte?")
  *  - answer     Antworttext, reference  Bibelstelle
- *  - bonus      { points, text } – z. B. +50 für den Namen
+ *  - bonus      { points, question, answer } – Zusatzfrage, z. B. +50 für den Namen;
+ *               der Beamer zeigt erst die Frage, die Antwort mit einem weiteren „Weiter“
  *  - image      Medienpfad eines Bildes (reveal, standard)
  *  - hints      Liste von Texten/Emojis, die nacheinander aufgedeckt werden (emoji, reveal)
  *  - audio      { file, start, stages: [Sekunden …] } (audio)
@@ -183,6 +184,7 @@ function normalizeQuestion(raw) {
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
   q.song = q.song && typeof q.song === 'object' ? { file: q.song.file || null, url: String(q.song.url || '') } : null;
+  q.bonus = normalizeBonus(q.bonus);
   if (!PHONE_MODES[q.phoneMode]) q.phoneMode = 'auto';
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [], ...(raw.blitz || {}) };
@@ -191,6 +193,25 @@ function normalizeQuestion(raw) {
     q.estimate = { value: v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v) };
   }
   return q;
+}
+
+/**
+ * Bonusfrage in die Form { points, question, answer } bringen.
+ * Ältere Dateien hatten nur { points, text } mit „Frage – Antwort“ in einem Feld.
+ */
+export function normalizeBonus(b) {
+  if (!b || typeof b !== 'object') return null;
+  let question = String(b.question ?? '');
+  let answer = String(b.answer ?? '');
+  if (!question && !answer && b.text) {
+    const text = String(b.text);
+    const i = text.indexOf(' – ');
+    if (i > 0) {
+      question = text.slice(0, i).trim();
+      answer = text.slice(i + 3).trim();
+    } else question = text.trim();
+  }
+  return { points: Number(b.points) || 0, question, answer };
 }
 
 /** Alle Medienpfade, die ein Quiz benutzt – für Export und Aufräumen. */

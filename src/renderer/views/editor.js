@@ -643,13 +643,14 @@ export async function showEditor(root, quizId) {
           h('input', {
             type: 'checkbox',
             checked: Boolean(q.bonus),
-            onchange: (e) => { q.bonus = e.target.checked ? { points: 50, text: '' } : null; touch(); render(); },
+            onchange: (e) => { q.bonus = e.target.checked ? { points: 50, question: '', answer: '' } : null; touch(); render(); },
           }),
           ' Bonusfrage (z. B. „+50 für den Namen“)'),
         q.bonus
           ? h('div', { class: 'form-grid' },
               field('Bonuspunkte', input(q.bonus, 'points', { type: 'number' })),
-              field('Bonus-Frage / Antwort', input(q.bonus, 'text', { placeholder: 'z. B. Name des Jungen: Eutychus' })),
+              field('Bonusfrage (steht nach der Auflösung auf dem Beamer)', input(q.bonus, 'question', { placeholder: 'z. B. Wie hieß der Junge?' })),
+              field('Bonus-Antwort (erst mit „Weiter“ sichtbar)', input(q.bonus, 'answer', { placeholder: 'z. B. Eutychus, Apostelgeschichte 20,9' })),
             )
           : '',
       );

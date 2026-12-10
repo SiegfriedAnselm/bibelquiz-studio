@@ -29,7 +29,7 @@ const weihnachten = {
   description: 'Alles rund um die Geburt Jesu – von der Volkszählung bis zu den Weisen aus dem Morgenland.',
   questions: [
     std(100, 'Welcher Kaiser befahl die Volkszählung, wegen der Josef und Maria nach Bethlehem zogen?', 'Augustus', 'Lukas 2,1',
-      { bonus: { points: 50, text: 'Wer war damals Statthalter in Syrien? – Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2' } }),
+      { bonus: { points: 50, question: 'Wer war damals Statthalter in Syrien?', answer: 'Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2' } }),
     std(200, 'Woran sollten die Hirten das Kind erkennen? Was sagte der Engel?',
       '„Ihr werdet finden das Kind in Windeln gewickelt und in einer Krippe liegen.“', 'Lukas 2,12',
       { notes: 'Sinngemäß reicht: Windeln + Krippe.' }),
@@ -105,10 +105,10 @@ const liedErgaenzen = {
       '„… warum liegst du so arm in diesem Stall?“', 'Wir stehen an der Krippe (M. Birkenfeld), Str. 1'),
     std(400, '„Herr, du kamst in unsre Armut, machtest uns unendlich reich. …“',
       '„… Du, der Schöpfer aller Dinge, wurdest Menschen gleich.“', 'Herr, du kamst in unsre Armut (M. Birkenfeld), Str. 1',
-      { bonus: { points: 50, text: 'Welcher Bibelvers steckt dahinter? – 2. Korinther 8,9 („… obwohl er reich ist, wurde er doch arm um euretwillen …“)' } }),
+      { bonus: { points: 50, question: 'Welcher Bibelvers steckt dahinter?', answer: '2. Korinther 8,9 („… obwohl er reich ist, wurde er doch arm um euretwillen …“)' } }),
     std(500, '„Lobt Gott, ihr Christen“, 4. Strophe:\n„Heut ist des Paradieses Tor uns wieder aufgetan, …“',
       '„… der Cherub steht nicht mehr davor: O kommt und betet an!“', 'Lobt Gott, ihr Christen, Evangeliumsklänge 547, Str. 4',
-      { bonus: { points: 50, text: 'Auf welche Bibelstelle spielt der Cherub an? – 1. Mose 3,24 (Cherubim vor dem Garten Eden)' } }),
+      { bonus: { points: 50, question: 'Auf welche Bibelstelle spielt der Cherub an?', answer: '1. Mose 3,24 (Cherubim vor dem Garten Eden)' } }),
   ],
   kidsQuestions: [
     std(100, '„Still ist die Nacht und alle Menschen schlafen, …“',

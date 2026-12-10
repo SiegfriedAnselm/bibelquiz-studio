@@ -60,7 +60,7 @@
           "othersCanAnswer": true,
           "bonus": {
             "points": 50,
-            "text": "Für welche Göttin machte er silberne Tempelchen? – Artemis (Luther: Diana), Apostelgeschichte 19,24"
+            "question": "Für welche Göttin machte er silberne Tempelchen?", "answer": "Artemis (Luther: Diana), Apostelgeschichte 19,24"
           },
           "phoneMode": "buzzer"
         },
@@ -414,7 +414,7 @@
           "othersCanAnswer": true,
           "bonus": {
             "points": 50,
-            "text": "Wie viel fasste jeder Krug? – Je zwei oder drei Maß (etwa 80–120 Liter), Johannes 2,6"
+            "question": "Wie viel fasste jeder Krug?", "answer": "Je zwei oder drei Maß (etwa 80–120 Liter), Johannes 2,6"
           },
           "phoneMode": "input"
         },

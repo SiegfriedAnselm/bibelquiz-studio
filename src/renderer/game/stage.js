@@ -423,10 +423,13 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       h('div', { class: 'answer', 'data-flip': `${q.id}:answer` },
         h('div', { class: 'answer-text' }, multiline(q.answer)),
         q.reference ? h('div', { class: 'answer-ref' }, q.reference) : null,
-        q.bonus?.points
-          ? h('div', { class: 'answer-bonus' }, `+${q.bonus.points} Bonus: `, multiline(q.bonus.text))
-          : null,
       ),
+      q.bonus?.points && q.bonus.question
+        ? h('div', { class: 'answer-bonus', 'data-flip': `${q.id}:bonus` },
+            h('div', { class: 'bonus-q' }, `+${q.bonus.points} Bonusfrage: `, multiline(q.bonus.question)),
+            cur.bonusShown && q.bonus.answer ? h('div', { class: 'bonus-a new-line' }, multiline(q.bonus.answer)) : null,
+          )
+        : null,
       q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),

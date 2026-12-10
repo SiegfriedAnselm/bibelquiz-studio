@@ -76,7 +76,8 @@ Bei jeder Frage kannst du eintragen:
 - Punkte und optional einen eigenen **Text am Brett** (z. B. „Blitz“)
 - Antwort und Bibelstelle
 - Bild
-- **Bonus**, z. B. +50 für die Bibelstelle
+- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Nach der Auflösung zeigt der Beamer
+  zuerst nur die Bonusfrage; die Bonus-Antwort erscheint erst mit einem weiteren **Weiter** („Bonus-Antwort zeigen“).
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 - **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
@@ -218,7 +219,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 
 | Taste | Wirkung |
 |---|---|
-| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, zurück zum Brett) |
+| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett) |
 | ← / Bild↑ | Einen Schritt zurück |
 | Esc | Zurück zum Brett |
 | Pfeiltasten + Enter | Am Brett ein Feld auswählen und öffnen |

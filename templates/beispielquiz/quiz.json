@@ -18,7 +18,7 @@
       "questions": [
         { "id": "q_wi1", "type": "standard", "points": 100, "prompt": "Wie viele Bücher hat das Alte Testament?", "answer": "39", "reference": "" },
         { "id": "q_wi2", "type": "standard", "points": 200, "prompt": "Wer war der erste König Israels?", "answer": "Saul", "reference": "1. Samuel 10" },
-        { "id": "q_wi3", "type": "standard", "points": 300, "prompt": "Welcher Prophet wurde in einem feurigen Wagen in den Himmel aufgenommen?", "answer": "Elia", "reference": "2. Könige 2,11", "bonus": { "points": 50, "text": "Wer hat es gesehen? – Elisa (2. Könige 2,12)" } }
+        { "id": "q_wi3", "type": "standard", "points": 300, "prompt": "Welcher Prophet wurde in einem feurigen Wagen in den Himmel aufgenommen?", "answer": "Elia", "reference": "2. Könige 2,11", "bonus": { "points": 50, "question": "Wer hat es gesehen?", "answer": "Elisa (2. Könige 2,12)" } }
       ],
       "kidsQuestions": [
         { "id": "q_wi_k1", "type": "standard", "points": 100, "prompt": "Was hat Noah gebaut?", "answer": "Eine Arche (ein großes Schiff)", "reference": "1. Mose 6,14" },

@@ -358,6 +358,40 @@ await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte
   done();
 });
 
+await test('Bonusfrage: Antwort erst mit einem weiteren Weiter', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', questions: [
+      { id: 'q1', points: 100, answer: 'Elia', bonus: { points: 50, text: 'Wer hat es gesehen? – Elisa (2. Könige 2,12)' } },
+      { id: 'q2', points: 100, answer: 'x', bonus: { points: 50, question: 'Nur Frage' } },
+    ] }],
+  });
+  const [q1, q2] = quiz.categories[0].questions;
+  // ältere Dateien: „Frage – Antwort“ in einem Feld wird getrennt
+  assert.deepEqual(q1.bonus, { points: 50, question: 'Wer hat es gesehen?', answer: 'Elisa (2. Könige 2,12)' });
+  assert.deepEqual(q2.bonus, { points: 50, question: 'Nur Frage', answer: '' });
+
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  engine.openQuestion('q1');
+  engine.next(); engine.next();
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(game.current.bonusShown, false); // Beamer zeigt nur die Bonusfrage
+  engine.next();
+  assert.equal(game.current.bonusShown, true);
+  engine.back();
+  assert.equal(game.current.bonusShown, false);
+  assert.equal(game.current.phase, 'answer');
+  engine.next(); engine.next();
+  assert.equal(game.current, null); // zurück am Brett
+  assert.equal(game.played.q1, true);
+  engine.openQuestion('q2');
+  engine.next(); engine.next(); engine.next();
+  assert.equal(game.current, null); // ohne Bonus-Antwort kein Extraschritt
+  engine.dispose();
+});
+
 await test('Zusatzhilfe und Lied zur Auflösung', () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',

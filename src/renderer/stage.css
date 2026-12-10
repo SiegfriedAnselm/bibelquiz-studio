@@ -173,6 +173,7 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 }
 .answer-text { font-size: 7cqh; font-weight: 900; line-height: 1.15; }
 .answer-ref { font-size: 3.5cqh; font-weight: 600; color: #555; }
+.answer-bonus .bonus-a { margin-top: 0.6cqh; color: #3d2600; }
 .answer-bonus { font-size: 3.2cqh; font-weight: 700; color: #7a4d00; background: #ffe7a8; padding: 0.6cqh 1.5cqw; border-radius: 0.8cqh; }
 
 /* Blitzrunde */

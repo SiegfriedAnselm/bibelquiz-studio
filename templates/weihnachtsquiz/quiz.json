@@ -30,7 +30,7 @@
           "othersCanAnswer": true,
           "bonus": {
             "points": 50,
-            "text": "Wer war damals Statthalter in Syrien? – Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2"
+            "question": "Wer war damals Statthalter in Syrien?", "answer": "Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2"
           }
         },
         {
@@ -281,7 +281,7 @@
           "othersCanAnswer": true,
           "bonus": {
             "points": 50,
-            "text": "Welcher Bibelvers steckt dahinter? – 2. Korinther 8,9 („… obwohl er reich ist, wurde er doch arm um euretwillen …“)"
+            "question": "Welcher Bibelvers steckt dahinter?", "answer": "2. Korinther 8,9 („… obwohl er reich ist, wurde er doch arm um euretwillen …“)"
           }
         },
         {
@@ -294,7 +294,7 @@
           "othersCanAnswer": true,
           "bonus": {
             "points": 50,
-            "text": "Auf welche Bibelstelle spielt der Cherub an? – 1. Mose 3,24 (Cherubim vor dem Garten Eden)"
+            "question": "Auf welche Bibelstelle spielt der Cherub an?", "answer": "1. Mose 3,24 (Cherubim vor dem Garten Eden)"
           }
         }
       ],

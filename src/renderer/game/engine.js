@@ -348,7 +348,7 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusShown: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     this.game.finale = null;
     this.game.intro = null;
@@ -396,7 +396,8 @@ export class GameEngine {
         cur.phase = 'answer';
       }
     } else if (cur.phase === 'answer') {
-      return this.closeQuestion();
+      if (q.bonus?.answer && !cur.bonusShown) cur.bonusShown = true; // Zusatzfrage erst auflösen
+      else return this.closeQuestion();
     }
     this.changed();
   }
@@ -406,7 +407,8 @@ export class GameEngine {
     const found = this.currentQuestion;
     if (!cur || !found) return;
     if (found.q.type === 'blitz') return; // Blitzrunde läuft nicht rückwärts
-    if (cur.phase === 'answer') cur.phase = 'question';
+    if (cur.phase === 'answer' && cur.bonusShown) cur.bonusShown = false;
+    else if (cur.phase === 'answer') cur.phase = 'question';
     else if (cur.phase === 'question' && cur.step > 0) cur.step -= 1;
     else if (cur.phase === 'question') cur.phase = 'intro';
     this.changed();

@@ -44,6 +44,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 5. [ ] **Presenter (Klicker):** Schaltet er mit Weiter/Zurück durch Hinweise und Antworten?
 6. [ ] **Punkte:**
    - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
+   - [ ] Frage mit Bonusfrage (Beispielquiz, Bibelwissen 300): Steht nach „Antwort zeigen“ auf dem Beamer nur die Bonusfrage – ohne Antwort? Erscheint die Bonus-Antwort erst mit dem nächsten **Weiter**, und **Zurück** blendet sie wieder aus?
    - [ ] Stimmt der Punktestand?
    - [ ] Funktioniert Alt+Zahl auf dem Mac mit deutscher Tastatur?
 7. [ ] **Wer ist dran / Richtig–Falsch:**

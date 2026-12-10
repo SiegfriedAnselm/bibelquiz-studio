@@ -289,7 +289,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       h('div', { class: 'label' }, 'Antwort (nur für dich)'),
       h('div', { class: 'answer-main' }, multiline(q.answer || '—')),
       q.reference ? h('div', { class: 'muted' }, q.reference) : null,
-      q.bonus?.points ? h('div', { class: 'bonus' }, `Bonus +${q.bonus.points}: `, multiline(q.bonus.text)) : null,
+      q.bonus?.points
+        ? h('div', { class: 'bonus' }, `Bonusfrage +${q.bonus.points}: `, multiline(q.bonus.question),
+            q.bonus.answer ? h('div', {}, '→ ', multiline(q.bonus.answer)) : null)
+        : null,
     );
   }
 
@@ -671,7 +674,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       return { intro: '„Bereit?“ zeigen', ready: '▶ Countdown starten', running: '✔ Richtig', result: 'Ergebnis übernehmen', answer: 'Zurück zum Brett' }[cur.phase];
     }
     if (cur.phase === 'intro') return 'Frage zeigen';
-    if (cur.phase === 'answer') return 'Zurück zum Brett';
+    if (cur.phase === 'answer') return q.bonus?.answer && !cur.bonusShown ? 'Bonus-Antwort zeigen' : 'Zurück zum Brett';
     if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
     const reveal = cur.phone?.mode === 'input' && !cur.phone.done ? 'Auflösen – Punkte vergeben' : 'Antwort zeigen';
     if (q.type === 'audio') {
