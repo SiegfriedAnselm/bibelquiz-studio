@@ -944,7 +944,7 @@ export async function showEditor(root, quizId) {
         qid: q.id,
         phase: blitz ? (previewPhase === 'answer' ? 'result' : 'ready') : previewPhase === 'source' ? 'answer' : previewPhase,
         source: previewPhase === 'source',
-        step: q.hints.length,
+        step: q.type === 'choice' ? 1 : q.hints.length, // Entweder-Oder: Vorschau „Frage“ zeigt die Möglichkeiten
         audioStage: (q.audio?.stages?.length || 1) - 1,
         audioPlayingUntil: 0,
         blitz: blitz ? { teamId: null, correct: 3, index: 0, results: [], endsAt: 0, seconds: q.blitz?.seconds || quiz.settings.blitzSeconds } : null,

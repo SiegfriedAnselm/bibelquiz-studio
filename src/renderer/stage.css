@@ -74,6 +74,7 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 .intro-cat { font-size: 6cqh; font-weight: 700; opacity: 0.9; text-align: center; padding: 0 4cqw; }
 .intro-points { font-size: 30cqh; font-weight: 900; line-height: 1; text-shadow: 0 1.2cqh 0 rgb(0 0 0 / 0.3); }
 .intro-kids { font-size: 5cqh; font-weight: 700; background: rgb(0 0 0 / 0.25); padding: 1cqh 3cqw; border-radius: 99px; }
+.intro-kids.parents { font-size: 3.6cqh; }
 
 .q-head {
   display: flex; align-items: center; gap: 2cqw;
@@ -388,6 +389,7 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 .phase-answer.type-estimate .answer-text { font-size: 5.5cqh; }
 .phase-answer.type-estimate .q-body { gap: 1.5cqh; }
 /* Entweder-Oder */
+.choice-early { font-size: 4cqh; font-weight: 800; padding: 1.5cqh 3cqw; border-radius: 2cqh; background: rgb(255 255 255 / 0.12); border: 0.4cqh dashed rgb(255 255 255 / 0.5); animation: soft-in 0.4s both; }
 .choices { display: flex; align-items: stretch; justify-content: center; gap: 2cqw; width: 92cqw; }
 .choices.n3, .choices.n4 { flex-wrap: wrap; }
 .choice {

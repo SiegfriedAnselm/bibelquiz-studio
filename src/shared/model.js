@@ -37,12 +37,15 @@ export const PHONE_MODES = {
   off: 'Ohne Handys',
 };
 
-/** Handy-Modus einer Frage: Buzzer bei normalen Fragen, Eingabe bei Hinweis-, Lied- und Schätzfragen, aus bei Blitzrunde/Kinderfrage. */
+/**
+ * Handy-Modus einer Frage: Buzzer bei normalen Fragen, Eingabe bei Hinweis-, Lied- und Schätzfragen,
+ * Entweder-Oder: jedes Team tippt (jede richtige zählt), aus bei Blitzrunde/Kinderfrage.
+ */
 export function phoneModeFor(q, isKids = false) {
   if (!q || q.type === 'blitz') return 'off';
   if (q.phoneMode && q.phoneMode !== 'auto' && PHONE_MODES[q.phoneMode]) return q.phoneMode;
   if (isKids) return 'off';
-  if (q.type === 'choice') return 'off'; // zwei Möglichkeiten: das wählende Team entscheidet laut, kein Wettrennen
+  if (q.type === 'choice') return 'inputAll'; // jedes Team tippt eine der vier Möglichkeiten an – oder antwortet schon vorher
   return q.type === 'standard' ? 'buzzer' : 'input';
 }
 
@@ -223,6 +226,17 @@ function normalizeQuestion(raw) {
 
 /** Entweder-Oder-Fragen sind etwa gleich schwer und zählen darum immer gleich viel. */
 export const CHOICE_POINTS = 300;
+
+/** Extrapunkte, wenn die Entweder-Oder-Antwort schon gegeben wird, bevor die Möglichkeiten zu sehen sind. */
+export const CHOICE_EARLY_BONUS = 100;
+
+/** Kinderfrage, bei der die Eltern mitraten dürfen: es gibt nur noch diesen Anteil der Punkte. */
+export const PARENTS_FACTOR = 0.75;
+
+/** Punkte, wenn die Eltern mitraten (75 %, auf 5 gerundet): 100 → 75, 200 → 150, 50 → 40. */
+export function parentsPoints(points) {
+  return Math.round((Number(points) || 0) * PARENTS_FACTOR / 5) * 5;
+}
 
 /** Entweder-Oder in die Form { options: [2–4 Texte], correct } bringen. */
 export function normalizeChoice(raw) {

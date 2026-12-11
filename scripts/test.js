@@ -687,7 +687,7 @@ await test('Kategorien-Intro: Folien, Erklärungen und Blättern', () => {
 
 const engineMod = await import('../src/renderer/game/engine.js');
 const { phoneState, phoneView, questionSource } = engineMod;
-const { phoneModeFor } = await import('../src/shared/model.js');
+const { phoneModeFor, parentsPoints, choiceCorrect } = await import('../src/shared/model.js');
 
 function phoneEngine(questions, answerMode = 'team', jokers = []) {
   const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', answerMode, questions, kidsQuestions: [{ id: 'k1', points: 50, answer: 'k' }] }] });
@@ -885,7 +885,7 @@ await test('Entweder-Oder: Möglichkeiten, Lösung, Prüfung', async () => {
   assert.equal(m.choiceLetter(1), 'B');
   assert.deepEqual(validateQuiz(read({ type: 'choice', choice: { options: ['Am Anfang', 'Im Anfang'], correct: 1 } })), []);
   assert.match(validateQuiz(read({ type: 'choice', choice: { options: ['nur eine', ''] } })).join(), /zwei Möglichkeiten/);
-  assert.equal(phoneModeFor({ type: 'choice' }), 'off');
+  assert.equal(phoneModeFor({ type: 'choice' }), 'inputAll');
   assert.equal(phoneModeFor({ type: 'choice', phoneMode: 'inputAll' }), 'inputAll');
 });
 
@@ -1012,6 +1012,8 @@ await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird 
   engine.openQuestion('q1');
   assert.equal(phoneView(quiz, game).question.options, null); // im Intro noch nichts verraten
   engine.next();
+  assert.equal(phoneView(quiz, game).question.options, null); // erst die Frage allein
+  engine.next();
   const view = phoneView(quiz, game).question;
   assert.equal(view.kind, 'choice');
   assert.deepEqual(view.options, ['Am Anfang', 'Im  Anfang']);
@@ -1023,6 +1025,77 @@ await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird 
   engine.phoneFinish();
   assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [0, 300, 300]);
   assert.equal(phoneView(quiz, game).question.answer, 'Johannes 1,1');
+  done();
+});
+
+await test('Entweder-Oder: Antwort vor den Möglichkeiten gibt 100 Extrapunkte', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', type: 'choice', points: 300, choice: { options: ['Abraham', 'Isaak', 'Jakob', 'Josef'], correct: 2 } },
+  ]);
+  engine.openQuestion('q1');
+  assert.equal(game.current.phone.all, true); // automatisch: jede richtige zählt
+  engine.next();
+  const v = phoneView(quiz, game).question;
+  assert.equal(v.options, null);
+  assert.equal(v.early, 100);
+  assert.match(v.rule, /100 Extrapunkte/);
+  assert.equal(engine.phoneAnswer(rot, 'jakob').ok, true); // freie Antwort, erkannt
+  assert.equal(engine.phoneAnswer(gruen, 'Mose').ok, true); // freie Antwort, falsch
+  assert.ok(game.current.phone.marked.includes(rot));
+  assert.ok(!game.current.phone.marked.includes(gruen));
+  engine.next(); // Möglichkeiten zeigen
+  assert.equal(phoneView(quiz, game).question.early, 0);
+  assert.equal(phoneView(quiz, game).question.options.length, 4);
+  assert.equal(engine.phoneAnswer(blau, 'Irgendwas').ok, false);
+  assert.equal(engine.phoneAnswer(blau, 'Jakob').ok, true);
+  engine.next(); // auflösen
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [400, 300, 0]);
+  assert.deepEqual(phoneView(quiz, game).question.gained, { [rot]: 400, [blau]: 300 });
+  done();
+});
+
+await test('Entweder-Oder ohne Handys: Richtig vor den Möglichkeiten → +100', () => {
+  const { quiz, engine, game, rot, scores, done } = phoneEngine([
+    { id: 'q1', type: 'choice', points: 300, choice: { options: ['a', 'b'], correct: 0 } },
+    { id: 'q2', type: 'choice', points: 300, choice: { options: ['a', 'b'], correct: 0 } },
+  ]);
+  engine.setPhones(false);
+  game.turnTeamId = rot;
+  engine.openQuestion('q1');
+  engine.next();
+  engine.judge(true);
+  assert.equal(scores()[rot], 400);
+  engine.closeQuestion();
+  game.turnTeamId = rot;
+  engine.openQuestion('q2');
+  engine.next(); engine.next(); // Möglichkeiten gezeigt
+  assert.equal(game.current.phase, 'question');
+  engine.judge(true);
+  assert.equal(scores()[rot], 700);
+  done();
+});
+
+await test('Kinderfrage: Eltern raten mit → 75 % der Punkte', () => {
+  const { engine, game, rot, scores, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
+  assert.equal(parentsPoints(100), 75);
+  assert.equal(parentsPoints(200), 150);
+  assert.equal(parentsPoints(50), 40);
+  engine.openQuestion('q1');
+  engine.setParents(true); // nur bei Kinderfragen
+  assert.ok(!game.current.parents);
+  engine.closeQuestion();
+  game.turnTeamId = rot;
+  engine.openQuestion('k1'); // 50 Punkte
+  engine.setParents(true);
+  assert.equal(game.current.parents, true);
+  engine.next();
+  engine.judge(true);
+  assert.equal(scores()[rot], 40);
+  engine.setParents(false); // Punkte schon gebucht → bleibt
+  assert.equal(game.current.parents, true);
+  engine.closeQuestion();
+  engine.openQuestion('k1');
+  assert.ok(!game.current.parents); // gilt nur für diese Frage
   done();
 });
 
@@ -1066,7 +1139,8 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
         engine.judge(true);
       } else if (mode === 'input') {
         engine.next();
-        const guess = q.type === 'estimate' ? String(estimateValue(q)) : q.answer;
+        if (q.type === 'choice') engine.next(); // Möglichkeiten zeigen
+        const guess = q.type === 'estimate' ? String(estimateValue(q)) : q.type === 'choice' ? choiceCorrect(q) : q.answer;
         assert.equal(engine.phoneAnswer(blau, guess).ok, true, q.id);
         if (q.type !== 'estimate') assert.ok(game.current.phone.marked.includes(blau), `Lösung nicht erkannt: ${q.id}`);
         else engine.phoneMark(blau);
@@ -1077,7 +1151,7 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
     }
   }
   assert.deepEqual(modes, {
-    'Weihnachten': 'input', 'Welches Lied?': 'input', 'Entweder-Oder': 'off', 'Bibelwissen': 'buzzer',
+    'Weihnachten': 'input', 'Welches Lied?': 'input', 'Entweder-Oder': 'input', 'Bibelwissen': 'buzzer',
     'Wer bin ich?': 'input', 'Emojis': 'input', 'Schätzen': 'input', 'Blitzrunde': 'off',
   });
   const s = teamScores(game);

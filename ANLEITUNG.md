@@ -88,6 +88,8 @@ In der Mitte stehen die **Fragen** der gewählten Kategorie, mit zwei Reitern:
 
 - **Fragen:** die normalen Felder auf dem Brett.
 - **🧒 Kinderfragen:** eigene Zeile auf dem Brett, erscheint nur, wenn beim Spielstart „Kinder spielen mit“ an ist. Jedes Team darf sie wählen, ein Kind aus dem Team antwortet.
+  Ist die Frage zu schwer, kannst du in der Moderation **👪 Eltern raten mit** anhaken: Dann dürfen die Eltern mithelfen, es gibt aber nur noch **75 % der Punkte**
+  (100 → 75, 200 → 150, 300 → 225; auf 5 gerundet). Der Beamer zeigt das an. Der Haken gilt nur für diese Frage und lässt sich nicht mehr ändern, sobald Punkte gebucht sind.
 
 Neue Fragen legst du über die Typ-Knöpfe an:
 
@@ -99,7 +101,7 @@ Neue Fragen legst du über die Typ-Knöpfe an:
 | **🎵 Ohrwurm (Audio)** | Lied erraten | Ausschnitt 1 (z. B. 2 s) → Ausschnitt 2 (4 s) → … → Antwort |
 | **⚡ Blitzrunde** | Ein Team, viele schnelle Fragen | Team wählen → Countdown (z. B. 30 s) → je richtiger Antwort Punkte |
 | **🔢 Schätzfrage** | Schätzfrage | Frage → Lösung |
-| **⚖️ Entweder-Oder** | Vier Möglichkeiten, nur eine stimmt – immer 300 Punkte | Frage mit Möglichkeiten → richtige leuchtet grün, falsche werden durchgestrichen |
+| **⚖️ Entweder-Oder** | Vier Möglichkeiten, nur eine stimmt – immer 300 Punkte, wer es ohne Möglichkeiten weiß +100 | Frage → Möglichkeiten → richtige leuchtet grün, falsche werden durchgestrichen |
 
 Bei jeder Frage kannst du eintragen:
 
@@ -224,7 +226,7 @@ Es gibt zwei Arten, wie die Teams antworten:
   Nach der Auflösung zeigt der Beamer alle Antworten mit ✔/✘ und dem Sieger 🏆.
 
 Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspielen** ein. Im Spiel kannst du sie in der Moderation umschalten (🔔 Buzzer / ✍ Erste richtige / ✍ Jede richtige / Ohne Handys), solange noch niemand gebuzzert oder eingeloggt hat.
-Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys.
+Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys, Entweder-Oder mit „jede richtige zählt“.
 Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
 
 ### 📲 Moderatoransicht auf dem Tablet
@@ -260,10 +262,14 @@ Entweder-Oder-Fragen sind etwa gleich schwer und zählen darum **immer 300 Punkt
 Das Feld **Erklärung zur Auflösung** ist optional: Es steht nach der Auflösung unter den Möglichkeiten (z. B. warum die andere falsch ist);
 leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst du am besten in den **Notizen**, dann hast du sie in der Moderation parat.
 
-- Am Beamer erscheinen die Möglichkeiten gleich mit der Frage als große Kacheln **A**–**D**. Bei der Auflösung leuchtet die richtige grün, die anderen werden durchgestrichen.
-- Weil man sonst nur noch die übrigen Möglichkeiten durchprobieren müsste, dürfen die anderen Teams bei falsch **nicht** klauen (sonst wäre es geschenkt), und mit Handys läuft
-  die Frage standardmäßig **ohne Handys**: Das Team, das dran ist, entscheidet laut. Stellst du unter **📱 Wenn Handys mitspielen**
-  auf Eintippen um, tippen die Teams auf dem Handy eine Möglichkeit an (zweimal antippen = einloggen); die richtige ist automatisch angekreuzt.
+- Am Beamer erscheint zuerst **nur die Frage** mit dem Hinweis „Wer es ohne Möglichkeiten weiß: +100 Extrapunkte!“.
+  Mit **Weiter** („Möglichkeiten zeigen“) kommen die vier Möglichkeiten als große Kacheln **A**–**D**. Bei der Auflösung leuchtet die richtige grün, die anderen werden durchgestrichen.
+- **Extrapunkte:** Wer die Antwort schon gibt, **bevor** die Möglichkeiten zu sehen sind, bekommt **100 Extrapunkte** (also 400 statt 300).
+  Ohne Handys: Sagt das Team, das dran ist, die Antwort vorher und du klickst ✔ Richtig, werden die 400 gebucht.
+- **Mit Handys** tippt standardmäßig jedes Team mit („✍ Eintippen – jede richtige zählt“): Solange nur die Frage zu sehen ist, kann jedes Team seine Antwort frei
+  eintippen und einloggen (+100, passende Antworten sind schon angekreuzt). Wer abwartet, tippt nach „Möglichkeiten zeigen“ eine der vier an (zweimal antippen = einloggen).
+  In der Moderation steht bei jeder Antwort „ohne Möglichkeiten +100“ bzw. „mit Möglichkeiten“.
+- Weil man sonst nur noch die übrigen Möglichkeiten durchprobieren müsste, dürfen die anderen Teams bei falsch **nicht** klauen (sonst wäre es geschenkt).
 - Gute Entweder-Oder-Fragen sind gemein: Beide Antworten klingen richtig, z. B. eine Liedzeile mit einem einzigen anderen Wort oder vertauschte Zahlen.
 
 ### 📖 Noten und Bibelstelle nach der Auflösung

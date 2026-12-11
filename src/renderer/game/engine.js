@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups } from '../../shared/model.js';
+import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -89,7 +89,27 @@ export function isJoker(game, qid) {
 
 /** Punkte für ein richtiges Ergebnis: beim Joker doppelt. */
 export function jokerPoints(game, q) {
-  return isJoker(game, q.id) ? q.points * 2 : q.points;
+  return isJoker(game, q.id) ? q.points * 2 : basePoints(game, q);
+}
+
+/** Raten die Eltern bei der offenen Kinderfrage mit? */
+export function parentsHelp(game, q) {
+  return Boolean(q && game.current?.parents && game.current.qid === q.id);
+}
+
+/** Punkte einer Frage in diesem Spiel: Kinderfrage mit Eltern → 75 %. */
+export function basePoints(game, q) {
+  return parentsHelp(game, q) ? parentsPoints(q.points) : q.points;
+}
+
+/** Entweder-Oder: sind die Möglichkeiten schon zu sehen? (vorher gibt es Extrapunkte) */
+export function choiceOptionsShown(q, cur) {
+  return q?.type === 'choice' && Boolean(cur) && (cur.phase === 'answer' || (cur.phase === 'question' && cur.step >= 1));
+}
+
+/** Entweder-Oder: Extrapunkte gibt es noch, solange die Möglichkeiten nicht zu sehen sind. */
+export function choiceEarly(q, cur) {
+  return q?.type === 'choice' && Boolean(cur) && cur.phase !== 'answer' && !choiceOptionsShown(q, cur);
 }
 
 /** Abzug bei falscher Antwort auf einem Jokerfeld (halbe Punkte), sonst 0. */
@@ -181,6 +201,7 @@ export const SHEET_PAGES_PER_VIEW = 2;
 
 /** Wie viele Hinweise/Stufen hat die Frage (für "Weiter")? */
 export function stepCount(q) {
+  if (q.type === 'choice') return 1; // erst die Frage allein, dann die Möglichkeiten
   if (q.type === 'audio') return q.audio?.stages?.length || 0;
   if (q.type === 'emoji' || q.type === 'reveal') return q.hints.length;
   return 0;
@@ -249,6 +270,10 @@ export function phoneRule(found, mode, p = null) {
   if (!found) return '';
   if (mode === 'buzzer') return 'Wer zuerst buzzert, antwortet. Falsch → das nächste Team ist dran.';
   if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
+  if (found.q.type === 'choice') {
+    const who = allCorrectCount(found, p) ? 'Jedes Team mit richtiger Antwort bekommt die Punkte' : 'Das erste Team mit richtiger Antwort bekommt die Punkte';
+    return `${who} – wer schon vor den Möglichkeiten antwortet, bekommt ${CHOICE_EARLY_BONUS} Extrapunkte.`;
+  }
   if (allCorrectCount(found, p)) {
     return stepCount(found.q) > 1
       ? 'Jedes Team mit richtiger Antwort bekommt Punkte – nach dem 1. Hinweis volle Punkte, jeder weitere Hinweis kostet ein Viertel.'
@@ -273,6 +298,7 @@ export function phoneAnswerPoints(quiz, game, teamId) {
   const found = cur && findQuestion(quiz, cur.qid);
   if (!p || !found) return 0;
   const pts = jokerPoints(game, found.q);
+  if (found.q.type === 'choice') return pts + (p.answers[teamId] && !p.answers[teamId].after ? CHOICE_EARLY_BONUS : 0);
   if (p.mode !== 'input' || found.q.type === 'estimate' || !allCorrectCount(found, p)) return pts;
   return hintPoints(pts, p.answers[teamId]?.after || 0, stepCount(found.q));
 }
@@ -280,6 +306,13 @@ export function phoneAnswerPoints(quiz, game, teamId) {
 /** Eingabe: zählt jede richtige Antwort (Antwortart „jede richtige zählt“ oder Kategorie „Alle Teams“)? */
 function allCorrectCount(found, p) {
   return Boolean(p?.all) || answerMode(found) === 'all';
+}
+
+/** Bei einer Frage gebuchte Punkte je Team. */
+function gainedPoints(game, qid) {
+  const out = {};
+  for (const e of game.log) if (e.qid === qid) out[e.teamId] = (out[e.teamId] || 0) + e.delta;
+  return out;
 }
 
 /** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
@@ -306,7 +339,9 @@ export function phoneView(quiz, game) {
     prompt: cur.phase === 'intro' ? '' : q.type === 'emoji' || q.type === 'reveal' ? '' : String(q.prompt || ''),
     mode: st.mode,
     kind: st.kind,
-    options: q.type === 'choice' && cur.phase !== 'intro' ? q.choice.options.filter((t) => t.trim()) : null,
+    options: choiceOptionsShown(q, cur) ? q.choice.options.filter((t) => t.trim()) : null,
+    early: choiceEarly(q, cur) ? CHOICE_EARLY_BONUS : 0,
+    parents: parentsHelp(game, q),
     open: st.open,
     rule: st.rule,
     active: st.active,
@@ -316,6 +351,7 @@ export function phoneView(quiz, game) {
     done: st.done,
     winners: st.winners,
     answer: cur.phase === 'answer' ? answerText(q) : '',
+    gained: st.done ? gainedPoints(game, cur.qid) : {},
   };
   return view;
 }
@@ -505,8 +541,10 @@ export class GameEngine {
     cur.judge = { first: correct ? 'correct' : 'wrong', steal: false, others: [], done: false };
     const team = this.turnTeam;
     if (correct) {
-      const pts = jokerPoints(this.game, q);
-      if (team && pts) this.award(team.id, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig', true);
+      const early = choiceEarly(q, cur) ? CHOICE_EARLY_BONUS : 0;
+      const pts = jokerPoints(this.game, q) + early;
+      const why = isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig';
+      if (team && pts) this.award(team.id, pts, early ? `${why} (ohne Möglichkeiten +${early})` : why, true);
       cur.judge.done = true;
       cur.phase = 'answer';
       this.flash('good');
@@ -542,7 +580,8 @@ export class GameEngine {
       if (k >= 0) this.game.log.splice(k, 1);
     } else {
       others.push(teamId);
-      const pts = st.stealOpen ? halfPoints(found.q.points) : found.q.points;
+      const base = basePoints(this.game, found.q);
+      const pts = st.stealOpen ? halfPoints(base) : base;
       if (pts) this.award(teamId, pts, st.stealOpen ? 'halbe Punkte' : 'richtig', true);
     }
     this.changed();
@@ -664,8 +703,10 @@ export class GameEngine {
     const { q } = found;
     const teamId = st.active;
     if (correct) {
-      const pts = jokerPoints(this.game, q);
-      if (pts) this.award(teamId, pts, isJoker(this.game, q.id) ? 'Joker: doppelt' : 'Buzzer: richtig', true);
+      const early = choiceEarly(q, cur) ? CHOICE_EARLY_BONUS : 0;
+      const pts = jokerPoints(this.game, q) + early;
+      const why = isJoker(this.game, q.id) ? 'Joker: doppelt' : 'Buzzer: richtig';
+      if (pts) this.award(teamId, pts, early ? `${why} (ohne Möglichkeiten +${early})` : why, true);
       cur.phone.done = true;
       cur.phone.winners = [teamId];
       if (q.type === 'audio') this.stopAudioSilently();
@@ -699,11 +740,12 @@ export class GameEngine {
     }
     // Vorschlag: Antworten, die (bis auf Tippfehler) zur Lösung passen, sind schon angekreuzt
     const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
-    if (found.q.type === 'choice' && !found.q.choice.options.some((t) => t.trim() && norm(t) === clean)) {
+    const early = choiceEarly(found.q, cur); // Entweder-Oder vor den Möglichkeiten: freie Antwort
+    if (found.q.type === 'choice' && !early && !found.q.choice.options.some((t) => t.trim() && norm(t) === clean)) {
       return { ok: false, error: 'Bitte eine der Möglichkeiten antippen.' };
     }
     const auto = found.q.type === 'choice'
-      ? clean === norm(choiceCorrect(found.q))
+      ? early ? answerMatches(choiceCorrect(found.q), clean) : clean === norm(choiceCorrect(found.q))
       : found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
     p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur), auto };
     if (auto && !p.marked.includes(teamId)) p.marked.push(teamId);
@@ -743,7 +785,8 @@ export class GameEngine {
       for (const id of winners) {
         const pts = phoneAnswerPoints(this.quiz, this.game, id);
         const why = isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt';
-        if (pts) this.award(id, pts, pts < full ? `${why} (nach Hinweis ${p.answers[id]?.after})` : why, true);
+        const note = pts > full ? ` (ohne Möglichkeiten +${pts - full})` : pts < full ? ` (nach Hinweis ${p.answers[id]?.after})` : '';
+        if (pts) this.award(id, pts, why + note, true);
       }
     }
     p.done = true;
@@ -889,6 +932,14 @@ export class GameEngine {
 
   toggleScores(force) {
     this.game.showScores = force ?? !this.game.showScores;
+    this.changed();
+  }
+
+  /** Kinderfrage: Eltern dürfen mitraten (nur noch 75 % der Punkte). Geht nur, solange noch keine Punkte gebucht sind. */
+  setParents(on) {
+    const cur = this.game.current;
+    if (!cur || !this.currentQuestion?.isKids || this.awardsForCurrent().length) return;
+    cur.parents = Boolean(on);
     this.changed();
   }
 
@@ -1120,7 +1171,7 @@ export class GameEngine {
  */
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
-  'setGuess', 'pickClosest', 'setPhones', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
+  'setGuess', 'pickClosest', 'setPhones', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
   'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'awardCurrent', 'awardBonus', 'undo',
   'toggleSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',

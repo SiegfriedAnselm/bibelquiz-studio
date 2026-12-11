@@ -397,3 +397,5 @@ strong.good { color: var(--good); }
   .remote-body .teams-bar { position: sticky; bottom: 0; background: var(--bg); padding-top: 0.5rem; flex-wrap: wrap; }
   .remote-body .team-card { min-width: 140px; }
 }
+.parents-toggle { display: flex; align-items: center; gap: 0.4rem; background: var(--panel-2); border-radius: 8px; padding: 0.5rem 0.8rem; cursor: pointer; }
+.parents-toggle:has(input:checked) { outline: 2px solid var(--accent); }

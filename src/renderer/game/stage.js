@@ -3,10 +3,10 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
 import { loadBible, passageText, hasPassage, markPassage } from '../../shared/bible.js';
 import {
-  SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
+  SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, ranking, closestTeams, introSlides, extraLines,
   phoneState,
 } from './engine.js';
 
@@ -176,7 +176,7 @@ function renderTurnTag(quiz, game, found, intro = false) {
   if (st.mode === 'all') return h('div', { class: 'turn-tag all' }, '👥 Alle Teams antworten!');
   if (st.stealOpen) {
     return h('div', { class: 'turn-tag steal' },
-      `🔁 Die anderen Teams dürfen antworten – ${halfPoints(found.q.points)} Punkte`);
+      `🔁 Die anderen Teams dürfen antworten – ${halfPoints(basePoints(game, found.q))} Punkte`);
   }
   if (isJoker(game, found.q.id) && !intro) {
     return h('div', { class: 'turn-tag joker', style: { '--team': turn.color } }, '🃏 ', h('strong', {}, turn.name),
@@ -309,6 +309,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
         h('div', { class: 'intro-points' }, joker ? `${q.points} × 2` : boardLabel(q)),
         joker ? h('div', { class: 'joker-rule' }, `Richtig: +${jokerPoints(game, q)} · Falsch: −${jokerPenalty(game, q)}`) : null,
         isKids ? h('div', { class: 'intro-kids' }, '🧒 Kinderfrage') : null,
+        parentsHelp(game, q) ? h('div', { class: 'intro-kids parents' }, `👪 Eltern raten mit – ${basePoints(game, q)} statt ${q.points} Punkte`) : null,
         renderTurnTag(quiz, game, found, true),
       ),
     );
@@ -318,9 +319,9 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   wrap.append(
     h('header', { class: 'q-head' },
       h('span', { class: 'q-cat' }, cat.name),
-      isKids ? h('span', { class: 'q-kids' }, '🧒 Kinderfrage') : null,
+      isKids ? h('span', { class: 'q-kids' }, parentsHelp(game, q) ? '🧒 Kinderfrage · 👪 Eltern raten mit' : '🧒 Kinderfrage') : null,
       h('span', { class: 'q-points' },
-        q.type === 'blitz' ? '⚡ ' + boardLabel(q) : joker ? `🃏 ${jokerPoints(game, q)}` : boardLabel(q)),
+        q.type === 'blitz' ? '⚡ ' + boardLabel(q) : joker ? `🃏 ${jokerPoints(game, q)}` : parentsHelp(game, q) ? String(basePoints(game, q)) : boardLabel(q)),
     ),
   );
   if (cur.phase !== 'answer') {
@@ -398,7 +399,9 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       add(
         h('div', { class: 'tag' }, 'Entweder – oder?'),
         h('div', { class: 'q-prompt' }, multiline(q.prompt)),
-        renderChoices(q, showAnswer),
+        choiceOptionsShown(q, cur)
+          ? renderChoices(q, showAnswer)
+          : h('div', { class: 'choice-early' }, `Wer es ohne Möglichkeiten weiß: +${CHOICE_EARLY_BONUS} Extrapunkte!`),
       );
       break;
 

@@ -76,6 +76,8 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
      „Fertig – Antwort zeigen“: Erscheint der Zahlenstrahl, fährt die Lösung ein, leuchtet der nächste Tipp und bekommt er automatisch die Punkte?
 8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
 9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
+   Kinderfrage (100) öffnen, **👪 Eltern raten mit** anhaken: Zeigt der Beamer „Eltern raten mit“ und 75 Punkte? ✔ Richtig bucht 75? Danach lässt sich der Haken nicht mehr ändern.
+9a. [ ] **Entweder-Oder ohne Handys:** Nach „Frage zeigen“ nur die Frage (Hinweis +100), ✔ Richtig bucht 400. Bei einer zweiten Frage erst „Möglichkeiten zeigen“, dann ✔ Richtig: 300.
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
 10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (Lutherbibel 1912) als Overlay? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
     Eine Liedfrage (Welches Lied?) auflösen: Erscheinen die Noten? Bei „Festlich sind geschmückt“ (3 Seiten): erst Seite 1–2, Weiter → Seite 3. Quiz exportieren und wieder importieren: Sind die Noten-PDFs dabei?
@@ -96,10 +98,12 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte? Dann in der Moderation auf **✍ Jede richtige** umschalten (vor dem ersten Einloggen): Bekommen jetzt alle richtigen Teams die Punkte – gestaffelt nach Hinweisen (400-Punkte-Frage: nach Hinweis 1 → 400, nach Hinweis 2 → 300, nach Hinweis 3 → 200)? Steht bei jeder angekreuzten Antwort die richtige Punktzahl?
    Mit Tippfehlern einloggen (z. B. „Melchisedeck“ statt „Melchisedek“): Ist die Antwort schon angekreuzt und mit „erkannt“ markiert? Eine falsche Antwort (z. B. „Paul“ statt „Saul“) darf nicht angekreuzt sein. Antippen schaltet um.
 5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
-5a. [ ] **Entweder-Oder per Handy** (Frage auf „✍ Eintippen – jede richtige zählt“ stellen): Zeigt das Handy die Möglichkeiten als Knöpfe? Erstes Antippen markiert, zweites loggt ein. Ist die richtige in der Moderation schon angekreuzt?
+5a. [ ] **Entweder-Oder per Handy** (läuft automatisch mit „jede richtige zählt“): Nach „Frage zeigen“ sehen Beamer und Handy nur die Frage mit dem Hinweis auf **+100 Extrapunkte**; das Handy hat ein Eingabefeld.
+   Ein Team tippt die richtige Antwort frei ein (Groß-/Kleinschreibung egal): Ist sie angekreuzt und steht „ohne Möglichkeiten +100“ dabei?
+   „Möglichkeiten zeigen“: Zeigen Beamer und Handy die vier Möglichkeiten als Knöpfe? Erstes Antippen markiert, zweites loggt ein. Beim Auflösen: 400 für das frühe Team, 300 für die anderen richtigen? Zeigt das Handy „Richtig! +400“?
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
-8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder, Kinderfragen und Blitzrunde ohne Handys.
+8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder mit „jede richtige zählt“ (+100 ohne Möglichkeiten); Kinderfragen und Blitzrunde ohne Handys.
 9. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
 
 ## B3. Moderatoransicht auf dem Tablet (Desktop-App, Tablet im selben WLAN)

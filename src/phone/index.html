@@ -64,6 +64,8 @@
   .send:disabled { opacity: .5; }
   .prompt { font-size: 1.05rem; background: #ffffff10; border-radius: 12px; padding: 12px 14px; max-width: 440px; white-space: pre-line; }
   .error { color: #ff8a80; font-weight: 600; min-height: 1.2em; }
+  .early { background: #ffd54a22; border: 2px dashed #ffd54a; border-radius: 12px; padding: 10px 14px; max-width: 440px; line-height: 1.4; }
+  .early strong { color: #ffd54a; }
   .answer-box { background: #ffffff12; border-radius: 12px; padding: 12px 16px; max-width: 440px; }
   .good { color: #69f0ae; }
   .bad { color: #ff8a80; }
@@ -178,16 +180,17 @@ function render() {
 
   if (q.done || q.phase === 'answer') {
     const won = q.winners.includes(teamId);
-    return screen(`done:${q.id}:${won}:${q.answer}`, () => [
+    const got = q.gained?.[teamId] || q.points;
+    return screen(`done:${q.id}:${won}:${got}:${q.answer}`, () => [
       head2(),
       h('div', { class: 'state-icon' }, won ? '🎉' : q.winners.length ? '🙈' : '🤷'),
-      h('p', { class: `big ${won ? 'good' : ''}` }, won ? `Richtig! +${q.points}` : 'Diesmal nicht'),
+      h('p', { class: `big ${won ? 'good' : ''}` }, won ? `Richtig! +${got}` : 'Diesmal nicht'),
       q.answer ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Lösung'), h('strong', {}, q.answer)) : null,
       ownAnswer(q),
     ]);
   }
   if (q.phase === 'intro') {
-    return screen(`intro:${q.id}`, () => [head2(), h('p', { class: 'muted' }, q.mode === 'buzzer' ? '🔔 Buzzer-Frage' : q.kind === 'choice' ? '⚖️ Antwort antippen' : '✍ Antwort eintippen'), h('p', { class: 'small muted' }, q.rule)]);
+    return screen(`intro:${q.id}`, () => [head2(), h('p', { class: 'muted' }, q.mode === 'buzzer' ? '🔔 Buzzer-Frage' : q.kind === 'choice' ? '⚖️ Entweder-Oder' : '✍ Antwort eintippen'), h('p', { class: 'small muted' }, q.rule)]);
   }
 
   if (q.mode === 'buzzer') {
@@ -216,6 +219,10 @@ function render() {
   }
   if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
   if (q.kind === 'choice' && q.options?.length) return screen(`choice:${q.id}`, () => choiceScreen(q, head2, prompt));
+  const early = q.kind === 'choice' && q.early
+    ? h('div', { class: 'early' }, h('strong', {}, `+${q.early} Extrapunkte`), ' wenn ihr die Antwort schon jetzt wisst – ohne die Möglichkeiten. ',
+        h('span', { class: 'muted small' }, 'Sonst einfach warten, gleich kommen vier zur Auswahl.'))
+    : null;
   return screen(`input:${q.id}`, () => {
     const input = h('input', {
       type: 'text', id: 'answer', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 140,
@@ -250,7 +257,7 @@ function render() {
         }
       },
     }, input, btn, err);
-    return [head2(), prompt(), form, h('p', { class: 'muted small' }, q.rule)];
+    return [head2(), prompt(), early, form, h('p', { class: 'muted small' }, q.rule)];
   });
 }
 

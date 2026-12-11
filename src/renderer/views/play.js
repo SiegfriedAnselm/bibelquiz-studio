@@ -1,8 +1,8 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
 import {
-  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
+  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
@@ -235,6 +235,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     if (!box) return null;
     const answer = cur.phase === 'answer';
     return h('div', { class: `solo-judge${answer ? ' show' : ''}`, 'data-nudge': cur.nudge || '' },
+      found.isKids ? renderParentsBox(q) : null,
       box,
       h('div', { class: 'row' },
         h('span', { class: 'muted small grow' }, 'Tasten: J richtig · N falsch · 1–9 Team'),
@@ -426,8 +427,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         h('span', { class: 'chip' }, `${QUESTION_TYPES[q.type].icon} ${QUESTION_TYPES[q.type].label}`),
         isJoker(game, q.id) ? h('span', { class: 'chip joker' }, '🃏 Joker') : null,
         h('span', { class: 'grow' }),
-        h('strong', { class: 'pts' }, isJoker(game, q.id) ? `${jokerPoints(game, q)}` : boardLabel(q)),
+        h('strong', { class: 'pts' }, isJoker(game, q.id) || parentsHelp(game, q) ? `${jokerPoints(game, q)}` : boardLabel(q)),
       ),
+      isKids ? renderParentsBox(q) : null,
       q.prompt ? h('p', { class: 'panel-prompt' }, multiline(q.prompt)) : null,
       q.type === 'blitz' ? renderBlitzPanel(q) : renderAnswerBox(q),
       q.type === 'estimate' ? renderGuessBox(q, cur) : null,
@@ -460,6 +462,15 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     );
   }
 
+  /** Kinderfrage: Eltern dürfen mitraten – dafür nur 75 % der Punkte. */
+  function renderParentsBox(q) {
+    const on = parentsHelp(game, q);
+    const locked = engine.awardsForCurrent().length > 0;
+    return h('label', { class: 'parents-toggle', title: locked ? 'Es sind schon Punkte gebucht.' : '' },
+      h('input', { type: 'checkbox', checked: on, disabled: locked, onchange: (e) => engine.setParents(e.target.checked) }),
+      ` 👪 Eltern raten mit – nur ${basePoints({ current: { parents: true, qid: q.id } }, q)} statt ${q.points} Punkte (75 %)`);
+  }
+
   // ---------- Richtig / Falsch ----------
   function renderJudgeBox(q) {
     const st = judgeState(quiz, game);
@@ -486,8 +497,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         body = [h('p', { class: 'muted' }, '👥 Alle Teams antworten. Zuerst die Frage zeigen.')];
       } else if (st.picking) {
         body = [
-          h('div', { class: 'judge-title' }, `👥 Welche Teams haben richtig? (je +${q.points})`),
-          pickButtons(game.teams, q.points),
+          h('div', { class: 'judge-title' }, `👥 Welche Teams haben richtig? (je +${basePoints(game, q)})`),
+          pickButtons(game.teams, basePoints(game, q)),
           h('p', { class: 'muted small' }, 'Dann unten „Fertig – Antwort zeigen“.'),
         ];
       } else {
@@ -503,19 +514,19 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           turn
             ? isJoker(game, q.id)
               ? `🃏 ${turn.name} spielt den Joker – richtig +${jokerPoints(game, q)}, falsch −${jokerPenalty(game, q)}`
-              : `${turn.name} ist dran – ${q.points} Punkte`
+              : `${turn.name} ist dran – ${jokerPoints(game, q)} Punkte${choiceEarly(q, cur) ? ` (jetzt schon richtig: +${CHOICE_EARLY_BONUS} extra)` : ''}`
             : 'Kein Team ausgewählt'),
         h('div', { class: 'row judge-buttons' },
           h('button', { class: 'good', onclick: () => engine.judge(true), title: 'J' }, '✔ Richtig'),
           h('button', { class: 'danger', onclick: () => engine.judge(false), title: 'N' }, '✘ Falsch'),
         ),
-        q.othersCanAnswer ? h('p', { class: 'muted small' }, `Bei falsch dürfen die anderen Teams antworten (+${halfPoints(q.points)}).`) : null,
+        q.othersCanAnswer ? h('p', { class: 'muted small' }, `Bei falsch dürfen die anderen Teams antworten (+${halfPoints(basePoints(game, q))}).`) : null,
       ];
     } else if (st.stealOpen) {
       body = [
         h('div', { class: 'judge-title bad' },
           `✘ ${turn?.name || ''} falsch${jokerPenalty(game, q) ? ` (Joker: −${jokerPenalty(game, q)})` : ''} – andere Teams dürfen antworten`),
-        pickButtons(game.teams.filter((t) => t.id !== game.turnTeamId), halfPoints(q.points)),
+        pickButtons(game.teams.filter((t) => t.id !== game.turnTeamId), halfPoints(basePoints(game, q))),
         h('p', { class: 'muted small' }, 'Wer hat richtig geantwortet? Dann unten „Fertig – Antwort zeigen“.'),
         reset,
       ];
@@ -610,7 +621,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Die Buzzer werden frei, sobald die Frage gezeigt wird.' : '⏳ Warte auf den ersten Buzzer …'),
         ps.active
           ? h('div', { class: 'row judge-buttons' },
-              h('button', { class: 'good', onclick: () => engine.phoneJudge(true), title: 'J' }, `✔ Richtig +${jokerPoints(game, q)}`),
+              h('button', { class: 'good', onclick: () => engine.phoneJudge(true), title: 'J' }, `✔ Richtig +${jokerPoints(game, q) + (choiceEarly(q, cur) ? CHOICE_EARLY_BONUS : 0)}`),
               h('button', { class: 'danger', onclick: () => engine.phoneJudge(false), title: 'N' },
                 `✘ Falsch${jokerPenalty(game, q) ? ` −${jokerPenalty(game, q)}` : ''}`))
           : null,
@@ -635,7 +646,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
                 h('span', { class: 'muted' }, `${i + 1}.`),
                 h('strong', {}, t.name),
                 h('span', { class: 'pa-a' }, a.text),
-                h('span', { class: 'muted small' }, `${a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
+                h('span', { class: 'muted small' }, `${q.type === 'choice' ? (a.after ? 'mit Möglichkeiten' : `ohne Möglichkeiten +${CHOICE_EARLY_BONUS}`) : a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
                 on || win ? h('span', { class: 'small' }, `+${phoneAnswerPoints(quiz, game, id)}`) : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
@@ -927,6 +938,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       return reveal;
     }
     const n = stepCount(q);
+    if (q.type === 'choice' && cur.step < n) return 'Möglichkeiten zeigen';
     if (cur.step < n) return `Hinweis ${cur.step + 1} von ${n} zeigen`;
     return reveal;
   }
