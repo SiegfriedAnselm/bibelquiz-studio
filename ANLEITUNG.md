@@ -108,8 +108,8 @@ Bei jeder Frage kannst du eintragen:
 - Punkte und optional einen eigenen **Text am Brett** (z. B. „Blitz“)
 - Antwort und Bibelstelle
 - Bild
-- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Die Bonusfrage steht auf dem Beamer
-  gleich mit der Frage da. Reihenfolge: Frage + Bonusfrage → Antwort → mit einem weiteren **Weiter** („Bonus-Antwort zeigen“) die Bonus-Antwort.
+- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Die Zusatzfrage erscheint erst **nach der Auflösung**
+  als eigener Schritt groß unter der Antwort. Reihenfolge: Frage → Antwort → **Weiter** („➕ Zusatzfrage zeigen“) → **Weiter** („Zusatzfrage auflösen“).
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 - **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
@@ -254,6 +254,11 @@ Nach der Auflösung erscheint ein **Zahlenstrahl** mit allen Tipps; die Lösung 
 - Die Lösung als Zahl liest das Programm aus der Antwort („Etwa 31.100 Verse“ → 31100). Klappt das nicht
   (z. B. „Kein einziges Mal!“), trägst du sie im Editor unter **Lösung als Zahl** ein.
 
+### 🖥️ Beamer-Bild
+
+Das Beamer-Bild ist immer **16:9**; hat der Bildschirm ein anderes Format, gibt es schwarze Ränder. Ist eine Frage zu lang
+(z. B. lange Entweder-Oder-Möglichkeiten), wird die Schrift automatisch so weit verkleinert, dass alles aufs Bild passt.
+
 ### ⚖️ Entweder-Oder
 
 Im Editor trägst du **vier Möglichkeiten** ein und kreuzt die richtige an – entweder vier ganz verschiedene Antworten oder
@@ -263,6 +268,8 @@ Das Feld **Erklärung zur Auflösung** ist optional: Es steht nach der Auflösun
 leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst du am besten in den **Notizen**, dann hast du sie in der Moderation parat.
 
 - Am Beamer erscheint zuerst **nur die Frage** mit dem Hinweis „Wer es ohne Möglichkeiten weiß: +100 Extrapunkte!“.
+  Kann man eine Frage ohne die Möglichkeiten gar nicht beantworten (z. B. „Welche Aussage stimmt?“), nimmst du im Editor den Haken
+  **Erst ohne Möglichkeiten fragen** weg – dann stehen die Möglichkeiten gleich mit der Frage da, und es gibt keine Extrapunkte.
   Mit **Weiter** („Möglichkeiten zeigen“) kommen die vier Möglichkeiten als große Kacheln **A**–**D**. Bei der Auflösung leuchtet die richtige grün, die anderen werden durchgestrichen.
 - **Extrapunkte:** Wer die Antwort schon gibt, **bevor** die Möglichkeiten zu sehen sind, bekommt **100 Extrapunkte** (also 400 statt 300).
   Ohne Handys: Sagt das Team, das dran ist, die Antwort vorher und du klickst ✔ Richtig, werden die 400 gebucht.
@@ -290,8 +297,8 @@ Nach der Auflösung (erst richtig/falsch, dann ggf. die Bonus-Antwort) zeigt ein
 - **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung).
   Standard ist die Bibelstelle der Frage. Unter *Bibelstelle zum Einblenden* kannst du eine andere angeben (z. B. „Lukas 2,8–14“, mehrere mit „;“)
   oder mit „-“ nichts zeigen. Gezeigt werden höchstens 12 Verse. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
-- **Markierungen im Bibeltext:** Bei *Wörter erscheinen* (z. B. *Welches Lied?*) werden die **Hinweise** und bei *Entweder-Oder* die **richtige Möglichkeit**
-  automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“). Steht es in der Lutherbibel anders da, trägst du unter
+- **Markierungen im Bibeltext:** Bei *Wörter erscheinen* (z. B. *Welches Lied?*) werden die **Hinweise**, bei *Entweder-Oder* die **richtige Möglichkeit**
+  und bei allen anderen Fragen die **Antwort** (bzw. ein Zitat in „…“ daraus) automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“). Steht es in der Lutherbibel anders da, trägst du unter
   *Im Bibeltext gelb markieren* selbst ein, was markiert werden soll (ein Wort oder eine Wendung je Zeile; „-“ = nichts). Der Editor zeigt, wie viel gefunden wurde.
 - Mit **B** blendest du das Overlay jederzeit ein und aus (auch in der Moderation: Knopf *🎼 Noten* / *📖 Bibelstelle*). **Zurück** schließt es wieder.
 - In der Editor-Vorschau gibt es dafür den Reiter **Noten** bzw. **Bibelstelle**.

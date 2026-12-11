@@ -47,7 +47,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Antwort zeigen, ohne Richtig/Falsch zu wählen, dann **Weiter**: Bleibt die Frage offen, leuchtet der Bewertungskasten orange? Nach **✘ Falsch** führt Weiter zum Brett.
 6. [ ] **Punkte:**
    - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
-   - [ ] Frage mit Bonusfrage (Beispielquiz, Bibelwissen 300): Steht die Bonusfrage schon mit der Frage auf dem Beamer? Nach „Antwort zeigen“ weiter ohne Bonus-Antwort? Erscheint die Bonus-Antwort erst mit dem nächsten **Weiter**, und **Zurück** blendet sie wieder aus?
+   - [ ] Frage mit Bonusfrage (Beispielquiz, Bibelwissen 300; Weihnachtsquiz, Entweder-Oder 300): Ist die Zusatzfrage bei Frage und Antwort **noch nicht** zu sehen? Erscheint sie erst mit „➕ Zusatzfrage zeigen“ groß unter der Antwort, die Lösung mit „Zusatzfrage auflösen“? **Zurück** blendet beides schrittweise wieder aus?
    - [ ] Stimmt der Punktestand?
    - [ ] Funktioniert Alt+Zahl auf dem Mac mit deutscher Tastatur?
 7. [ ] **Wer ist dran / Richtig–Falsch:**
@@ -77,12 +77,15 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
 9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
    Kinderfrage (100) öffnen, **👪 Eltern raten mit** anhaken: Zeigt der Beamer „Eltern raten mit“ und 75 Punkte? ✔ Richtig bucht 75? Danach lässt sich der Haken nicht mehr ändern.
+9b. [ ] **Beamer-Bild:** Fenster auf ein Nicht-16:9-Format ziehen (z. B. hoch und schmal): Bleibt das Bild 16:9 mit schwarzen Rändern? Weihnachtsquiz, Entweder-Oder 300 (Matthäus 2) bei Frage und Auflösung: Passen alle vier Kacheln, die Antwort und das Team-Ergebnis aufs Bild, ohne sich zu überlappen?
+9c. [ ] **Entweder-Oder ohne Frühantwort** (Weihnachtsquiz, Entweder-Oder 100 und 300): Stehen die Möglichkeiten gleich mit der Frage da, ohne Hinweis auf +100? Im Editor ist der Haken „Erst ohne Möglichkeiten fragen“ weg?
 9a. [ ] **Entweder-Oder ohne Handys:** Nach „Frage zeigen“ nur die Frage (Hinweis +100), ✔ Richtig bucht 400. Bei einer zweiten Frage erst „Möglichkeiten zeigen“, dann ✔ Richtig: 300.
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
 10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (Lutherbibel 1912) als Overlay? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
     Eine Liedfrage (Welches Lied?) auflösen: Erscheinen die Noten? Bei „Festlich sind geschmückt“ (3 Seiten): erst Seite 1–2, Weiter → Seite 3. Quiz exportieren und wieder importieren: Sind die Noten-PDFs dabei?
 10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine Noten-PDF wählen → werden Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
     dann die Hinweiswörter gelb markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
+    Normale Frage mit Bibelstelle (Weihnachtsquiz, Weihnachten 100): Ist „Augustus“ gelb markiert, ohne dass etwas eingetragen ist?
     Entweder-Oder mit Bibelstelle: Ist die richtige Möglichkeit im Bibeltext gelb markiert? Eigener Eintrag unter *Im Bibeltext gelb markieren* wird gefunden (Anzeige „gefunden: x von y“)?
 11. [ ] **Siegerehrung (G oder 🏆 Siegerehrung):** Mit Leertaste/Klicker Platz für Platz von hinten aufdecken.
     Kommt beim Sieger erst der Trommelwirbel, dann Fanfare, Krone und Konfetti? Bei mehr als 3 Teams: stehen Platz 4+ unter dem Treppchen? Esc zurück zum Brett.

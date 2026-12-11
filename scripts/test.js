@@ -301,7 +301,8 @@ globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Pr
 globalThis.window ||= { studio: { saveGame: async () => {} } };
 const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides, SONG_FADE, extraLines } = await import('../src/renderer/game/engine.js');
 const { stageKey } = await import('../src/renderer/game/stage.js');
-const { estimateValue, categoryDescription } = await import('../src/shared/model.js');
+const { estimateValue, categoryDescription, answerPhrases, markPhrases } = await import('../src/shared/model.js');
+const { stepCount, choiceOptionsShown, choiceEarly } = await import('../src/renderer/game/engine.js');
 
 function engineFor(answerMode = 'team', othersCanAnswer = false, jokers = []) {
   const quiz = normalizeQuiz({
@@ -375,7 +376,7 @@ await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte
   done();
 });
 
-await test('Bonusfrage: Antwort erst mit einem weiteren Weiter, zum Brett erst nach Bewertung', () => {
+await test('Bonusfrage: erst nach der Antwort einblenden, dann auflösen, zum Brett erst nach Bewertung', () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',
     categories: [{ name: 'A', questions: [
@@ -394,11 +395,15 @@ await test('Bonusfrage: Antwort erst mit einem weiteren Weiter, zum Brett erst n
   engine.openQuestion('q1');
   engine.next(); engine.next();
   assert.equal(game.current.phase, 'answer');
-  assert.equal(game.current.bonusShown, false); // Beamer zeigt nur die Bonusfrage
+  assert.equal(game.current.bonusAsked, false); // Zusatzfrage noch nicht zu sehen
   engine.next();
-  assert.equal(game.current.bonusShown, true);
+  assert.equal(game.current.bonusAsked, true); // jetzt die Zusatzfrage …
+  assert.equal(game.current.bonusShown, false);
+  engine.next();
+  assert.equal(game.current.bonusShown, true); // … und dann ihre Antwort
   engine.back();
   assert.equal(game.current.bonusShown, false);
+  assert.equal(game.current.bonusAsked, true);
   assert.equal(game.current.phase, 'answer');
   engine.next(); engine.next();
   assert.equal(game.current.qid, 'q1'); // ohne Richtig/Falsch nicht zurück zum Brett
@@ -412,8 +417,36 @@ await test('Bonusfrage: Antwort erst mit einem weiteren Weiter, zum Brett erst n
   assert.equal(game.current.phase, 'answer');
   engine.awardCurrent(0, 1); // von Hand gebuchte Punkte zählen als bewertet
   engine.next();
-  assert.equal(game.current, null); // ohne Bonus-Antwort kein Extraschritt
+  assert.equal(game.current.bonusAsked, true); // Zusatzfrage einblenden
+  engine.next();
+  assert.equal(game.current, null); // ohne Bonus-Antwort kein Auflöse-Schritt
   engine.dispose();
+});
+
+await test('Entweder-Oder ohne Frühantwort: Möglichkeiten gleich mit der Frage, keine Extrapunkte', () => {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [
+    { id: 'q1', type: 'choice', points: 300, answer: '', choice: { options: ['a', 'b', 'c', 'd'], correct: 1, early: false } },
+    { id: 'q2', type: 'choice', points: 300, answer: '', choice: { options: ['a', 'b', 'c', 'd'], correct: 1 } },
+  ] }] });
+  const [q1, q2] = quiz.categories[0].questions;
+  assert.equal(q1.choice.early, false);
+  assert.equal('early' in q2.choice, false); // Standard bleibt schlank
+  assert.equal(stepCount(q1), 0);
+  assert.equal(stepCount(q2), 1);
+  const cur = { phase: 'question', step: 0 };
+  assert.equal(choiceOptionsShown(q1, cur), true);
+  assert.equal(choiceEarly(q1, cur), false);
+  assert.equal(choiceOptionsShown(q2, cur), false);
+  assert.equal(choiceEarly(q2, cur), true);
+});
+
+await test('Bibeltext: ohne eigene Markierung wird die Antwort markiert', () => {
+  assert.deepEqual(answerPhrases('Augustus'), ['Augustus']);
+  assert.deepEqual(answerPhrases('Simeon und Hanna'), ['Simeon', 'Hanna']);
+  assert.deepEqual(answerPhrases('In ein Haus („gingen in das Haus und fanden das Kindlein“)'), ['gingen in das Haus und fanden das Kindlein']);
+  assert.deepEqual(answerPhrases('Eine Staude (Rizinus)'), ['Eine Staude']);
+  assert.deepEqual(markPhrases({ type: 'standard', answer: 'Augustus', marks: [] }), ['Augustus']);
+  assert.deepEqual(markPhrases({ type: 'standard', answer: 'Augustus', marks: ['-'] }), []);
 });
 
 await test('Zusatzhilfe und Lied zur Auflösung', () => {
@@ -1165,7 +1198,7 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
         engine.judge(true);
       } else if (mode === 'input') {
         engine.next();
-        if (q.type === 'choice') engine.next(); // Möglichkeiten zeigen
+        if (q.type === 'choice' && q.choice.early !== false) engine.next(); // Möglichkeiten zeigen
         const guess = q.type === 'estimate' ? String(estimateValue(q)) : q.type === 'choice' ? choiceCorrect(q) : q.answer;
         assert.equal(engine.phoneAnswer(blau, guess).ok, true, q.id);
         if (q.type !== 'estimate') assert.ok(game.current.phone.marked.includes(blau), `Lösung nicht erkannt: ${q.id}`);

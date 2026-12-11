@@ -3,7 +3,7 @@ import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine,
+  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -923,7 +923,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     }
     if (cur.phase === 'intro') return 'Frage zeigen';
     if (cur.phase === 'answer') {
-      if (q.bonus?.answer && !cur.bonusShown) return 'Bonus-Antwort zeigen';
+      if (hasBonus(q) && !cur.bonusAsked) return '➕ Zusatzfrage zeigen';
+      if (hasBonus(q) && q.bonus.answer && !cur.bonusShown) return 'Zusatzfrage auflösen';
       const src = questionSource(q);
       if (src.any && !cur.sourceSeen) return src.sheet ? '🎼 Noten zeigen' : '📖 Bibelstelle zeigen';
       if (cur.source && (cur.sourcePage || 0) < src.groups - 1) return '🎼 Nächste Notenseiten';

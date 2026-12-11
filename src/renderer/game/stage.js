@@ -7,7 +7,7 @@ import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLette
 import { loadBible, passageText, hasPassage, markPassage } from '../../shared/bible.js';
 import {
   SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, ranking, closestTeams, introSlides, extraLines,
-  phoneState,
+  phoneState, hasBonus,
 } from './engine.js';
 
 /**
@@ -18,7 +18,9 @@ import {
  *   phone             – { url, qr, clients } wenn Handys mitspielen (für den QR-Code)
  */
 export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone }) {
-  const stage = h('div', { class: 'stage' });
+  const outer = h('div', { class: 'stage' });
+  const stage = h('div', { class: 'stage-frame' }); // immer 16:9 – schwarze Ränder, wenn der Bildschirm anders ist
+  outer.append(stage);
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
 
@@ -35,7 +37,32 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone
     stage.append(h('div', { class: `flash flash-${game.flash.kind}` },
       h('span', {}, game.flash.kind === 'good' ? '✔' : '✘')));
   }
-  return stage;
+  return outer;
+}
+
+/**
+ * Schrift im Frage-Bereich so weit verkleinern, dass alles auf die Bühne passt (--fs, 1 … 0,4).
+ * Lange Entweder-Oder-Möglichkeiten oder Antworten laufen so nicht mehr über den Rand.
+ */
+export function fitStage(root) {
+  for (const body of root.querySelectorAll('.q-body')) {
+    let fs = 1;
+    body.style.setProperty('--fs', '1');
+    // Höhe aus offsetTop/offsetHeight – unabhängig von laufenden Einblend-Animationen (transform)
+    const over = () => {
+      const kids = [...body.children].filter((k) => k.offsetParent);
+      if (!kids.length) return false;
+      const cs = getComputedStyle(body);
+      const room = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const top = Math.min(...kids.map((k) => k.offsetTop));
+      const bottom = Math.max(...kids.map((k) => k.offsetTop + k.offsetHeight));
+      return bottom - top > room + 1;
+    };
+    while (over() && fs > 0.4) {
+      fs = Math.round((fs - 0.04) * 100) / 100;
+      body.style.setProperty('--fs', String(fs));
+    }
+  }
 }
 
 /**
@@ -71,6 +98,12 @@ export function swapStage(container, next) {
   const bars = new Map();
   for (const el of container.querySelectorAll('[data-bar]')) bars.set(el.dataset.bar, el.style.getPropertyValue('--w'));
   container.replaceChildren(next);
+  fitStage(next);
+  if (typeof ResizeObserver === 'function' && !container.fitObserver) {
+    // Fenstergröße ändert sich (Beamer-Vollbild, Vorschau): neu einpassen
+    container.fitObserver = new ResizeObserver(() => fitStage(container));
+    container.fitObserver.observe(container);
+  }
   for (const el of next.querySelectorAll('[data-count]')) countUp(el, counts.get(el.dataset.countKey) ?? 0);
   for (const el of next.querySelectorAll('[data-bar]')) {
     const from = bars.get(el.dataset.bar) || '0%';
@@ -335,6 +368,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   const add = (...els) => body.append(...els.filter(Boolean)); // null würde sonst als Text „null“ erscheinen
   wrap.append(body);
   const showAnswer = cur.phase === 'answer';
+  if (showAnswer && hasBonus(q) && cur.bonusAsked) wrap.classList.add('bonus-step'); // Platz für die Zusatzfrage
 
   switch (q.type) {
     case 'emoji':
@@ -423,15 +457,6 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       ),
     );
   }
-  // Zusatzfrage steht gleich mit der Frage da, ihre Antwort kommt erst nach der Hauptantwort
-  if (q.bonus?.points && q.bonus.question && q.type !== 'blitz' && cur.phase !== 'intro') {
-    add(
-      h('div', { class: 'answer-bonus', 'data-flip': `${q.id}:bonus` },
-        h('div', { class: 'bonus-q' }, `+${q.bonus.points} Bonusfrage: `, multiline(q.bonus.question)),
-        showAnswer && cur.bonusShown && q.bonus.answer ? h('div', { class: 'bonus-a new-line' }, multiline(q.bonus.answer)) : null,
-      ),
-    );
-  }
   if (cur.audioFull && q.type !== 'audio') {
     wrap.append(h('div', { class: 'song-badge' }, h('span', {}, '♫'), h('div', { class: 'bars' }, Array.from({ length: 5 }, () => h('i')))));
   }
@@ -448,6 +473,13 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
         h('div', { class: 'answer-text' }, multiline(answerText(q))),
         q.reference ? h('div', { class: 'answer-ref' }, q.reference) : null,
       ),
+      // Zusatzfrage erst nach der Auflösung der Hauptfrage (eigener Schritt), ihre Antwort danach
+      hasBonus(q) && cur.bonusAsked
+        ? h('div', { class: `answer-bonus${cur.bonusShown ? '' : ' asking'}`, 'data-flip': `${q.id}:bonus` },
+            h('div', { class: 'bonus-q' }, `➕ Zusatzfrage (+${q.bonus.points}): `, multiline(q.bonus.question)),
+            cur.bonusShown && q.bonus.answer ? h('div', { class: 'bonus-a new-line' }, multiline(q.bonus.answer)) : null,
+          )
+        : null,
       q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),

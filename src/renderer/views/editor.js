@@ -2,12 +2,12 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, passageRef, isPdf, markPhrases,
+  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, CHOICE_EARLY_BONUS, passageRef, isPdf, markPhrases,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { hasPassage, loadBible, passageText, markPassage } from '../../shared/bible.js';
-import { renderStage } from '../game/stage.js';
+import { renderStage, fitStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
 
@@ -487,6 +487,18 @@ export async function showEditor(root, quizId) {
         q.choice.options.length < 4
           ? h('button', { class: 'small-btn', onclick: () => { q.choice.options.push(''); touch(); draw(); } }, '+ Möglichkeit')
           : null,
+        h('label', { class: 'check', title: 'Erst die Frage allein zeigen – wer schon dann richtig antwortet, bekommt Extrapunkte' },
+          h('input', {
+            type: 'checkbox', checked: q.choice.early !== false,
+            onchange: (ev) => {
+              if (ev.target.checked) delete q.choice.early;
+              else q.choice.early = false;
+              touch();
+            },
+          }),
+          ` Erst ohne Möglichkeiten fragen (+${CHOICE_EARLY_BONUS} Extrapunkte für frühe Antwort)`,
+        ),
+        h('p', { class: 'muted small' }, 'Abschalten, wenn man die Frage ohne die Möglichkeiten gar nicht beantworten kann (z. B. „Welche Aussage stimmt?“) – dann stehen die Möglichkeiten gleich mit der Frage da.'),
         h('p', { class: 'muted small' }, `Vier Möglichkeiten: ganz verschiedene oder fast gleiche (z. B. ein Wort vertauscht). Entweder-Oder zählt immer ${CHOICE_POINTS} Punkte. Am Beamer leuchtet bei der Auflösung die richtige grün, die anderen werden durchgestrichen.`),
       );
     };
@@ -944,6 +956,7 @@ export async function showEditor(root, quizId) {
         qid: q.id,
         phase: blitz ? (previewPhase === 'answer' ? 'result' : 'ready') : previewPhase === 'source' ? 'answer' : previewPhase,
         source: previewPhase === 'source',
+        bonusAsked: true, bonusShown: true,
         step: q.type === 'choice' ? 1 : q.hints.length, // Entweder-Oder: Vorschau „Frage“ zeigt die Möglichkeiten
         audioStage: (q.audio?.stages?.length || 1) - 1,
         audioPlayingUntil: 0,
@@ -957,6 +970,7 @@ export async function showEditor(root, quizId) {
         hasSource ? tab('source', questionSource(found.q).sheet ? 'Noten' : 'Bibelstelle') : null),
       h('div', { class: 'preview' }, renderStage({ quiz, game, mediaUrl })),
     );
+    fitStage(regions.preview);
   }
 
   renderAll();

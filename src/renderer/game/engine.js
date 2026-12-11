@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
+import { choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -102,9 +102,14 @@ export function basePoints(game, q) {
   return parentsHelp(game, q) ? parentsPoints(q.points) : q.points;
 }
 
+/** Hat die Frage eine Zusatzfrage? (erscheint erst nach der Auflösung der Hauptfrage) */
+export function hasBonus(q) {
+  return Boolean(q?.bonus?.points && q.bonus.question && q.type !== 'blitz');
+}
+
 /** Entweder-Oder: sind die Möglichkeiten schon zu sehen? (vorher gibt es Extrapunkte) */
 export function choiceOptionsShown(q, cur) {
-  return q?.type === 'choice' && Boolean(cur) && (cur.phase === 'answer' || (cur.phase === 'question' && cur.step >= 1));
+  return q?.type === 'choice' && Boolean(cur) && (cur.phase === 'answer' || (cur.phase === 'question' && (cur.step >= 1 || !choiceEarlyAllowed(q))));
 }
 
 /** Entweder-Oder: Extrapunkte gibt es noch, solange die Möglichkeiten nicht zu sehen sind. */
@@ -201,7 +206,7 @@ export const SHEET_PAGES_PER_VIEW = 2;
 
 /** Wie viele Hinweise/Stufen hat die Frage (für "Weiter")? */
 export function stepCount(q) {
-  if (q.type === 'choice') return 1; // erst die Frage allein, dann die Möglichkeiten
+  if (q.type === 'choice') return choiceEarlyAllowed(q) ? 1 : 0; // erst die Frage allein, dann die Möglichkeiten
   if (q.type === 'audio') return q.audio?.stages?.length || 0;
   if (q.type === 'emoji' || q.type === 'reveal') return q.hints.length;
   return 0;
@@ -414,7 +419,7 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusShown: false, source: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusAsked: false, bonusShown: false, source: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     this.game.finale = null;
     this.game.intro = null;
@@ -462,7 +467,8 @@ export class GameEngine {
         cur.phase = 'answer';
       }
     } else if (cur.phase === 'answer') {
-      if (q.bonus?.answer && !cur.bonusShown) cur.bonusShown = true; // Zusatzfrage erst auflösen
+      if (hasBonus(q) && !cur.bonusAsked) cur.bonusAsked = true; // dann erst die Zusatzfrage stellen …
+      else if (hasBonus(q) && q.bonus.answer && !cur.bonusShown) cur.bonusShown = true; // … und auflösen
       else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
         cur.source = cur.sourceSeen = true;
         cur.sourcePage = 0;
@@ -483,6 +489,7 @@ export class GameEngine {
       cur.source = false;
       cur.sourceSeen = false;
     } else if (cur.phase === 'answer' && cur.bonusShown) cur.bonusShown = false;
+    else if (cur.phase === 'answer' && cur.bonusAsked) cur.bonusAsked = false;
     else if (cur.phase === 'answer') cur.phase = 'question';
     else if (cur.phase === 'question' && cur.step > 0) cur.step -= 1;
     else if (cur.phase === 'question') cur.phase = 'intro';

@@ -243,7 +243,14 @@ export function normalizeChoice(raw) {
   const options = (Array.isArray(raw?.options) ? raw.options : []).slice(0, 4).map((t) => String(t ?? ''));
   while (options.length < 2) options.push('');
   const c = Number(raw?.correct);
-  return { options, correct: Number.isInteger(c) && c >= 0 && c < options.length ? c : 0 };
+  const choice = { options, correct: Number.isInteger(c) && c >= 0 && c < options.length ? c : 0 };
+  if (raw?.early === false) choice.early = false; // ohne Frühantwort: Möglichkeiten gleich mit der Frage
+  return choice;
+}
+
+/** Entweder-Oder: darf man schon vor den Möglichkeiten antworten (+Extrapunkte)? */
+export function choiceEarlyAllowed(q) {
+  return q?.type === 'choice' && q.choice?.early !== false;
 }
 
 /** Buchstabe einer Möglichkeit: 0 → „A“. */
@@ -424,8 +431,22 @@ export function sheetGroups(pages, perView = 2) {
 }
 
 /**
- * Was im Bibeltext gelb markiert wird: eigene Angabe; sonst bei „Wörter erscheinen“ die Hinweise
- * und bei Entweder-Oder die richtige Möglichkeit. „-“ = nichts.
+ * Stücke der Antwort, die im Bibeltext markiert werden: Zitate in „…“, sonst die Teile
+ * zwischen Komma/Semikolon/„und“ (ohne Klammern); zu kurze Füllwörter fallen weg.
+ */
+export function answerPhrases(answer) {
+  const text = String(answer || '');
+  const quotes = [...text.matchAll(/[„"»]([^“"«]+)[“"«]/g)].map((m) => m[1].replace(/…/g, ' ').trim()).filter(Boolean);
+  if (quotes.length) return quotes;
+  return text.replace(/\([^)]*\)/g, ' ')
+    .split(/[;,–:]|\s(?:und|oder|bzw\.)\s/)
+    .map((s) => s.replace(/…/g, ' ').replace(/[.!?]+$/, '').trim())
+    .filter((s) => s.split(/\s+/).some((w) => w.replace(/[^\p{L}\p{N}]/gu, '').length >= 4));
+}
+
+/**
+ * Was im Bibeltext gelb markiert wird: eigene Angabe; sonst bei „Wörter erscheinen“ die Hinweise,
+ * bei Entweder-Oder die richtige Möglichkeit und sonst die Antwort. „-“ = nichts.
  */
 export function markPhrases(q) {
   const own = (q?.marks || []).map((s) => String(s).trim()).filter(Boolean);
@@ -436,7 +457,7 @@ export function markPhrases(q) {
     return right ? [String(right)] : [];
   }
   if (q?.type === 'reveal') return (q.hints || []).map(String).filter((s) => s.trim());
-  return [];
+  return answerPhrases(q?.answer);
 }
 
 /** Ist die Noten-Datei ein PDF? */

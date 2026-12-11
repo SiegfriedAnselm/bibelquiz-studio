@@ -430,7 +430,8 @@
               "Die 390 Tage gelten für die Schuld des Hauses Juda, die 40 Tage für das Haus Israel.",
               "Auch sein Trinkwasser ist abgemessen: ein Sechstel Hin am Tag."
             ],
-            "correct": 2
+            "correct": 2,
+            "early": false
           },
           "passage": "Hesekiel 4,4–11",
           "sheet": null,
@@ -503,7 +504,8 @@
               "Die Weisen kehren auf dem Rückweg zu Herodes zurück, um ihm den Ort des Kindes zu melden.",
               "Herodes lässt in Bethlehem und Umgebung alle Jungen töten, die zwei Jahre und jünger sind – nach der Zeit, die er von den Weisen erfragt hatte."
             ],
-            "correct": 3
+            "correct": 3,
+            "early": false
           },
           "passage": "Matthäus 2,11–16",
           "sheet": null,
@@ -1834,7 +1836,11 @@
           "phoneMode": "auto",
           "passage": "2. Mose 2,16–18; 3,1",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Reguel",
+            "Jethros, seines Schwiegervaters"
+          ]
         },
         {
           "id": "q_023",
@@ -1900,7 +1906,10 @@
           "phoneMode": "auto",
           "passage": "Hiob 2,11",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Eliphas von Theman, Bildad von Suah und Zophar von Naema"
+          ]
         },
         {
           "id": "q_026",
@@ -1922,7 +1931,11 @@
           "phoneMode": "auto",
           "passage": "2. Könige 20,8–11",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Hiskia",
+            "der Schatten ging hinter sich zurück zehn Stufen am Zeiger Ahas"
+          ]
         }
       ],
       "kidsQuestions": [
@@ -1946,7 +1959,10 @@
           "phoneMode": "auto",
           "passage": "Jona 4,6",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Rizinus"
+          ]
         },
         {
           "id": "q_028",
@@ -1968,7 +1984,10 @@
           "phoneMode": "auto",
           "passage": "2. Mose 31,18",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "zwei Tafeln des Zeugnisses"
+          ]
         }
       ]
     },
@@ -2005,7 +2024,11 @@
           "phoneMode": "auto",
           "passage": "4. Mose 14,6–9",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Kaleb, der Sohn Jephunnes",
+            "Das Land, das wir durchwandelt haben, es zu erkunden, ist sehr gut"
+          ]
         },
         {
           "id": "q_030",
@@ -2033,7 +2056,13 @@
           "phoneMode": "auto",
           "passage": "Apostelgeschichte 16,1–3; 2. Timotheus 1,5",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Timotheus",
+            "eines jüdischen Weibes Sohn",
+            "eines griechischen Vaters",
+            "deiner Großmutter Lois und deiner Mutter Eunike"
+          ]
         },
         {
           "id": "q_031",
@@ -2061,7 +2090,12 @@
           "phoneMode": "auto",
           "passage": "Nehemia 1,11; 2,1–5",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "ich war des Königs Schenke",
+            "ich sah traurig vor ihm",
+            "daß ich sie baue"
+          ]
         },
         {
           "id": "q_032",
@@ -2089,7 +2123,12 @@
           "phoneMode": "auto",
           "passage": "1. Samuel 25,2–3; 25,18–19",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "sein Weib aber hieß Abigail",
+            "hart und boshaft",
+            "zweihundert Feigenkuchen"
+          ]
         },
         {
           "id": "q_033",
@@ -2117,7 +2156,11 @@
           "phoneMode": "auto",
           "passage": "2. Könige 22,1–2; 22,8",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Josia war acht Jahre alt, da er König ward, und regierte einunddreißig Jahre",
+            "Ich habe das Gesetzbuch gefunden"
+          ]
         }
       ],
       "kidsQuestions": [
@@ -2147,7 +2190,12 @@
           "phoneMode": "auto",
           "passage": "1. Mose 24,15–20",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Rebekka",
+            "Die stieg hinab zum Brunnen",
+            "Ich will deinen Kamelen auch schöpfen"
+          ]
         },
         {
           "id": "q_035",
@@ -2175,7 +2223,11 @@
           "phoneMode": "auto",
           "passage": "1. Samuel 3,8–10",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Samuel",
+            "Rede, HERR, denn dein Knecht hört"
+          ]
         }
       ]
     },
@@ -2213,7 +2265,12 @@
           "phoneMode": "auto",
           "passage": "1. Mose 11,4–9",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "einen Turm bauen, des Spitze bis an den Himmel reiche",
+            "ihre Sprache daselbst verwirren",
+            "Daher heißt ihr Name Babel"
+          ]
         },
         {
           "id": "q_037",
@@ -2243,7 +2300,11 @@
           "phoneMode": "auto",
           "passage": "Lukas 5,4–7",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "die ganze Nacht gearbeitet und nichts gefangen",
+            "eine große Menge Fische, und ihr Netz zerriß"
+          ]
         },
         {
           "id": "q_038",
@@ -2272,7 +2333,10 @@
           "phoneMode": "auto",
           "passage": "Matthäus 13,3–8",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "es ging ein Säemann aus, zu säen"
+          ]
         },
         {
           "id": "q_039",
@@ -2302,7 +2366,12 @@
           "phoneMode": "auto",
           "passage": "Apostelgeschichte 16,25–31",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Um Mitternacht aber beteten Paulus und Silas und lobten Gott",
+            "ein großes Erdbeben",
+            "Kerkermeister"
+          ]
         },
         {
           "id": "q_040",
@@ -2363,7 +2432,11 @@
           "phoneMode": "auto",
           "passage": "Lukas 15,4–6",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "hundert Schafe",
+            "ich habe mein Schaf gefunden, das verloren war"
+          ]
         },
         {
           "id": "q_042",
@@ -2392,7 +2465,11 @@
           "phoneMode": "auto",
           "passage": "Markus 10,13–16",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Lasset die Kindlein zu mir kommen",
+            "und segnete sie"
+          ]
         }
       ]
     },
@@ -2451,7 +2528,10 @@
           },
           "passage": "Matthäus 1,17",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "vierzehn Glieder"
+          ]
         },
         {
           "id": "q_045",
@@ -2578,10 +2658,14 @@
           },
           "passage": "Lukas 2,4–5",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "aus der Stadt Nazareth",
+            "Bethlehem"
+          ]
         }
       ]
     }
   ],
-  "templateVersion": 15
+  "templateVersion": 16
 }
