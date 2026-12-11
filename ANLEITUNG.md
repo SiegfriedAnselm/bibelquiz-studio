@@ -109,7 +109,9 @@ Alles wird automatisch gespeichert.
      - Der Beamer zeigt das Quiz im Vollbild.
      - Der Laptop zeigt die Moderator-Ansicht mit Antworten, Notizen, Blitzrunden-Fragen und Punkteknöpfen.
      - Im Browser öffnet sich der Beamer als eigenes Fenster. Dieses Fenster auf den Beamer ziehen und dort doppelklicken oder **F** drücken für Vollbild.
-   - **Nur ein Bildschirm / gespiegelt:** Nur die Quiz-Ansicht. Die Steuerung läuft komplett über die Tastatur.
+   - **Nur ein Bildschirm / gespiegelt:** Nur die Quiz-Ansicht. Die Steuerung läuft über die Tastatur. Solange eine Frage
+     bewertet werden muss, blendet sich unten rechts eine kleine Leiste mit **✔ Richtig / ✘ Falsch** (bzw. Teams ankreuzen)
+     ein – so geht das Bewerten auch mit der Maus. Bis zur Antwort ist sie blass, mit der Antwort deutlich sichtbar.
 6. Der Spielstand wird laufend gespeichert. Nach einem Absturz oder Neustart bietet das Programm **Fortsetzen** an.
 
 ### Richtig oder falsch?
@@ -126,7 +128,7 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
 - **Erst bewerten, dann zum Brett:** Solange eine Frage nicht bewertet ist (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst
   oder Punkte von Hand vergeben), führt **Weiter** nicht zurück zum Brett. Stattdessen leuchtet der Bewertungskasten orange
   und der Knopf heißt „Erst Richtig / Falsch wählen“. Wusste es keiner, klickst du **✘ Falsch**. Wer bewusst ohne Wertung
-  raus will, nimmt **⌂ Brett** bzw. **Esc**.
+  raus will, nimmt **⌂ Brett** bzw. **Esc** (im Einzelbildschirm: **↩ Ohne Wertung zum Brett** in der Leiste).
 
 ### 🎬 Kategorien-Intro
 

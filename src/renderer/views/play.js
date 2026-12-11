@@ -135,17 +135,56 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
 
   function renderSolo() {
     if (!shell) {
-      shell = { stage: h('div', { class: 'solo-stage' }), help: h('div') };
+      shell = { stage: h('div', { class: 'solo-stage' }), judge: h('div'), help: h('div') };
       root.replaceChildren(
         h('div', { class: 'solo' },
           shell.stage,
+          shell.judge,
           shell.help,
           h('button', { class: 'solo-exit', title: 'Spiel verlassen', onclick: () => (location.hash = '') }, '✕'),
         ),
       );
     }
     updateStage(shell.stage);
+    shell.judge.replaceChildren(renderSoloJudge() || '');
     shell.help.replaceChildren(showHelp ? helpOverlay() : '');
+  }
+
+  /**
+   * Einzelbildschirm: Ohne Moderator-Ansicht braucht es trotzdem Richtig/Falsch per Maus –
+   * sonst kommt „Weiter“ nach der Antwort nicht zurück zum Brett. Die Leiste erscheint nur, solange bewertet werden muss.
+   */
+  function renderSoloJudge() {
+    const cur = game.current;
+    const found = engine.currentQuestion;
+    if (!cur || !found || cur.phase === 'intro' || !engine.needsJudging()) return null;
+    const { q } = found;
+    const toBoard = h('button', {
+      class: 'small-btn', title: 'Esc',
+      onclick: () => { if (confirm('Ohne Punkte zurück zum Brett?')) engine.closeQuestion(); },
+    }, '↩ Ohne Wertung zum Brett');
+    let box;
+    if (cur.phone) {
+      const ps = phoneState(quiz, game);
+      box = h('div', { class: 'judge-box' },
+        ps?.active
+          ? h('div', { class: 'row judge-buttons' },
+              h('button', { class: 'good', onclick: () => engine.phoneJudge(true), title: 'J' }, '✔ Richtig'),
+              h('button', { class: 'danger', onclick: () => engine.phoneJudge(false), title: 'N' }, '✘ Falsch'))
+          : h('button', { class: 'primary', onclick: () => engine.phoneFinish() }, '✔ Handy-Antworten auflösen'),
+      );
+    } else {
+      box = renderJudgeBox(q);
+    }
+    if (!box) return null;
+    const answer = cur.phase === 'answer';
+    return h('div', { class: `solo-judge${answer ? ' show' : ''}`, 'data-nudge': cur.nudge || '' },
+      box,
+      h('div', { class: 'row' },
+        h('span', { class: 'muted small grow' }, 'Tasten: J richtig · N falsch · 1–9 Team'),
+        toBoard,
+      ),
+    );
   }
 
   function helpOverlay() {

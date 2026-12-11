@@ -32,6 +32,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Erscheint das Quiz im Vollbild auf dem Beamer?
    - [ ] Zeigt der Laptop die Moderator-Ansicht?
 2. [ ] **Gespiegelter Bildschirm:** „Nur ein Bildschirm“, dann mit **F** Vollbild und mit **H** die Hilfe aufrufen.
+   - [ ] Frage öffnen und bis zur Antwort weiterklicken: Erscheint unten rechts die Leiste mit **✔ Richtig / ✘ Falsch**? Nach einem Klick darauf verschwindet sie, und **Weiter** führt zurück zum Brett.
 3. [ ] **Lesbarkeit von hinten im Raum:**
    - [ ] Kategorien, Punkte, Fragen, Antworten
    - [ ] Emojis

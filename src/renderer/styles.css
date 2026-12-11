@@ -176,6 +176,14 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
   background: rgb(0 0 0 / 0.6); border-color: transparent;
 }
 .solo:hover .solo-exit { opacity: 0.7; }
+/* Einzelbildschirm: Richtig/Falsch per Maus (nur solange bewertet werden muss) */
+.solo-judge {
+  position: absolute; right: 1rem; bottom: 1rem; z-index: 20; width: min(460px, 92vw);
+  display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.45);
+  opacity: 0.25; transition: opacity 0.2s;
+}
+.solo-judge.show, .solo-judge:hover { opacity: 1; }
 .help-overlay { position: fixed; inset: 0; background: rgb(0 0 0 / 0.75); display: grid; place-items: center; z-index: 50; }
 .help-box { background: var(--panel); border-radius: 14px; padding: 1.5rem 2rem; max-width: 720px; max-height: 90vh; overflow-y: auto; }
 .help-box h2 { margin-top: 0; }
