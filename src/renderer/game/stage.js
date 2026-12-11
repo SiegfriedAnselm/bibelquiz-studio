@@ -408,6 +408,15 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       ),
     );
   }
+  // Zusatzfrage steht gleich mit der Frage da, ihre Antwort kommt erst nach der Hauptantwort
+  if (q.bonus?.points && q.bonus.question && q.type !== 'blitz' && cur.phase !== 'intro') {
+    add(
+      h('div', { class: 'answer-bonus', 'data-flip': `${q.id}:bonus` },
+        h('div', { class: 'bonus-q' }, `+${q.bonus.points} Bonusfrage: `, multiline(q.bonus.question)),
+        showAnswer && cur.bonusShown && q.bonus.answer ? h('div', { class: 'bonus-a new-line' }, multiline(q.bonus.answer)) : null,
+      ),
+    );
+  }
   if (cur.audioFull && q.type !== 'audio') {
     wrap.append(h('div', { class: 'song-badge' }, h('span', {}, '♫'), h('div', { class: 'bars' }, Array.from({ length: 5 }, () => h('i')))));
   }
@@ -424,12 +433,6 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
         h('div', { class: 'answer-text' }, multiline(q.answer)),
         q.reference ? h('div', { class: 'answer-ref' }, q.reference) : null,
       ),
-      q.bonus?.points && q.bonus.question
-        ? h('div', { class: 'answer-bonus', 'data-flip': `${q.id}:bonus` },
-            h('div', { class: 'bonus-q' }, `+${q.bonus.points} Bonusfrage: `, multiline(q.bonus.question)),
-            cur.bonusShown && q.bonus.answer ? h('div', { class: 'bonus-a new-line' }, multiline(q.bonus.answer)) : null,
-          )
-        : null,
       q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),

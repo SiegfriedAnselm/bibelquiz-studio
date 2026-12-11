@@ -76,8 +76,8 @@ Bei jeder Frage kannst du eintragen:
 - Punkte und optional einen eigenen **Text am Brett** (z. B. „Blitz“)
 - Antwort und Bibelstelle
 - Bild
-- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Nach der Auflösung zeigt der Beamer
-  zuerst nur die Bonusfrage; die Bonus-Antwort erscheint erst mit einem weiteren **Weiter** („Bonus-Antwort zeigen“).
+- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Die Bonusfrage steht auf dem Beamer
+  gleich mit der Frage da. Reihenfolge: Frage + Bonusfrage → Antwort → mit einem weiteren **Weiter** („Bonus-Antwort zeigen“) die Bonus-Antwort.
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 - **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
