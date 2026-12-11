@@ -167,6 +167,12 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 
 /* Ohrwurm: ganzes Lied */
 .full-song { font-size: 1.05rem; padding: 0.65rem 1rem; border-color: var(--accent); }
+.extra-lines-edit li .row { gap: 0.35rem; flex-wrap: nowrap; align-items: center; }
+.extra-lines-edit .edit-line { padding: 0.1rem 0.4rem; opacity: 0.45; font-size: 0.85rem; }
+.extra-lines-edit li:hover .edit-line { opacity: 1; }
+.live-tip { flex-wrap: nowrap; }
+.live-tip input { min-width: 0; }
+
 .full-song.on { background: color-mix(in srgb, var(--accent) 25%, var(--panel-2)); color: var(--text); }
 
 /* ---------- Einzelbildschirm & Hilfe ---------- */
@@ -184,6 +190,16 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
   opacity: 0.25; transition: opacity 0.2s;
 }
 .solo-judge.show, .solo-judge:hover { opacity: 1; }
+/* Einzelbildschirm: Zusatzhilfe und Live-Tipps für die Moderation */
+.solo-tips { position: absolute; left: 1rem; bottom: 1rem; z-index: 21; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.solo-tips-toggle { background: rgb(0 0 0 / 0.55); border-color: transparent; opacity: 0.55; transition: opacity 0.2s; }
+.solo-tips-toggle.pending { opacity: 0.85; }
+.solo-tips-toggle:hover, .solo-tips.open .solo-tips-toggle { opacity: 1; }
+.solo-tips-panel {
+  width: min(440px, 92vw); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem;
+  background: color-mix(in srgb, var(--panel) 95%, transparent); border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.45);
+}
+.solo-tips-panel p { margin: 0; }
 .help-overlay { position: fixed; inset: 0; background: rgb(0 0 0 / 0.75); display: grid; place-items: center; z-index: 50; }
 .help-box { background: var(--panel); border-radius: 14px; padding: 1.5rem 2rem; max-width: 720px; max-height: 90vh; overflow-y: auto; }
 .help-box h2 { margin-top: 0; }

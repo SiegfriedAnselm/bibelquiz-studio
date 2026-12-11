@@ -8,6 +8,12 @@ export { parseNumber };
 import { SoundPlayer } from './sound.js';
 import { answerMatches } from '../../shared/answers.js';
 
+/** Zusatzhilfe einer Frage in diesem Spiel: live ergänzte/geänderte Zeilen, sonst die aus dem Quiz. */
+export function extraLines(q, game) {
+  if (!q || q.type === 'blitz') return [];
+  return game?.extraHints?.[q.id] || q.extraHints || [];
+}
+
 /** Sekunden, über die das Lied zur Auflösung nach seinem Ausschnitt ausgeblendet wird. */
 export const SONG_FADE = 3;
 
@@ -921,12 +927,72 @@ export class GameEngine {
   showExtra(delta = 1) {
     const cur = this.game.current;
     const q = this.currentQuestion?.q;
-    const total = q?.extraHints?.length || 0;
+    const total = q ? extraLines(q, this.game).length : 0;
     if (!cur || !total) return;
     const next = Math.max(0, Math.min(total, (cur.extra || 0) + delta));
     if (next === (cur.extra || 0)) return;
     cur.extra = next;
     if (cur.phase === 'intro') cur.phase = 'question';
+    this.changed();
+  }
+
+  /**
+   * Live-Tipp während des Spiels. show = true: gleich hinter den schon gezeigten Zeilen einfügen und einblenden;
+   * sonst hinten anhängen (vorgemerkt). Gilt für dieses Spiel; ins Quiz kommt er erst mit saveExtraToQuiz().
+   */
+  addExtraHint(text, { show = true } = {}) {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    const line = String(text || '').trim();
+    if (!cur || !q || q.type === 'blitz' || !line) return;
+    const lines = [...extraLines(q, this.game)];
+    const shown = Math.min(cur.extra || 0, lines.length);
+    if (show) {
+      lines.splice(shown, 0, line);
+      cur.extra = shown + 1;
+      if (cur.phase === 'intro') cur.phase = 'question';
+    } else {
+      lines.push(line);
+    }
+    this.setExtraLines(q, lines);
+  }
+
+  /** Zeile i der Zusatzhilfe ändern; leerer Text löscht sie. */
+  editExtraHint(i, text) {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    if (!cur || !q) return;
+    const lines = [...extraLines(q, this.game)];
+    if (i < 0 || i >= lines.length) return;
+    const line = String(text || '').trim();
+    if (line) lines[i] = line;
+    else {
+      lines.splice(i, 1);
+      if (i < (cur.extra || 0)) cur.extra -= 1;
+    }
+    this.setExtraLines(q, lines);
+  }
+
+  setExtraLines(q, lines) {
+    this.game.extraHints ||= {};
+    const same = lines.length === (q.extraHints || []).length && lines.every((l, i) => l === q.extraHints[i]);
+    if (same) delete this.game.extraHints[q.id];
+    else this.game.extraHints[q.id] = lines;
+    this.changed();
+  }
+
+  /** Weicht die Zusatzhilfe dieser Frage im Spiel vom Quiz ab (Live-Tipps/Änderungen)? */
+  extraChanged(q = this.currentQuestion?.q) {
+    return Boolean(q && this.game.extraHints?.[q.id]);
+  }
+
+  /** Live-Änderungen der Zusatzhilfe dauerhaft ins Quiz übernehmen. */
+  async saveExtraToQuiz() {
+    const q = this.currentQuestion?.q;
+    if (!q || !this.extraChanged(q)) return;
+    q.extraHints = [...this.game.extraHints[q.id]];
+    // Der Eintrag im Spielstand bleibt: ein offenes Beamer-Fenster kennt noch das alte Quiz.
+    await window.studio.saveQuiz(this.quiz);
     this.changed();
   }
 

@@ -250,6 +250,15 @@ Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist eine Startstel
 
 Hat eine Frage eine **💡 Zusatzhilfe**, blendest du mit **Erste Zeile einblenden** (oder Taste **E**) Zeile für Zeile ein,
 mit **− Ausblenden** (Umschalt + E) wieder aus. Sie erscheint gestrichelt unter den Hinweisen.
+Die Zeilen siehst du in der Moderator-Ansicht immer vorab (noch nicht gezeigte grau).
+
+**Live-Tipps:** Kommt wirklich keiner drauf, tippst du unter der Zusatzhilfe einen eigenen Tipp ein (geht bei jeder Frage außer der Blitzrunde,
+auch ohne vorbereitete Zusatzhilfe). **Enter** bzw. **✚ Zeigen** bringt ihn sofort auf den Beamer, **Umschalt + Enter** bzw. **Vormerken**
+hängt ihn hinten an, ohne ihn zu zeigen. Mit **✎** änderst du eine Zeile (leer lassen = löschen). Live-Änderungen gelten erst einmal
+nur für dieses Spiel; **💾 Auch im Quiz speichern** übernimmt sie dauerhaft.
+
+Im **Einzelbildschirm** gibt es unten links den Knopf **💡 Tipps 1/3** (zeigt gezeigte/vorhandene Zeilen, 📝 = es gibt Notizen).
+Er klappt einen Kasten mit Zusatzhilfe, Live-Tipp-Feld und Notizen auf – Achtung, den sieht das Publikum mit.
 
 Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur das neue Teil blendet ein.
 

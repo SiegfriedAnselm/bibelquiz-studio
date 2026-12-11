@@ -57,6 +57,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Ohrwurm: **♫ Ganzes Lied abspielen** und wieder stoppen.
    - [ ] Emoji-Frage durchklicken: Gleiten die schon sichtbaren Emojis sanft zur Seite, statt zu springen?
    - [ ] Weihnachtsquiz, Kinderfrage „Welches Lied?“: alle Hinweise zeigen, dann mit **E** die Zusatzhilfe einblenden und mit Umschalt+E wieder aus.
+   - [ ] Bei einer Frage einen Live-Tipp eintippen und mit Enter zeigen: Erscheint er sofort auf dem Beamer? Mit Umschalt+Enter vormerken, mit ✎ ändern, leer = löschen.
+     **💾 Auch im Quiz speichern** und danach im Editor nachsehen, ob die Zeilen dort stehen.
+   - [ ] Einzelbildschirm: Unten links **💡 Tipps** aufklappen, Zeile einblenden und einen Live-Tipp zeigen.
    - [ ] Bei einer Frage im Editor unter „Lied zur Auflösung“ eine MP3 und einen YouTube-Link eintragen.
      Beim Spielen: Spielt **♫ Ganzes Lied abspielen** über die Lautsprecher? Öffnet **▶ YouTube-Video öffnen** den Browser?
    - [ ] Dort Startstelle (z. B. 30) und Dauer 10 eintragen, mit **▶ Testen** prüfen. Beim Spielen: Startet **♫ Lied abspielen (ab 0:30, 10 s)**

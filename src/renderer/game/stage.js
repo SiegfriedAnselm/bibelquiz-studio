@@ -5,7 +5,7 @@
 import { h, multiline } from '../dom.js';
 import { boardLabel, halfPoints, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
-  findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides,
+  findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
   phoneState,
 } from './engine.js';
 
@@ -52,6 +52,7 @@ export function stageKey(game, selected = null, phone = null) {
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
     game.phones, game.showJoin, game.phones ? phone : null,
+    game.current ? game.extraHints?.[game.current.qid] : null,
   ]);
 }
 
@@ -400,7 +401,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   const ps = phoneState(quiz, game);
   if (ps && !showAnswer) add(renderPhoneProgress(game, q, cur, ps));
 
-  const extra = q.type === 'blitz' ? [] : (q.extraHints || []).slice(0, cur.extra || 0);
+  const extra = extraLines(q, game).slice(0, cur.extra || 0);
   if (extra.length) {
     add(
       h('div', { class: 'extra-lines' },

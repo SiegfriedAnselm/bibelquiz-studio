@@ -3,7 +3,7 @@ import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView,
+  introSlides, phoneState, phoneView, extraLines,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -32,6 +32,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   let showHelp = false;
   let beamerOpen = false;
   let phone = null; // Handy-Server: { url, qr, clients, error }
+  // Live-Tipp: Eingabefelder bleiben über das Neuzeichnen hinweg erhalten (Text und Fokus)
+  const tip = { qid: null, editing: -1, input: null, edit: null };
+  const tipInput = () => h('input', { type: 'text', class: 'grow', placeholder: 'Live-Tipp eintippen …' });
+  let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
 
   const engine = new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
 
@@ -118,8 +122,15 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     }
     window.studio.broadcast({ quizId: quiz.id, game, phone: stagePhone() });
     if (phone) window.studio.phoneState(phoneView(quiz, game));
+    // Beim Neuzeichnen wandern die Tipp-Felder mit; Fokus und Cursor bleiben, wo sie waren.
+    const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
+    const sel = focused ? [focused.selectionStart, focused.selectionEnd] : null;
     if (solo) renderSolo();
     else renderModerator();
+    if (focused?.isConnected && document.activeElement !== focused) {
+      focused.focus();
+      focused.setSelectionRange(...sel);
+    }
   }
 
   // Die Bühne wird nur neu gezeichnet, wenn sich etwas Sichtbares ändert (siehe stageKey),
@@ -135,11 +146,12 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
 
   function renderSolo() {
     if (!shell) {
-      shell = { stage: h('div', { class: 'solo-stage' }), judge: h('div'), help: h('div') };
+      shell = { stage: h('div', { class: 'solo-stage' }), judge: h('div'), tips: h('div'), help: h('div') };
       root.replaceChildren(
         h('div', { class: 'solo' },
           shell.stage,
           shell.judge,
+          shell.tips,
           shell.help,
           h('button', { class: 'solo-exit', title: 'Spiel verlassen', onclick: () => (location.hash = '') }, '✕'),
         ),
@@ -147,6 +159,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     }
     updateStage(shell.stage);
     shell.judge.replaceChildren(renderSoloJudge() || '');
+    shell.tips.replaceChildren(renderSoloTips() || '');
     shell.help.replaceChildren(showHelp ? helpOverlay() : '');
   }
 
@@ -184,6 +197,34 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
         h('span', { class: 'muted small grow' }, 'Tasten: J richtig · N falsch · 1–9 Team'),
         toBoard,
       ),
+    );
+  }
+
+  /**
+   * Einzelbildschirm: Knopf „💡 Tipps“ unten links (zeigt, ob es Zusatzhilfe gibt). Aufgeklappt sieht die Moderation
+   * alle Zeilen und Notizen, blendet einzeln ein und schreibt Live-Tipps – das Publikum sieht dabei denselben Bildschirm.
+   */
+  function renderSoloTips() {
+    const cur = game.current;
+    const found = engine.currentQuestion;
+    if (!cur || !found || found.q.type === 'blitz') return null;
+    const { q } = found;
+    const total = extraLines(q, game).length;
+    const shown = Math.min(cur.extra || 0, total);
+    const toggle = h('button', {
+      class: `solo-tips-toggle${total > shown ? ' pending' : ''}`,
+      title: 'Zusatzhilfe und Live-Tipps (nur für die Moderation)',
+      onclick: () => { soloTips = !soloTips; update(); if (soloTips) tip.input?.focus(); },
+    }, soloTips ? '✕ Tipps schließen' : `💡 Tipps ${shown}/${total}${q.notes ? ' · 📝' : ''}`);
+    return h('div', { class: `solo-tips${soloTips ? ' open' : ''}` },
+      soloTips
+        ? h('div', { class: 'solo-tips-panel' },
+            h('p', { class: 'muted small' }, '⚠ Das Publikum sieht diesen Kasten mit.'),
+            renderExtraBox(q, cur),
+            q.notes ? h('div', { class: 'notes' }, '📝 ', multiline(q.notes)) : null,
+          )
+        : null,
+      toggle,
     );
   }
 
@@ -235,7 +276,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
           h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
-          renderPhoneButton(),
+          renderPhoneButton() || '',
           h('label', { class: 'check' },
             h('input', { type: 'checkbox', checked: game.kids, onchange: (e) => engine.setKids(e.target.checked) }),
             ' 🧒 Kinder'),
@@ -632,18 +673,80 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   }
 
   /** Zusatzhilfe: Zeilen, die nur bei Bedarf eingeblendet werden (z. B. Liedanfang für Kinder). */
+  /**
+   * Zusatzhilfe für die Moderation: alle Zeilen immer sichtbar, einzeln einblenden,
+   * live ändern und neue Tipps dazuschreiben (gehen gleich auf den Beamer).
+   */
   function renderExtraBox(q, cur) {
-    const lines = q.extraHints || [];
-    if (!lines.length) return null;
-    const shown = cur.extra || 0;
+    const lines = extraLines(q, game);
+    const shown = Math.min(cur.extra || 0, lines.length);
+    if (tip.qid !== q.id) Object.assign(tip, { qid: q.id, editing: -1, input: tipInput(), edit: null });
+    const startEdit = (i) => {
+      tip.editing = i;
+      tip.edit = h('input', {
+        type: 'text', value: lines[i], class: 'grow',
+        onkeydown: (e) => {
+          if (e.key === 'Enter') finishEdit(true);
+          if (e.key === 'Escape') { e.stopPropagation(); finishEdit(false); }
+        },
+      });
+      update();
+      tip.edit.focus();
+      tip.edit.select();
+    };
+    const finishEdit = (save) => {
+      const i = tip.editing;
+      const text = tip.edit?.value;
+      tip.editing = -1;
+      tip.edit = null;
+      if (save) engine.editExtraHint(i, text);
+      else update();
+    };
+    const add = (show) => {
+      const text = tip.input.value.trim();
+      if (!text) return tip.input.focus();
+      tip.input.value = '';
+      engine.addExtraHint(text, { show });
+    };
+    tip.input.onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); add(!e.shiftKey); }
+    };
     return h('div', { class: 'extra-box' },
       h('div', { class: 'label' }, `💡 Zusatzhilfe – nur bei Bedarf (${shown}/${lines.length})`),
-      h('ol', { class: 'hint-steps' }, lines.map((t, i) => h('li', { class: i < shown ? 'shown' : '' }, t))),
-      h('div', { class: 'row' },
-        h('button', { class: 'primary', disabled: shown >= lines.length, onclick: () => engine.showExtra(1), title: 'E' },
-          shown ? '＋ Nächste Zeile einblenden' : '💡 Erste Zeile einblenden'),
-        h('button', { disabled: !shown, onclick: () => engine.showExtra(-1), title: 'Umschalt+E' }, '− Ausblenden'),
+      lines.length
+        ? h('ol', { class: 'hint-steps extra-lines-edit' },
+            lines.map((t, i) =>
+              h('li', { class: i < shown ? 'shown' : '' },
+                tip.editing === i
+                  ? h('span', { class: 'row' }, tip.edit,
+                      h('button', { class: 'small-btn', onclick: () => finishEdit(true) }, '✔'),
+                      h('button', { class: 'small-btn', onclick: () => finishEdit(false) }, '✕'))
+                  : h('span', { class: 'row' },
+                      h('span', { class: 'grow' }, t),
+                      h('button', { class: 'icon edit-line', title: 'Ändern (leer = löschen)', onclick: () => startEdit(i) }, '✎')),
+              ),
+            ),
+          )
+        : h('p', { class: 'muted small' }, 'Keine vorbereitet – du kannst unten live einen Tipp dazuschreiben.'),
+      lines.length
+        ? h('div', { class: 'row' },
+            h('button', { class: 'primary', disabled: shown >= lines.length, onclick: () => engine.showExtra(1), title: 'E' },
+              shown ? '＋ Nächste Zeile einblenden' : '💡 Erste Zeile einblenden'),
+            h('button', { disabled: !shown, onclick: () => engine.showExtra(-1), title: 'Umschalt+E' }, '− Ausblenden'),
+          )
+        : null,
+      h('div', { class: 'row live-tip' },
+        tip.input,
+        h('button', { class: 'primary', onclick: () => add(true), title: 'Enter' }, '✚ Zeigen'),
+        h('button', { onclick: () => add(false), title: 'Umschalt+Enter: erst vormerken' }, 'Vormerken'),
       ),
+      engine.extraChanged(q)
+        ? h('div', { class: 'row' },
+            h('span', { class: 'muted small grow' }, 'Live geändert – gilt für dieses Spiel.'),
+            h('button', { class: 'small-btn', onclick: () => engine.saveExtraToQuiz().catch((err) => alert(`Speichern fehlgeschlagen: ${err.message}`)) },
+              '💾 Auch im Quiz speichern'),
+          )
+        : null,
     );
   }
 

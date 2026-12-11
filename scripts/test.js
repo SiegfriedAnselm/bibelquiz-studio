@@ -283,7 +283,8 @@ await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () =
 // ---------- Spiel-Engine (ohne Fenster: Audio und Speichern werden ersetzt) ----------
 globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Promise.resolve(); } };
 globalThis.window ||= { studio: { saveGame: async () => {} } };
-const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides, SONG_FADE } = await import('../src/renderer/game/engine.js');
+const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides, SONG_FADE, extraLines } = await import('../src/renderer/game/engine.js');
+const { stageKey } = await import('../src/renderer/game/stage.js');
 const { estimateValue, categoryDescription } = await import('../src/shared/model.js');
 
 function engineFor(answerMode = 'team', othersCanAnswer = false, jokers = []) {
@@ -470,6 +471,59 @@ await test('Lied zur Auflösung ab Startstelle mit Dauer und Ausblenden', () => 
   engine.openQuestion('q2');
   engine.playFullSong();
   assert.deepEqual(played.at(-1), ['media/ohr.mp3', 40, 0, 0]); // ohne Dauer kein Ausblenden
+  engine.dispose();
+});
+
+await test('Live-Tipps: dazuschreiben, ändern, löschen und ins Quiz speichern', async () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', questions: [
+      { id: 'q1', type: 'reveal', points: 100, answer: 'x', hints: ['a'], extraHints: ['Zeile 1', 'Zeile 2'] },
+      { id: 'q2', points: 100, answer: 'y' },
+      { id: 'q3', type: 'blitz', points: 100 },
+    ] }],
+  });
+  const q1 = quiz.categories[0].questions[0];
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  engine.openQuestion('q1');
+  const keyBefore = stageKey(game);
+  engine.showExtra(1);
+  engine.addExtraHint('  Live  ');           // sofort zeigen: hinter der schon gezeigten Zeile
+  assert.deepEqual(extraLines(q1, game), ['Zeile 1', 'Live', 'Zeile 2']);
+  assert.equal(game.current.extra, 2);
+  assert.deepEqual(q1.extraHints, ['Zeile 1', 'Zeile 2']); // Quiz bleibt unverändert
+  engine.addExtraHint('Später', { show: false }); // vormerken: hinten, nicht gezeigt
+  assert.deepEqual(extraLines(q1, game), ['Zeile 1', 'Live', 'Zeile 2', 'Später']);
+  assert.equal(game.current.extra, 2);
+  engine.addExtraHint('   ');
+  assert.equal(extraLines(q1, game).length, 4);
+  engine.editExtraHint(1, 'Live geändert');
+  assert.equal(extraLines(q1, game)[1], 'Live geändert');
+  const key = stageKey(game);
+  engine.editExtraHint(1, 'Live geändert!');
+  assert.notEqual(stageKey(game), key); // Beamer zeichnet geänderten Text neu
+  assert.notEqual(stageKey(game), keyBefore);
+  engine.editExtraHint(0, '');                // gezeigte Zeile löschen → Zähler rückt nach
+  assert.deepEqual(extraLines(q1, game), ['Live geändert!', 'Zeile 2', 'Später']);
+  assert.equal(game.current.extra, 1);
+  assert.equal(engine.extraChanged(), true);
+
+  const saved = [];
+  globalThis.window = { ...(globalThis.window || {}), studio: { ...(globalThis.window?.studio || {}), saveQuiz: async (qz) => saved.push(qz) } };
+  await engine.saveExtraToQuiz();
+  assert.deepEqual(q1.extraHints, ['Live geändert!', 'Zeile 2', 'Später']);
+  assert.equal(saved.length, 1);
+
+  // Frage ohne vorbereitete Zusatzhilfe: Live-Tipp geht trotzdem; Blitzrunde nicht
+  engine.openQuestion('q2');
+  engine.addExtraHint('Tipp');
+  assert.deepEqual(extraLines(quiz.categories[0].questions[1], game), ['Tipp']);
+  assert.equal(game.current.extra, 1);
+  engine.openQuestion('q3');
+  engine.addExtraHint('nein');
+  assert.deepEqual(extraLines(quiz.categories[0].questions[2], game), []);
   engine.dispose();
 });
 
