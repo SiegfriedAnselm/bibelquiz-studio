@@ -2,11 +2,11 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, passageRef, isPdf,
+  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, passageRef, isPdf, markPhrases,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
-import { hasPassage } from '../../shared/bible.js';
+import { hasPassage, loadBible, passageText, markPassage } from '../../shared/bible.js';
 import { renderStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
@@ -531,53 +531,156 @@ export async function showEditor(root, quizId) {
     return el;
   }
 
-  /** Quellen-Overlay nach der Auflösung: Noten (PDF/Bild) und Bibelstelle. */
+  /** Quellen-Overlay nach der Auflösung: Noten (PDF/Bild) mit Ausschnitt und Markierungen, Bibelstelle mit Markierungen. */
   function sourceFields(q) {
     q.sheetPages ||= [];
+    q.marks ||= [];
     const name = (rel) => String(rel).replace(/^media\//, '');
+    const refresh = () => { touch(); renderForm(); renderPreview(); };
+    let busy = null; // Fortschritt beim Umwandeln
+
+    /** PDF → Seitenbilder (ersetzt die bisherigen Seiten). */
+    async function convertPdf(bytes) {
+      const base = name(q.sheet).replace(/\.pdf$/i, '');
+      busy.textContent = 'PDF wird in Seitenbilder umgewandelt …';
+      try {
+        const { pdfToImages } = await import('../pdfpages.js');
+        const imgs = await pdfToImages(bytes, { onPage: (n, all) => (busy.textContent = `PDF wird umgewandelt: Seite ${n} von ${all} …`) });
+        const pages = [];
+        for (const [i, im] of imgs.entries()) {
+          const rel = await window.studio.addMedia(quiz.id, `${base}-seite${i + 1}.jpg`, im.bytes);
+          pages.push({ file: rel, w: im.w, h: im.h, crop: null, marks: [] });
+        }
+        q.sheetPages = pages;
+        notify(`${pages.length} Notenseite(n) erzeugt – jetzt Ausschnitt wählen und markieren (✂️).`);
+      } catch (err) {
+        notify(`PDF konnte nicht umgewandelt werden: ${err.message}. Du kannst Seitenbilder auch selbst hinzufügen.`, 'error');
+      }
+      refresh();
+    }
+
+    async function chooseSheet() {
+      const file = await pickFile('application/pdf,image/*');
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) return notify('Die Datei ist größer als 60 MB – bitte eine kleinere Datei wählen.', 'error');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const rel = await window.studio.addMedia(quiz.id, file.name, bytes);
+      q.sheet = rel;
+      q.sheetPages = []; // Seitenbilder gehörten zur alten Datei
+      if (isPdf(rel)) return convertPdf(bytes);
+      const { imageSize } = await import('../pdfpages.js');
+      q.sheetPages = [{ file: rel, ...(await imageSize(mediaUrl(rel))), crop: null, marks: [] }];
+      refresh();
+      editPage(0);
+    }
+
+    async function addPage() {
+      const rel = await upload('image/*');
+      if (!rel) return;
+      const { imageSize } = await import('../pdfpages.js');
+      q.sheetPages.push({ file: rel, ...(await imageSize(mediaUrl(rel))), crop: null, marks: [] });
+      refresh();
+    }
+
+    const markHint = () => {
+      if (q.type === 'choice') return markPhrases({ ...q, marks: [] }).join('');
+      if (q.type === 'reveal') return q.hints.filter((x) => x.trim()).join('  ·  ');
+      return '';
+    };
+    async function editPage(i) {
+      const page = q.sheetPages[i];
+      if (!page) return;
+      const { editSheetPage } = await import('./sheet-edit.js');
+      if (await editSheetPage(page, { mediaUrl, hint: markHint() })) {
+        previewPhase = 'source';
+        refresh();
+      }
+    }
+
+    const pct = (v) => `${v * 100}%`;
+    const thumb = (p, i) => h('div', { class: 'sheet-page' },
+      h('div', { class: 'thumb-box', title: 'Ausschnitt & Markierungen', style: { aspectRatio: p.w && p.h ? `${p.w} / ${p.h}` : null }, onclick: () => editPage(i) },
+        h('img', { src: mediaUrl(p.file), alt: '' }),
+        p.crop ? h('div', { class: 'tb-crop', style: { left: pct(p.crop.x), top: pct(p.crop.y), width: pct(p.crop.w), height: pct(p.crop.h) } }) : null,
+        (p.marks || []).map((m) => h('div', { class: 'tb-mark', style: { left: pct(m.x), top: pct(m.y), width: pct(m.w), height: pct(m.h) } })),
+      ),
+      h('small', { class: 'muted' }, `Seite ${i + 1}${p.marks?.length ? ` · 🖍️${p.marks.length}` : ''}`),
+      h('div', { class: 'row' },
+        h('button', { class: 'small-btn', title: 'Ausschnitt & Markierungen', onclick: () => editPage(i) }, '✂️'),
+        h('button', { class: 'small-btn', title: 'Nach vorn', disabled: i === 0, onclick: () => { move(q.sheetPages, i, -1); refresh(); } }, '◀'),
+        h('button', { class: 'small-btn', title: 'Seite entfernen', onclick: () => { q.sheetPages.splice(i, 1); refresh(); } }, '✕'),
+      ),
+    );
+
+    busy = h('span', { class: 'muted small' });
     const sheetRow = h('div', { class: 'media-field' },
       q.sheet
         ? isPdf(q.sheet)
           ? h('a', { href: mediaUrl(q.sheet), target: '_blank', rel: 'noopener' }, `📄 ${name(q.sheet)}`)
-          : h('img', { src: mediaUrl(q.sheet), class: 'thumb', alt: '' })
+          : h('span', {}, `🖼️ ${name(q.sheet)}`)
         : h('span', { class: 'muted small' }, 'keine Noten'),
-      h('button', {
-        onclick: async () => {
-          const rel = await upload('application/pdf,image/*');
-          if (!rel) return;
-          q.sheet = rel;
-          q.sheetPages = []; // Seitenbilder gehörten zur alten Datei
-          touch(); renderForm(); renderPreview();
-        },
-      }, q.sheet ? 'Ersetzen …' : 'PDF oder Bild wählen …'),
-      q.sheet ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { q.sheet = null; q.sheetPages = []; touch(); renderForm(); renderPreview(); } }, '✕') : null,
+      h('button', { onclick: chooseSheet }, q.sheet ? 'Ersetzen …' : 'PDF oder Bild wählen …'),
+      q.sheet ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { q.sheet = null; q.sheetPages = []; refresh(); } }, '✕') : null,
+      busy,
     );
-    const pagesRow = h('div', { class: 'row' },
-      h('span', { class: 'muted small grow' },
-        q.sheetPages.length ? `🖼️ ${q.sheetPages.length} Seite(n) als Bild – so zeigt der Beamer die Noten.` : 'Seitenbilder (optional): ohne sie zeigt der Beamer die PDF im PDF-Betrachter.'),
-      h('button', {
-        class: 'small-btn',
-        onclick: async () => {
-          const rel = await upload('image/*');
-          if (!rel) return;
-          q.sheetPages.push(rel);
-          touch(); renderForm(); renderPreview();
-        },
-      }, '+ Seitenbild'),
-      q.sheetPages.length ? h('button', { class: 'small-btn', onclick: () => { q.sheetPages = []; touch(); renderForm(); renderPreview(); } }, 'Bilder entfernen') : null,
-    );
+    const pagesRow = q.sheet || q.sheetPages.length
+      ? h('div', {},
+          h('div', { class: 'row' },
+            h('span', { class: 'muted small grow' },
+              q.sheetPages.length
+                ? 'Auf eine Seite klicken: Ausschnitt aufziehen (✂️) und Wörter gelb markieren (🖍️).'
+                : 'Noch keine Seitenbilder – der Beamer zeigt die PDF dann im PDF-Betrachter (ohne Ausschnitt).'),
+            q.sheet && isPdf(q.sheet)
+              ? h('button', {
+                  class: 'small-btn',
+                  onclick: async () => {
+                    if (q.sheetPages.length && !(await choose('Seiten neu erzeugen?', 'Ausschnitte und Markierungen der bisherigen Seiten gehen verloren.', [{ label: 'Abbrechen', value: false }, { label: 'Neu erzeugen', value: true, danger: true }]))) return;
+                    convertPdf(await window.studio.readMedia(quiz.id, q.sheet));
+                  },
+                }, q.sheetPages.length ? 'Seiten neu aus PDF' : 'Seiten aus PDF erzeugen')
+              : null,
+            h('button', { class: 'small-btn', onclick: addPage }, '+ Seitenbild'),
+          ),
+          q.sheetPages.length ? h('div', { class: 'sheet-pages' }, q.sheetPages.map(thumb)) : null,
+        )
+      : null;
+
+    // Bibelstelle + was darin markiert wird
     const status = h('span', {});
+    const markStatus = h('span', {});
     const showStatus = () => {
       const ref = passageRef(q);
       status.textContent = !ref ? 'Keine Bibelstelle.' : hasPassage(ref) ? `Zeigt: ${ref} (Lutherbibel 1912).` : `„${ref}“ ist keine lesbare Bibelstelle – es wird nichts gezeigt.`;
+      marksField.hidden = !hasPassage(ref);
+      const phrases = markPhrases(q);
+      if (!hasPassage(ref) || !phrases.length) { markStatus.textContent = phrases.length ? '' : ' Es wird nichts markiert.'; return; }
+      loadBible().then((bible) => {
+        const r = markPassage(passageText(bible, ref), phrases);
+        markStatus.textContent = ` Im Text gefunden: ${r.found} von ${r.total}.` + (r.found < r.total ? ' Nicht Gefundenes oben genauer eintragen (Wortlaut der Lutherbibel).' : '');
+      });
     };
-    showStatus();
     const passage = input(q, 'passage', { placeholder: q.reference ? `leer = ${q.reference}` : 'z. B. Lukas 2,8–14', onInput: () => { showStatus(); renderPreview(); } });
+    const marksInput = h('textarea', {
+      rows: 2, class: 'hints',
+      placeholder: q.type === 'choice' ? 'leer = die richtige Möglichkeit, z. B.\nbabylonischen Mantel' : q.type === 'reveal' ? 'leer = die Hinweise' : 'z. B. ein Wort oder eine Wendung je Zeile',
+    });
+    marksInput.value = q.marks.join('\n');
+    marksInput.addEventListener('input', () => {
+      q.marks = marksInput.value.split('\n').map((x) => x.trim()).filter(Boolean);
+      touch();
+      showStatus();
+    });
+    const marksField = field('Im Bibeltext gelb markieren', marksInput,
+      h('span', {}, 'Ein Wort oder eine Wendung je Zeile, „-“ = nichts markieren.', markStatus));
+    showStatus();
     return h('div', { class: 'sub-box' },
       h('div', { class: 'label' }, '📖 Nach der Auflösung zeigen (Weiter oder Taste B)'),
-      field('Noten zum Lied', h('div', {}, sheetRow, pagesRow), 'Die Datei wird mit exportiert.'),
+      // kein <label>: ein Klick auf ein Vorschaubild würde sonst den ersten Knopf auslösen
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Noten zum Lied'), sheetRow, pagesRow,
+        h('span', { class: 'hint' }, 'PDFs werden in Seitenbilder umgewandelt. Alles wird mit exportiert.')),
       field('Bibelstelle zum Einblenden', passage,
         h('span', {}, 'Leer = die Bibelstelle oben. Mehrere mit „;“ trennen, „-“ = nichts zeigen. Höchstens 12 Verse. ', status)),
+      marksField,
     );
   }
 

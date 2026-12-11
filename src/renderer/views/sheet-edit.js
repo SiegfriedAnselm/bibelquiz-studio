@@ -1,0 +1,136 @@
+// Dialog „Ausschnitt & Markierungen“ für eine Notenseite:
+// Rahmen aufziehen = Ausschnitt, der am Beamer gezeigt wird; gelbe Rechtecke = Stellen, die markiert werden.
+import { h } from '../dom.js';
+import { normalizeRect } from '../../shared/model.js';
+import { imageSize } from '../pdfpages.js';
+
+/**
+ * Öffnet den Dialog für page ({ file, w, h, crop, marks }). Änderungen landen erst bei „Übernehmen“ in page.
+ * hint: Text, der zeigt, was markiert werden soll (Hinweise bzw. Lösung). Liefert true, wenn übernommen wurde.
+ */
+export async function editSheetPage(page, { mediaUrl, hint = '' } = {}) {
+  const url = mediaUrl(page.file);
+  if (!page.w || !page.h) Object.assign(page, await imageSize(url));
+  let crop = page.crop ? { ...page.crop } : null;
+  let marks = (page.marks || []).map((m) => ({ ...m }));
+  let mode = 'mark';
+  let zoomed = Boolean(crop); // beim Markieren auf den Ausschnitt vergrößern
+
+  return new Promise((resolve) => {
+    const close = (ok) => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', layout);
+      if (ok) {
+        page.crop = normalizeRect(crop);
+        if (page.crop && page.crop.w > 0.999 && page.crop.h > 0.999) page.crop = null;
+        page.marks = marks.map(normalizeRect).filter(Boolean);
+      }
+      resolve(ok);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(false); }
+      else if ((e.key === 'Backspace' || e.key === 'Delete') && marks.length && e.target === document.body) { marks.pop(); draw(); }
+    };
+
+    // Sichtbarer Bereich der Seite (ganze Seite oder – beim Markieren – der Ausschnitt)
+    const view = () => (zoomed && crop && mode === 'mark' ? crop : { x: 0, y: 0, w: 1, h: 1 });
+    const img = h('img', { src: url, alt: '', draggable: 'false' });
+    const layer = h('div', { class: 'se-layer' });
+    const page$ = h('div', { class: 'se-page' }, img, layer);
+    const stage = h('div', { class: 'se-stage' }, page$);
+
+    function layout() {
+      const v = view();
+      const r = (v.w * page.w) / (v.h * page.h);
+      const sw = stage.clientWidth, sh = stage.clientHeight;
+      const w = Math.min(sw, sh * r), hh = w / r;
+      // ganze Seite so groß, dass der sichtbare Bereich die Bühne füllt
+      Object.assign(page$.style, {
+        width: `${w / v.w}px`, height: `${hh / v.h}px`,
+        left: `${(sw - w) / 2 - (v.x * w) / v.w}px`, top: `${(sh - hh) / 2 - (v.y * hh) / v.h}px`,
+      });
+      stage.style.setProperty('--clip-l', `${(sw - w) / 2}px`);
+      stage.style.setProperty('--clip-t', `${(sh - hh) / 2}px`);
+      stage.style.setProperty('--clip-w', `${w}px`);
+      stage.style.setProperty('--clip-h', `${hh}px`);
+    }
+
+    const pct = (v) => `${v * 100}%`;
+    const box = (r, cls, extra) => h('div', { class: cls, style: { left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) } }, extra);
+    function draw(temp = null) {
+      layer.replaceChildren(...[
+        crop && !(temp && mode === 'crop') ? box(crop, 'se-crop') : null,
+        marks.map((m, i) => box(m, 'se-mark', h('button', {
+          class: 'se-del', title: 'Markierung löschen',
+          onpointerdown: (e) => e.stopPropagation(),
+          onclick: () => { marks.splice(i, 1); draw(); },
+        }, '✕'))),
+        temp ? box(temp, mode === 'crop' ? 'se-crop drawing' : 'se-mark drawing') : null,
+      ].flat().filter(Boolean));
+      for (const b of toolbar.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === mode);
+      zoomBtn.hidden = !crop || mode !== 'mark';
+      zoomBtn.textContent = zoomed ? '🔍 Ganze Seite zeigen' : '🔍 Auf Ausschnitt vergrößern';
+      info.textContent = mode === 'crop'
+        ? (crop ? 'Ausschnitt gewählt – neu aufziehen zum Ändern.' : 'Rahmen um die Noten aufziehen, die am Beamer groß erscheinen sollen.')
+        : `${marks.length} Markierung(en) – Rechteck über die Wörter ziehen.`;
+    }
+
+    // Aufziehen mit Maus/Finger
+    let start = null;
+    const at = (e) => {
+      const r = page$.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+    };
+    const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      start = at(e);
+      stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', (e) => { if (start) draw(rectOf(start, at(e))); });
+    stage.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      const r = normalizeRect(rectOf(start, at(e)));
+      start = null;
+      if (r && mode === 'crop') {
+        // Ausschnitt gewählt → gleich vergrößert markieren
+        crop = r;
+        mode = 'mark';
+        zoomed = true;
+        layout();
+      } else if (r) marks.push(r);
+      draw();
+    });
+
+    const modeBtn = (m, label) => h('button', { 'data-mode': m, onclick: () => { mode = m; layout(); draw(); } }, label);
+    const zoomBtn = h('button', { onclick: () => { zoomed = !zoomed; layout(); draw(); } });
+    const info = h('span', { class: 'muted small grow' });
+    const toolbar = h('div', { class: 'se-toolbar row' },
+      modeBtn('crop', '✂️ Ausschnitt'),
+      modeBtn('mark', '🖍️ Markieren'),
+      zoomBtn,
+      info,
+      h('button', { onclick: () => { crop = null; zoomed = false; layout(); draw(); } }, 'Ganze Seite'),
+      h('button', { onclick: () => { marks = []; draw(); } }, 'Markierungen löschen'),
+    );
+    const overlay = h('div', { class: 'modal-overlay se-overlay' },
+      h('div', { class: 'modal se-modal', role: 'dialog' },
+        h('h2', {}, 'Noten: Ausschnitt & Markierungen'),
+        hint ? h('p', { class: 'se-hint' }, '🖍️ Markieren: ', hint) : null,
+        toolbar,
+        stage,
+        h('div', { class: 'modal-buttons' },
+          h('button', { onclick: () => close(false) }, 'Abbrechen'),
+          h('button', { class: 'primary', onclick: () => close(true) }, 'Übernehmen'),
+        ),
+      ),
+    );
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', layout);
+    document.body.append(overlay);
+    if (!crop) mode = 'crop';
+    requestAnimationFrame(() => { layout(); draw(); });
+  });
+}

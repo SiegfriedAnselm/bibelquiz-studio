@@ -3,8 +3,8 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, passageRef, isPdf } from '../../shared/model.js';
-import { loadBible, passageText, hasPassage } from '../../shared/bible.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
+import { loadBible, passageText, hasPassage, markPassage } from '../../shared/bible.js';
 import {
   SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
   phoneState,
@@ -459,32 +459,62 @@ let bible = null; // geladene Bibel (einmal je Fenster)
 /** Nach der Auflösung: Noten des Liedes und/oder der Bibeltext als Overlay über der Antwort. */
 function renderSource(q, mediaUrl, group = 0) {
   const ref = hasPassage(passageRef(q)) ? passageRef(q) : '';
-  const all = q.sheetPages?.length ? q.sheetPages : q.sheet && !isPdf(q.sheet) ? [q.sheet] : [];
-  const first = Math.min(group, Math.max(0, Math.ceil(all.length / SHEET_PAGES_PER_VIEW) - 1)) * SHEET_PAGES_PER_VIEW;
-  const pages = all.slice(first, first + SHEET_PAGES_PER_VIEW);
-  const sheet = pages.length
-    ? h('div', { class: `src-sheet pages-${pages.length}` },
-        pages.map((p, i) => h('img', { src: mediaUrl(p), alt: `Notenseite ${first + i + 1}`, style: { '--d': `${0.15 + i * 0.12}s` } })),
-        all.length > pages.length ? h('div', { class: 'src-pageno' }, `Seite ${first + 1}${pages.length > 1 ? `–${first + pages.length}` : ''} von ${all.length}`) : null)
-    : q.sheet
+  const all = q.sheetPages || [];
+  const groups = sheetGroups(all, SHEET_PAGES_PER_VIEW);
+  const idx = groups[Math.min(group, Math.max(0, groups.length - 1))] || [];
+  const sheet = idx.length
+    ? h('div', { class: `src-sheet pages-${idx.length}`, style: { '--n': idx.length } },
+        idx.map((i, k) => renderSheetPage(all[i], mediaUrl, i, 0.15 + k * 0.12)),
+        groups.length > 1 ? h('div', { class: 'src-pageno' }, `Seite ${idx[0] + 1}${idx.length > 1 ? `–${idx[idx.length - 1] + 1}` : ''} von ${all.length}`) : null)
+    : q.sheet && isPdf(q.sheet)
       ? h('div', { class: 'src-sheet pdf' }, h('iframe', { src: `${mediaUrl(q.sheet)}#toolbar=0&navpanes=0&view=FitV`, title: 'Noten' }))
       : null;
-  const passage = ref ? h('div', { class: 'src-passage', 'data-passage': ref }) : null;
+  const phrases = markPhrases(q);
+  const passage = ref ? h('div', { class: 'src-passage', 'data-passage': ref, 'data-marks': JSON.stringify(phrases) }) : null;
   if (passage) {
-    if (bible) fillPassage(passage, ref);
+    if (bible) fillPassage(passage, ref, phrases);
     else {
       passage.append(h('p', { class: 'src-loading' }, 'Bibelstelle wird geladen …'));
       loadBible().then((b) => {
         bible = b;
         // Die Bühne kann inzwischen neu gezeichnet sein – alle offenen Platzhalter füllen
-        for (const el of document.querySelectorAll('.src-passage[data-passage]')) fillPassage(el, el.dataset.passage);
+        for (const el of document.querySelectorAll('.src-passage[data-passage]')) fillPassage(el, el.dataset.passage, JSON.parse(el.dataset.marks || '[]'));
       });
     }
   }
   return h('div', { class: `source-overlay${sheet && passage ? ' both' : ''}`, 'data-flip': `${q.id}:source` }, passage, sheet);
 }
 
-function fillPassage(el, ref) {
+/**
+ * Eine Notenseite – zugeschnitten auf den gewählten Ausschnitt, mit gelben Markierungen.
+ * Die Seite liegt vergrößert in einem Rahmen mit dem Seitenverhältnis des Ausschnitts.
+ */
+export function renderSheetPage(p, mediaUrl, i = 0, delay = 0) {
+  const file = typeof p === 'string' ? p : p.file;
+  const ratio = pageRatio(p);
+  const marks = p.marks || [];
+  if (!ratio) {
+    // Bildgröße unbekannt (alte Daten): ganze Seite wie bisher
+    return h('div', { class: 'src-page plain', style: { '--d': `${delay}s` } },
+      h('img', { src: mediaUrl(file), alt: `Notenseite ${i + 1}` }));
+  }
+  const c = p.crop || { x: 0, y: 0, w: 1, h: 1 };
+  const pct = (v) => `${(v * 100).toFixed(3)}%`;
+  return h('div', { class: 'src-page', style: { '--r': ratio, '--d': `${delay}s` } },
+    h('div', {
+      class: 'src-page-inner',
+      style: { width: pct(1 / c.w), height: pct(1 / c.h), left: pct(-c.x / c.w), top: pct(-c.y / c.h) },
+    },
+      h('img', { src: mediaUrl(file), alt: `Notenseite ${i + 1}` }),
+      marks.map((m, k) => h('div', {
+        class: 'src-mark',
+        style: { left: pct(m.x), top: pct(m.y), width: pct(m.w), height: pct(m.h), '--md': `${delay + 0.7 + k * 0.35}s` },
+      })),
+    ),
+  );
+}
+
+function fillPassage(el, ref, phrases = []) {
   const parts = passageText(bible, ref);
   if (!parts.length) {
     el.remove();
@@ -492,10 +522,15 @@ function fillPassage(el, ref) {
   }
   const chars = parts.reduce((n, p) => n + p.verses.reduce((m, v) => m + v.text.length, 0), 0);
   el.classList.add(chars > 1100 ? 'long' : chars > 550 ? 'mid' : 'short');
+  let k = 0;
   el.replaceChildren(
-    ...parts.map((p) => h('section', {},
+    ...markPassage(parts, phrases).parts.map((p) => h('section', {},
       h('h3', {}, p.title),
-      h('p', {}, p.verses.map((v) => [h('sup', {}, String(v.n)), `${v.text} `]), p.cut ? '…' : ''),
+      h('p', {}, p.verses.map((v) => [
+        h('sup', {}, String(v.n)),
+        v.segments.map((s) => (s.mark ? h('mark', { class: 'src-hl', style: { '--md': `${0.8 + k++ * 0.35}s` } }, s.text) : s.text)),
+        ' ',
+      ]), p.cut ? '…' : ''),
     )),
     h('div', { class: 'src-version' }, bible.name),
   );

@@ -256,11 +256,19 @@ leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst d
 Nach der Auflösung (erst richtig/falsch, dann ggf. die Bonus-Antwort) zeigt ein weiteres **Weiter** die Quelle als Overlay über der Antwort:
 
 - **Lieder:** die **Noten**. Im Editor unter *📖 Nach der Auflösung zeigen → Noten zum Lied* eine PDF (oder ein Bild) wählen.
-  Die Datei steckt im Quiz und wird **mit exportiert**. Für eine saubere Anzeige am Beamer kannst du zusätzlich **Seitenbilder** (JPG/PNG) hinzufügen –
-  ohne sie zeigt das Programm die PDF im eingebauten PDF-Betrachter. Es erscheinen höchstens zwei Seiten nebeneinander; hat ein Lied mehr, blättert **Weiter** um.
+  Eine **PDF wird automatisch in Seitenbilder umgewandelt** (Knopf *Seiten aus PDF erzeugen* für ältere Quizze). Die Dateien stecken im Quiz und werden **mit exportiert**.
+  - **Ausschnitt wählen:** Auf das Vorschaubild einer Seite klicken (oder ✂️). Im Modus *✂️ Ausschnitt* einen Rahmen um die Notenzeilen ziehen, die gezeigt werden sollen –
+    am Beamer erscheint dann nur dieser Ausschnitt, so groß wie möglich. *Ganze Seite* hebt den Ausschnitt wieder auf.
+  - **Gelb markieren:** Nach dem Ausschnitt springt der Dialog in den Modus *🖍️ Markieren* (vergrößert auf den Ausschnitt). Rechtecke über die Wörter ziehen,
+    die als Hinweis gegeben wurden (bei *Welches Lied?*) bzw. die die Lösung sind (bei *Entweder-Oder*) – oben im Dialog steht zur Erinnerung, was das war.
+    ✕ an einer Markierung löscht sie. Am Beamer werden die Stellen nacheinander wie mit einem Textmarker gelb angestrichen.
+  - Hochformatige Seiten erscheinen zu zweit nebeneinander, breite Ausschnitte einzeln; weitere Seiten blättert **Weiter** um. Mit ◀ ordnest du Seiten um, ✕ entfernt eine Seite (z. B. eine leere).
 - **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung).
   Standard ist die Bibelstelle der Frage. Unter *Bibelstelle zum Einblenden* kannst du eine andere angeben (z. B. „Lukas 2,8–14“, mehrere mit „;“)
   oder mit „-“ nichts zeigen. Gezeigt werden höchstens 12 Verse. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
+- **Markierungen im Bibeltext:** Bei *Wörter erscheinen* (z. B. *Welches Lied?*) werden die **Hinweise** und bei *Entweder-Oder* die **richtige Möglichkeit**
+  automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“). Steht es in der Lutherbibel anders da, trägst du unter
+  *Im Bibeltext gelb markieren* selbst ein, was markiert werden soll (ein Wort oder eine Wendung je Zeile; „-“ = nichts). Der Editor zeigt, wie viel gefunden wurde.
 - Mit **B** blendest du das Overlay jederzeit ein und aus (auch in der Moderation: Knopf *🎼 Noten* / *📖 Bibelstelle*). **Zurück** schließt es wieder.
 - In der Editor-Vorschau gibt es dafür den Reiter **Noten** bzw. **Bibelstelle**.
 

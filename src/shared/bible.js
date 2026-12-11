@@ -98,3 +98,84 @@ export function loadBible() {
   loading ||= import('./bibel/luther1912.js').then((m) => m.default);
   return loading;
 }
+
+// ---------------------------------------------------------------- Markieren (Hinweise / Lösung im Bibeltext)
+
+/** Wort vergleichbar machen: klein, ohne Satzzeichen, ß → ss. */
+const norm = (w) => w.toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]/gu, '');
+
+/** Fast gleich? (Luther 1912 schreibt oft alt: „siehest“/„siehst“, „Thür“/„Tür“) – ein Zeichen Unterschied ab 4 Buchstaben. */
+function sameWord(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+
+/**
+ * Begriffe im Bibeltext finden und markieren.
+ * parts: Ergebnis von passageText; phrases: Wörter/Wendungen (z. B. Hinweise oder die richtige Lösung).
+ * Ein Begriff wird ganz gesucht (auch über Versgrenzen); fehlt er, wird das längste zusammenhängende
+ * Stück markiert, wenn es mindestens 3 Wörter bzw. 60 % des Begriffs lang ist.
+ * Liefert { parts: [{ ...part, verses: [{ n, text, segments: [{ text, mark }] }] }], found, total }.
+ */
+export function markPassage(parts, phrases) {
+  let found = 0;
+  const wanted = (phrases || []).map((p) => String(p).split(/\s+/).map(norm).filter(Boolean)).filter((w) => w.length);
+  const out = parts.map((part) => {
+    // alle Wörter der Stelle mit Fundort
+    const words = [];
+    part.verses.forEach((v, vi) => {
+      for (const m of v.text.matchAll(/\S+/g)) {
+        const n = norm(m[0]);
+        if (n) words.push({ vi, start: m.index, end: m.index + m[0].length, n, mark: false });
+      }
+    });
+    return { part, words };
+  });
+  for (const phrase of wanted) {
+    let best = null; // { o, i, len }
+    for (const [o, { words }] of out.entries()) {
+      for (let i = 0; i < words.length; i++) {
+        // längster Lauf ab Wort i, der irgendwo im Begriff beginnt
+        for (let k = 0; k < phrase.length; k++) {
+          let len = 0;
+          while (i + len < words.length && k + len < phrase.length && sameWord(words[i + len].n, phrase[k + len])) len++;
+          if (len && (!best || len > best.len)) best = { o, i, len };
+        }
+      }
+    }
+    const full = best && best.len === phrase.length;
+    if (!best || (!full && best.len < 3 && best.len / phrase.length < 0.6)) continue;
+    found += 1;
+    for (let x = 0; x < best.len; x++) out[best.o].words[best.i + x].mark = true;
+  }
+  const parts2 = out.map(({ part, words }) => ({
+    ...part,
+    verses: part.verses.map((v, vi) => {
+      // aufeinanderfolgende markierte Wörter zu einem Stück zusammenfassen
+      const segments = [];
+      let pos = 0;
+      let open = null;
+      const close = () => {
+        if (open.start > pos) segments.push({ text: v.text.slice(pos, open.start), mark: false });
+        segments.push({ text: v.text.slice(open.start, open.end), mark: true });
+        pos = open.end;
+        open = null;
+      };
+      for (const w of words) {
+        if (w.vi !== vi) continue;
+        if (w.mark && open) open.end = w.end;
+        else if (w.mark) open = { start: w.start, end: w.end };
+        else if (open) close();
+      }
+      if (open) close();
+      if (pos < v.text.length) segments.push({ text: v.text.slice(pos), mark: false });
+      return { ...v, segments };
+    }),
+  }));
+  return { parts: parts2, found, total: wanted.length };
+}

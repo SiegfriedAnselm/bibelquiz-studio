@@ -125,7 +125,10 @@ export function categoryDescription(cat) {
  *  - choice     { options: [Text …], correct } – Entweder-Oder: vier (mindestens zwei) Möglichkeiten, correct = Nummer der richtigen (ab 0);
  *               answer ist dann die Erklärung zur Auflösung (leer = die richtige Möglichkeit)
  *  - sheet      Medienpfad der Noten zum Lied (PDF oder Bild) – wird mit exportiert
- *  - sheetPages Bilder der Notenseiten (für die Anzeige am Beamer; PDFs zeigt das Programm sonst im PDF-Betrachter)
+ *  - sheetPages Bilder der Notenseiten für die Anzeige am Beamer: [{ file, w, h, crop, marks }] – w/h = Bildgröße in Pixeln,
+ *               crop = gezeigter Ausschnitt { x, y, w, h } (Anteile 0–1 der Seite, null = ganze Seite),
+ *               marks = gelbe Markierungen [{ x, y, w, h }] (Anteile der ganzen Seite). PDFs werden beim Hochladen umgewandelt.
+ *  - marks      Was im Bibeltext gelb markiert wird (Zeilen); leer = Hinweise bzw. richtige Entweder-Oder-Möglichkeit, „-“ = nichts
  *  - passage    Bibelstelle fürs Quellen-Overlay nach der Auflösung; leer = die Bibelstelle oben, „-“ = keine
  *  - song       { file, url, start, seconds } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube);
  *               start/seconds: ab dieser Stelle so lange spielen, danach ausblenden (seconds leer = bis zum Ende)
@@ -151,6 +154,7 @@ export function createQuestion(type = 'standard', points = 100) {
     sheet: null,
     sheetPages: [],
     passage: '',
+    marks: [],
     phoneMode: 'auto',
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
@@ -201,8 +205,10 @@ function normalizeQuestion(raw) {
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
   q.song = q.song && typeof q.song === 'object' ? normalizeSong(q.song) : null;
   q.sheet = q.sheet ? String(q.sheet) : null;
-  q.sheetPages = Array.isArray(q.sheetPages) ? q.sheetPages.filter(Boolean).map(String) : [];
+  q.sheetPages = Array.isArray(q.sheetPages) ? q.sheetPages.map(normalizeSheetPage).filter(Boolean) : [];
+  if (!q.sheetPages.length && q.sheet && !isPdf(q.sheet)) q.sheetPages = [{ file: q.sheet, w: null, h: null, crop: null, marks: [] }];
   q.passage = String(q.passage ?? '');
+  q.marks = Array.isArray(q.marks) ? q.marks.map(String) : [];
   q.bonus = normalizeBonus(q.bonus);
   if (!PHONE_MODES[q.phoneMode]) q.phoneMode = 'auto';
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
@@ -274,7 +280,7 @@ export function collectMedia(quiz) {
       add(q.audio?.file);
       add(q.song?.file);
       add(q.sheet);
-      for (const p of q.sheetPages || []) add(p);
+      for (const p of q.sheetPages || []) add(sheetFile(p));
     }
   }
   return [...files];
@@ -342,6 +348,81 @@ export function passageRef(q) {
   const own = String(q?.passage || '').trim();
   if (own === '-') return '';
   return own || String(q?.reference || '').trim();
+}
+
+// ---------------------------------------------------------------- Notenseiten: Ausschnitt und Markierungen
+
+const frac = (v) => Math.min(1, Math.max(0, Number(v) || 0));
+/** Rechteck in Anteilen (0–1) der Seite; null, wenn es zu klein ist. */
+export function normalizeRect(r) {
+  if (!r || typeof r !== 'object') return null;
+  const x = frac(r.x), y = frac(r.y);
+  const w = Math.min(frac(r.w), 1 - x), h = Math.min(frac(r.h), 1 - y);
+  return w > 0.005 && h > 0.005 ? { x: round4(x), y: round4(y), w: round4(w), h: round4(h) } : null;
+}
+const round4 = (v) => Math.round(v * 10000) / 10000;
+
+/** Notenseite aus alten (nur Dateipfad) oder neuen Daten. */
+export function normalizeSheetPage(p) {
+  if (!p) return null;
+  if (typeof p === 'string') return { file: p, w: null, h: null, crop: null, marks: [] };
+  if (!p.file) return null;
+  const crop = normalizeRect(p.crop);
+  return {
+    file: String(p.file),
+    w: Number(p.w) > 0 ? Number(p.w) : null,
+    h: Number(p.h) > 0 ? Number(p.h) : null,
+    crop: crop && (crop.w < 0.999 || crop.h < 0.999) ? crop : null,
+    marks: Array.isArray(p.marks) ? p.marks.map(normalizeRect).filter(Boolean) : [],
+  };
+}
+
+/** Dateipfad einer Notenseite (auch für alte Daten, in denen sie nur ein Text ist). */
+export function sheetFile(p) {
+  return typeof p === 'string' ? p : p?.file || null;
+}
+
+/** Seitenverhältnis (Breite/Höhe) des gezeigten Ausschnitts – null, wenn die Bildgröße unbekannt ist. */
+export function pageRatio(p) {
+  if (!p || typeof p !== 'object' || !p.w || !p.h) return null;
+  const c = p.crop || { w: 1, h: 1 };
+  return (c.w * p.w) / (c.h * p.h);
+}
+
+/**
+ * Notenseiten in Ansichten aufteilen: hochformatige Seiten zu zweit nebeneinander,
+ * breite Ausschnitte (quer) einzeln – so werden sie am Beamer möglichst groß.
+ * Liefert Listen von Seitennummern, z. B. [[0, 1], [2]].
+ */
+export function sheetGroups(pages, perView = 2) {
+  const groups = [];
+  let cur = [];
+  for (let i = 0; i < (pages?.length || 0); i++) {
+    const wide = (pageRatio(pages[i]) ?? 0.7) > 1.05;
+    if (wide || cur.length >= perView || (cur.length && (pageRatio(pages[cur[0]]) ?? 0.7) > 1.05)) {
+      if (cur.length) groups.push(cur);
+      cur = [];
+    }
+    cur.push(i);
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+/**
+ * Was im Bibeltext gelb markiert wird: eigene Angabe; sonst bei „Wörter erscheinen“ die Hinweise
+ * und bei Entweder-Oder die richtige Möglichkeit. „-“ = nichts.
+ */
+export function markPhrases(q) {
+  const own = (q?.marks || []).map((s) => String(s).trim()).filter(Boolean);
+  if (own.length === 1 && own[0] === '-') return [];
+  if (own.length) return own;
+  if (q?.type === 'choice') {
+    const right = q.choice?.options?.[q.choice.correct];
+    return right ? [String(right)] : [];
+  }
+  if (q?.type === 'reveal') return (q.hints || []).map(String).filter((s) => s.trim());
+  return [];
 }
 
 /** Ist die Noten-Datei ein PDF? */

@@ -79,6 +79,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
 10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (Lutherbibel 1912) als Overlay? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
     Eine Liedfrage (Welches Lied?) auflösen: Erscheinen die Noten? Bei „Festlich sind geschmückt“ (3 Seiten): erst Seite 1–2, Weiter → Seite 3. Quiz exportieren und wieder importieren: Sind die Noten-PDFs dabei?
+10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine Noten-PDF wählen → werden Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
+    dann die Hinweiswörter gelb markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
+    Entweder-Oder mit Bibelstelle: Ist die richtige Möglichkeit im Bibeltext gelb markiert? Eigener Eintrag unter *Im Bibeltext gelb markieren* wird gefunden (Anzeige „gefunden: x von y“)?
 11. [ ] **Siegerehrung (G oder 🏆 Siegerehrung):** Mit Leertaste/Klicker Platz für Platz von hinten aufdecken.
     Kommt beim Sieger erst der Trommelwirbel, dann Fanfare, Krone und Konfetti? Bei mehr als 3 Teams: stehen Platz 4+ unter dem Treppchen? Esc zurück zum Brett.
 12. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?

@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef } from '../../shared/model.js';
+import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -171,8 +171,8 @@ export function questionSource(q) {
   if (!q || q.type === 'blitz') return { sheet: false, passage: false, any: false };
   const sheet = Boolean(q.sheet || q.sheetPages?.length);
   const passage = hasPassage(passageRef(q));
-  // Notenseiten erscheinen zu zweit nebeneinander; mehr Seiten blättert „Weiter“ um
-  const groups = Math.max(1, Math.ceil((q.sheetPages?.length || 0) / SHEET_PAGES_PER_VIEW));
+  // Notenseiten erscheinen zu zweit nebeneinander (breite Ausschnitte einzeln); weitere blättert „Weiter“ um
+  const groups = Math.max(1, sheetGroups(q.sheetPages, SHEET_PAGES_PER_VIEW).length);
   return { sheet, passage, any: sheet || passage, groups };
 }
 

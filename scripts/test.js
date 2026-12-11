@@ -954,6 +954,57 @@ await test('Quellen-Overlay: nach der Antwort erst Noten/Bibelstelle, dann zurü
   engine.dispose();
 });
 
+await test('Notenseiten: Ausschnitt, Markierungen, Ansichten; alte Daten bleiben lesbar', async () => {
+  const m = await import('../src/shared/model.js');
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [
+    { id: 'a', points: 100, answer: 'x', sheet: 'media/bild.jpg' },
+    { id: 'b', points: 100, answer: 'x', sheet: 'media/l.pdf', sheetPages: ['media/alt.jpg', { file: 'media/neu.jpg', w: 2000, h: 3000, crop: { x: 0.1, y: 0.2, w: 0.8, h: 0.2 }, marks: [{ x: 0.3, y: 0.25, w: 0.2, h: 0.03 }, { x: 0.5, y: 0.5, w: 0, h: 0 }] }] },
+  ] }] });
+  const [a, b] = quiz.categories[0].questions;
+  assert.deepEqual(a.sheetPages, [{ file: 'media/bild.jpg', w: null, h: null, crop: null, marks: [] }]); // Bild ohne Seiten → eine Seite
+  assert.equal(b.sheetPages[0].file, 'media/alt.jpg');
+  assert.equal(b.sheetPages[1].marks.length, 1); // zu kleine Markierung fällt weg
+  assert.deepEqual(collectMedia(quiz).sort(), ['media/alt.jpg', 'media/bild.jpg', 'media/l.pdf', 'media/neu.jpg']);
+  assert.ok(Math.abs(m.pageRatio(b.sheetPages[1]) - (0.8 * 2000) / (0.2 * 3000)) < 1e-9); // breiter Ausschnitt
+  assert.equal(m.pageRatio(b.sheetPages[0]), null);
+  assert.deepEqual(m.normalizeRect({ x: 0.9, y: 0, w: 0.5, h: 1 }), { x: 0.9, y: 0, w: 0.1, h: 1 }); // bleibt auf der Seite
+  // hochformatige Seiten zu zweit, breite Ausschnitte einzeln
+  const hoch = { file: 'h', w: 1000, h: 1400, crop: null, marks: [] };
+  const quer = { file: 'q', w: 1000, h: 1400, crop: { x: 0, y: 0, w: 1, h: 0.3 }, marks: [] };
+  assert.deepEqual(m.sheetGroups([hoch, hoch, hoch]), [[0, 1], [2]]);
+  assert.deepEqual(m.sheetGroups([quer, hoch, hoch, quer]), [[0], [1, 2], [3]]);
+  assert.deepEqual(m.sheetGroups([hoch, quer, hoch]), [[0], [1], [2]]);
+  b.sheetPages = [quer, quer];
+  assert.equal(questionSource(b).groups, 2);
+});
+
+await test('Bibeltext markieren: Hinweise bzw. richtige Entweder-Oder-Möglichkeit', async () => {
+  const m = await import('../src/shared/model.js');
+  const bib = await import('../src/shared/bible.js');
+  const bible = await bib.loadBible();
+  const choice = { type: 'choice', marks: [], hints: [], choice: { options: ['„Du Gott hörst mich.“', '„Du Gott siehst mich.“'], correct: 1 } };
+  assert.deepEqual(m.markPhrases(choice), ['„Du Gott siehst mich.“']);
+  assert.deepEqual(m.markPhrases({ type: 'reveal', marks: [], hints: ['a', ' '] }), ['a']);
+  assert.deepEqual(m.markPhrases({ type: 'reveal', marks: ['-'], hints: ['a'] }), []);
+  assert.deepEqual(m.markPhrases({ type: 'standard', marks: ['Mantel'], hints: [] }), ['Mantel']);
+  const marked = (ref, phrases) => {
+    const r = bib.markPassage(bib.passageText(bible, ref), phrases);
+    return { found: r.found, texts: r.parts.flatMap((p) => p.verses.flatMap((v) => v.segments.filter((s) => s.mark).map((s) => s.text))), r };
+  };
+  assert.deepEqual(marked('1. Mose 16,13', m.markPhrases(choice)).texts, ['Du Gott siehst mich.']);
+  const j = marked('Josua 7,21', ['babylonischen Mantel', 'zweihundert Silberlinge', 'Goldstange']);
+  assert.deepEqual(j.texts, ['babylonischen Mantel', 'zweihundert Silberlinge']);
+  assert.equal(j.found, 2);
+  // Text bleibt vollständig erhalten
+  const v = j.r.parts[0].verses[0];
+  assert.equal(v.segments.map((s) => s.text).join(''), v.text);
+  // altertümliche Schreibweise (ein Buchstabe Unterschied) wird erkannt, ganz anderes nicht
+  assert.equal(marked('Lukas 2,7', ['Krippe']).found, 1);
+  assert.equal(marked('Lukas 2,7', ['Kamel']).found, 0);
+  // Wendung über eine Versgrenze
+  assert.equal(marked('Lukas 2,10–11', ['großer Freude, die allem Volk widerfahren wird; denn euch ist heute']).found, 1);
+});
+
 await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird erkannt', () => {
   const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
     { id: 'q1', type: 'choice', points: 300, phoneMode: 'inputAll', answer: 'Johannes 1,1', choice: { options: ['Am Anfang', 'Im  Anfang'], correct: 1 } },
