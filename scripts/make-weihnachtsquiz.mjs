@@ -1,4 +1,8 @@
-// Erzeugt das Weihnachtsquiz: node scripts/make-weihnachtsquiz.mjs templates/weihnachtsquiz/quiz.json
+// ACHTUNG – Stand Vorlage 11. Seit Vorlage 12 (11.12.2026) wird templates/weihnachtsquiz/quiz.json direkt gepflegt:
+// Sie stammt aus dem Export „Weihnachtsfeier 2026“ (eigene Lieder, „Entweder-Oder“ statt „Lied ergänzen“).
+// Dieses Skript NICHT mehr laufen lassen, sonst gehen diese Änderungen verloren.
+//
+// Erzeugte das Weihnachtsquiz: node scripts/make-weihnachtsquiz.mjs templates/weihnachtsquiz/quiz.json
 // Danach npm test – der prüft auch, dass sich keine Frage wiederholt.
 import fs from 'node:fs';
 import path from 'node:path';

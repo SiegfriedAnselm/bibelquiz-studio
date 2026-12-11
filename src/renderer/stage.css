@@ -387,6 +387,35 @@ button.cell:hover { transform: scale(1.03); filter: brightness(1.12); z-index: 1
 .phase-answer.type-estimate .answer { padding: 2cqh 3cqw; }
 .phase-answer.type-estimate .answer-text { font-size: 5.5cqh; }
 .phase-answer.type-estimate .q-body { gap: 1.5cqh; }
+/* Entweder-Oder */
+.choices { display: flex; align-items: stretch; justify-content: center; gap: 2cqw; width: 92cqw; }
+.choices.n3, .choices.n4 { flex-wrap: wrap; }
+.choice {
+  flex: 1 1 0; display: flex; align-items: center; gap: 1.6cqw; min-width: 0;
+  padding: 2.4cqh 2cqw; border-radius: 1.6cqh; text-align: left;
+  background: rgb(255 255 255 / 0.1); border: 0.5cqh solid var(--cat);
+  animation: soft-in 0.5s var(--d, 0s) both;
+  transition: background 0.4s, opacity 0.4s, transform 0.4s;
+}
+.choice-letter {
+  flex: none; width: 7cqh; height: 7cqh; border-radius: 50%; display: grid; place-items: center;
+  background: var(--cat); color: #fff; font-size: 4.2cqh; font-weight: 900;
+}
+.choice-text { font-size: 4.6cqh; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.choice-or { align-self: center; font-size: 3.4cqh; font-weight: 800; font-style: italic; opacity: 0.7; }
+.choices.n3 .choice-or, .choices.n4 .choice-or { display: none; }
+.choices.n3 .choice, .choices.n4 .choice { flex-basis: 40%; }
+.choice.right { background: #1f8f4e; border-color: #7dffb0; transform: scale(1.04); box-shadow: 0 0 5cqh rgb(80 255 150 / 0.45); }
+.choice.right .choice-letter { background: #fff; color: #1f8f4e; }
+.choice.wrong { opacity: 0.4; }
+.choice.wrong .choice-text { text-decoration: line-through; text-decoration-thickness: 0.4cqh; }
+.choice.wrong .choice-letter { background: #8a2a2a; }
+.type-choice .q-prompt { font-size: 5.6cqh; }
+.phase-answer.type-choice .q-prompt { font-size: 3.6cqh; }
+.phase-answer.type-choice .q-body { gap: 1.6cqh; }
+.phase-answer.type-choice .answer { padding: 1.6cqh 3cqw; }
+.phase-answer.type-choice .answer-text { font-size: 4.2cqh; }
+.phase-answer.type-choice .choice-text { font-size: 3.8cqh; }
 @keyframes tip-in { from { opacity: 0; transform: translateX(-50%) scale(0.3); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes tip-best { to { transform: translateX(-50%) scale(1.15); } }
 @keyframes target-in { from { opacity: 0; transform: translateY(-20cqh); } to { opacity: 1; transform: none; } }

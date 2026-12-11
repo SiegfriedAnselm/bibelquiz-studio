@@ -1,6 +1,6 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView, extraLines,
@@ -367,7 +367,13 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   function renderAnswerBox(q) {
     return h('div', { class: 'answer-box' },
       h('div', { class: 'label' }, 'Antwort (nur für dich)'),
-      h('div', { class: 'answer-main' }, multiline(q.answer || '—')),
+      q.type === 'choice'
+        ? h('ul', { class: 'choice-list' },
+            q.choice.options.filter((t) => t.trim()).map((t, i) =>
+              h('li', { class: q.choice.options.indexOf(t) === q.choice.correct ? 'right' : 'muted' },
+                `${q.choice.options.indexOf(t) === q.choice.correct ? '✔' : '✘'} ${choiceLetter(i)}: ${t}`)))
+        : null,
+      h('div', { class: 'answer-main' }, multiline(answerText(q) || '—')),
       q.reference ? h('div', { class: 'muted' }, q.reference) : null,
       q.bonus?.points
         ? h('div', { class: 'bonus' }, `Bonusfrage +${q.bonus.points}: `, multiline(q.bonus.question),

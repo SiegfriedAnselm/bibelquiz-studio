@@ -54,6 +54,13 @@
     font-size: 1.3rem; font-weight: 800; padding: 16px; border-radius: 12px; border: none; color: #fff; background: var(--team);
   }
   .send.confirm { background: #e0a400; color: #1a1400; }
+  .opts { display: grid; gap: 12px; width: 100%; max-width: 440px; }
+  .opt {
+    font-size: 1.15rem; font-weight: 700; padding: 16px; border-radius: 14px; color: #fff; text-align: left;
+    background: #ffffff12; border: 3px solid #ffffff33; display: flex; gap: 12px; align-items: center;
+  }
+  .opt b { flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: var(--team); }
+  .opt.sel { border-color: #e0a400; background: #e0a40033; }
   .send:disabled { opacity: .5; }
   .prompt { font-size: 1.05rem; background: #ffffff10; border-radius: 12px; padding: 12px 14px; max-width: 440px; white-space: pre-line; }
   .error { color: #ff8a80; font-weight: 600; min-height: 1.2em; }
@@ -180,7 +187,7 @@ function render() {
     ]);
   }
   if (q.phase === 'intro') {
-    return screen(`intro:${q.id}`, () => [head2(), h('p', { class: 'muted' }, q.mode === 'buzzer' ? '🔔 Buzzer-Frage' : '✍ Antwort eintippen'), h('p', { class: 'small muted' }, q.rule)]);
+    return screen(`intro:${q.id}`, () => [head2(), h('p', { class: 'muted' }, q.mode === 'buzzer' ? '🔔 Buzzer-Frage' : q.kind === 'choice' ? '⚖️ Antwort antippen' : '✍ Antwort eintippen'), h('p', { class: 'small muted' }, q.rule)]);
   }
 
   if (q.mode === 'buzzer') {
@@ -208,6 +215,7 @@ function render() {
     ]);
   }
   if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
+  if (q.kind === 'choice' && q.options?.length) return screen(`choice:${q.id}`, () => choiceScreen(q, head2, prompt));
   return screen(`input:${q.id}`, () => {
     const input = h('input', {
       type: 'text', id: 'answer', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 140,
@@ -244,6 +252,35 @@ function render() {
     }, input, btn, err);
     return [head2(), prompt(), form, h('p', { class: 'muted small' }, q.rule)];
   });
+}
+
+/** Entweder-Oder: Möglichkeit antippen, zum Einloggen ein zweites Mal antippen. */
+function choiceScreen(q, head2, prompt) {
+  const err = h('p', { class: 'error' });
+  let chosen = null;
+  const buttons = q.options.map((text, i) => h('button', {
+    class: 'opt', type: 'button',
+    onclick: async (e) => {
+      const btn = e.currentTarget;
+      if (chosen !== btn) {
+        buttons.forEach((b) => b.classList.remove('sel'));
+        btn.classList.add('sel');
+        chosen = btn;
+        err.textContent = 'Nochmal antippen zum Einloggen – ändern geht danach nicht mehr.';
+        return;
+      }
+      buttons.forEach((b) => { b.disabled = true; });
+      const res = await post('/api/answer', { teamId, text });
+      if (res.ok) {
+        localStorage.setItem(answerKey(q.id), text);
+        navigator.vibrate?.(60);
+      } else {
+        err.textContent = res.error || 'Hat nicht geklappt.';
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    },
+  }, h('b', {}, String.fromCharCode(65 + i)), h('span', {}, text)));
+  return [head2(), prompt(), h('div', { class: 'opts' }, buttons), err, h('p', { class: 'muted small' }, q.rule)];
 }
 
 function ownAnswer(q) {

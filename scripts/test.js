@@ -116,12 +116,10 @@ await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', ()
   }
   for (const [a, where] of answers) assert.ok(!blitzAnswers.has(a), `„${a}“ (${where}) ist auch eine Blitz-Antwort`);
 
-  // Jedes Lied nur einmal: „Welches Lied?“ hat den Titel als Antwort, „Lied ergänzen“ als Quelle.
+  // Jedes Lied nur einmal („Welches Lied?“ hat den Titel als Antwort).
   const cat = (id) => quiz.categories.find((c) => c.id === id);
-  const songs = [
-    ...[...cat('cat_welcheslied').questions, ...cat('cat_welcheslied').kidsQuestions].map((q) => q.answer),
-    ...[...cat('cat_ergaenzen').questions, ...cat('cat_ergaenzen').kidsQuestions].map((q) => q.reference.split(/[,(]/)[0].trim()),
-  ].map((t) => t.toLowerCase().replace(/[’']/g, '').split(/[,]/)[0].trim());
+  const songs = [...cat('cat_welcheslied').questions, ...cat('cat_welcheslied').kidsQuestions]
+    .map((q) => q.answer.toLowerCase().replace(/[’']/g, '').split(/[,]/)[0].trim());
   assert.equal(new Set(songs).size, songs.length, `Lied doppelt: ${songs.join(' | ')}`);
 
   // Bei „Welches Lied?“ darf kein Hinweis den Titel verraten (z. B. Liedanfang = Titel).
@@ -854,6 +852,46 @@ await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => 
   done();
 });
 
+await test('Entweder-Oder: Möglichkeiten, Lösung, Prüfung', async () => {
+  const m = await import('../src/shared/model.js');
+  const q = createQuestion('choice');
+  assert.deepEqual(q.choice, { options: ['', ''], correct: 0 });
+  const read = (raw) => normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'E', questions: [raw] }] });
+  const one = (raw) => read(raw).categories[0].questions[0];
+  assert.deepEqual(one({ type: 'choice', choice: { options: ['a'], correct: 5 } }).choice, { options: ['a', ''], correct: 0 });
+  assert.equal(one({ type: 'choice', choice: { options: ['a', 'b', 'c', 'd', 'e'], correct: 3 } }).choice.options.length, 4);
+  const ok = one({ type: 'choice', choice: { options: ['Am Anfang', 'Im Anfang'], correct: 1 } });
+  assert.equal(m.choiceCorrect(ok), 'Im Anfang');
+  assert.equal(m.answerText(ok), 'Im Anfang'); // ohne Erklärung = richtige Möglichkeit
+  assert.equal(m.answerText({ ...ok, answer: 'Johannes 1,1' }), 'Johannes 1,1');
+  assert.equal(m.choiceLetter(1), 'B');
+  assert.deepEqual(validateQuiz(read({ type: 'choice', choice: { options: ['Am Anfang', 'Im Anfang'], correct: 1 } })), []);
+  assert.match(validateQuiz(read({ type: 'choice', choice: { options: ['nur eine', ''] } })).join(), /zwei Möglichkeiten/);
+  assert.equal(phoneModeFor({ type: 'choice' }), 'off');
+  assert.equal(phoneModeFor({ type: 'choice', phoneMode: 'inputAll' }), 'inputAll');
+});
+
+await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird erkannt', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', type: 'choice', points: 300, phoneMode: 'inputAll', answer: 'Johannes 1,1', choice: { options: ['Am Anfang', 'Im  Anfang'], correct: 1 } },
+  ]);
+  engine.openQuestion('q1');
+  assert.equal(phoneView(quiz, game).question.options, null); // im Intro noch nichts verraten
+  engine.next();
+  const view = phoneView(quiz, game).question;
+  assert.equal(view.kind, 'choice');
+  assert.deepEqual(view.options, ['Am Anfang', 'Im  Anfang']);
+  assert.equal(engine.phoneAnswer(rot, 'Vielleicht').ok, false);
+  assert.equal(engine.phoneAnswer(rot, 'Am Anfang').ok, true);
+  assert.equal(engine.phoneAnswer(blau, 'Im  Anfang').ok, true);
+  assert.equal(engine.phoneAnswer(gruen, 'Im Anfang').ok, true);
+  assert.deepEqual(game.current.phone.marked.sort(), [blau, gruen].sort());
+  engine.phoneFinish();
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [0, 300, 300]);
+  assert.equal(phoneView(quiz, game).question.answer, 'Johannes 1,1');
+  done();
+});
+
 await test('Antwortart umschalten und Kinderfrage ohne Handys', () => {
   const { engine, game, rot, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
   engine.openQuestion('k1');
@@ -905,7 +943,7 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
     }
   }
   assert.deepEqual(modes, {
-    'Weihnachten': 'buzzer', 'Welches Lied?': 'input', 'Lied ergänzen': 'buzzer', 'Bibelwissen': 'buzzer',
+    'Weihnachten': 'input', 'Welches Lied?': 'input', 'Entweder-Oder': 'off', 'Bibelwissen': 'buzzer',
     'Wer bin ich?': 'input', 'Emojis': 'input', 'Schätzen': 'input', 'Blitzrunde': 'off',
   });
   const s = teamScores(game);

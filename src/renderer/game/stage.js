@@ -3,7 +3,7 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue, categoryDescription } from '../../shared/model.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
 import {
   findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
   phoneState,
@@ -393,6 +393,14 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       );
       break;
 
+    case 'choice':
+      add(
+        h('div', { class: 'tag' }, 'Entweder – oder?'),
+        h('div', { class: 'q-prompt' }, multiline(q.prompt)),
+        renderChoices(q, showAnswer),
+      );
+      break;
+
     default:
       if (q.image) add(h('div', { class: 'q-image' }, h('img', { src: mediaUrl(q.image), alt: '' })));
       add(h('div', { class: 'q-prompt' }, multiline(q.prompt)));
@@ -431,7 +439,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
   if (showAnswer && q.type !== 'blitz') {
     add(
       h('div', { class: 'answer', 'data-flip': `${q.id}:answer` },
-        h('div', { class: 'answer-text' }, multiline(q.answer)),
+        h('div', { class: 'answer-text' }, multiline(answerText(q))),
         q.reference ? h('div', { class: 'answer-ref' }, q.reference) : null,
       ),
       q.type === 'estimate' ? renderNumberLine(game, q, cur) : null,
@@ -440,6 +448,25 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     );
   }
   return wrap;
+}
+
+// ---------------------------------------------------------------- Entweder-Oder
+
+/** Die Möglichkeiten als große Kacheln; nach der Auflösung leuchtet die richtige, die falsche wird durchgestrichen. */
+function renderChoices(q, showAnswer) {
+  const opts = q.choice.options.map((text, i) => ({ text, i })).filter((o) => o.text.trim());
+  const parts = [];
+  opts.forEach((o, n) => {
+    if (n) parts.push(h('span', { class: 'choice-or' }, 'oder'));
+    const state = !showAnswer ? '' : o.i === q.choice.correct ? ' right' : ' wrong';
+    parts.push(
+      h('div', { class: `choice${state}`, style: { '--d': `${0.15 + n * 0.25}s` }, 'data-flip': `${q.id}:c${o.i}` },
+        h('span', { class: 'choice-letter' }, showAnswer ? (state === ' right' ? '✔' : '✘') : choiceLetter(n)),
+        h('span', { class: 'choice-text' }, multiline(o.text)),
+      ),
+    );
+  });
+  return h('div', { class: `choices n${opts.length}` }, parts);
 }
 
 // ---------------------------------------------------------------- Schätzfrage

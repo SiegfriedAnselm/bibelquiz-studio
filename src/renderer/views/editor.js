@@ -2,7 +2,7 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue,
+  estimateValue, normalizeChoice, choiceLetter,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
@@ -307,6 +307,7 @@ export async function showEditor(root, quizId) {
     const q = createQuestion(type, points || 100);
     if (type === 'emoji' || type === 'reveal') q.prompt = 'Welche Geschichte ist das?';
     if (type === 'audio') q.prompt = 'Welches Lied ist das?';
+    if (type === 'choice') q.othersCanAnswer = false; // bei zwei Möglichkeiten wäre Klauen geschenkt
     if (type === 'blitz') q.label = 'Blitz';
     arr.push(q);
     sel.qid = q.id;
@@ -373,10 +374,14 @@ export async function showEditor(root, quizId) {
     if (q.type === 'standard' || q.type === 'estimate') parts.push(mediaField(q, 'image', 'Bild (optional)', 'image/*'));
     if (q.type === 'audio') parts.push(audioFields(q));
     if (q.type === 'blitz') parts.push(blitzFields(q));
+    if (q.type === 'choice') parts.push(choiceFields(q));
 
     if (q.type !== 'blitz') {
       parts.push(
-        field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
+        q.type === 'choice'
+          ? field('Erklärung zur Auflösung (optional)', input(q, 'answer', { rows: 3, placeholder: 'leer = die richtige Möglichkeit' }),
+              'Steht nach der Auflösung unter den Möglichkeiten, z. B. warum die andere falsch ist.')
+          : field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
         ...(q.type === 'estimate' ? [estimateField(q)] : []),
         field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
         bonusFields(q),
@@ -434,9 +439,53 @@ export async function showEditor(root, quizId) {
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
     if (type === 'estimate' && q.estimate) fresh.estimate = q.estimate;
+    if (type === 'choice' && q.choice) fresh.choice = q.choice;
     arr[arr.indexOf(q)] = fresh;
     touch();
     renderForm();
+  }
+
+  /** Entweder-Oder: zwei bis vier Möglichkeiten, eine davon richtig. */
+  function choiceFields(q) {
+    q.choice = normalizeChoice(q.choice);
+    const box = h('div', { class: 'sub-box' });
+    const draw = () => {
+      const rows = q.choice.options.map((text, i) => {
+        const el = h('input', { type: 'text', value: text, placeholder: i ? 'z. B. die knapp danebenliegende Fassung' : 'z. B. die richtige Fassung' });
+        el.addEventListener('input', () => { q.choice.options[i] = el.value; touch(); });
+        return h('div', { class: 'row' },
+          h('label', { class: 'check', title: 'Diese Möglichkeit ist richtig' },
+            h('input', {
+              type: 'radio', name: `choice-${q.id}`, checked: q.choice.correct === i,
+              onchange: () => { q.choice.correct = i; touch(); },
+            }),
+            h('strong', {}, ` ${choiceLetter(i)} `),
+          ),
+          h('div', { class: 'grow' }, el),
+          q.choice.options.length > 2
+            ? h('button', {
+                class: 'small-btn', title: 'Möglichkeit entfernen',
+                onclick: () => {
+                  q.choice.options.splice(i, 1);
+                  if (q.choice.correct >= q.choice.options.length || q.choice.correct === i) q.choice.correct = 0;
+                  else if (q.choice.correct > i) q.choice.correct -= 1;
+                  touch(); draw();
+                },
+              }, '✕')
+            : null,
+        );
+      });
+      box.replaceChildren(
+        h('div', { class: 'label' }, 'Möglichkeiten – die richtige ankreuzen'),
+        ...rows,
+        q.choice.options.length < 4
+          ? h('button', { class: 'small-btn', onclick: () => { q.choice.options.push(''); touch(); draw(); } }, '+ Möglichkeit')
+          : null,
+        h('p', { class: 'muted small' }, 'Die Möglichkeiten erscheinen mit der Frage am Beamer. Bei der Auflösung leuchtet die richtige grün, die andere wird durchgestrichen.'),
+      );
+    };
+    draw();
+    return box;
   }
 
   /** Schätzfrage: Lösung als Zahl für den Zahlenstrahl (leer = aus der Antwort lesen). */

@@ -18,6 +18,7 @@ export const QUESTION_TYPES = {
   audio: { label: 'Ohrwurm (Audio)', icon: '🎵' },
   blitz: { label: 'Blitzrunde', icon: '⚡' },
   estimate: { label: 'Schätzfrage', icon: '🔢' },
+  choice: { label: 'Entweder-Oder', icon: '⚖️' },
 };
 
 /**
@@ -41,6 +42,7 @@ export function phoneModeFor(q, isKids = false) {
   if (!q || q.type === 'blitz') return 'off';
   if (q.phoneMode && q.phoneMode !== 'auto' && PHONE_MODES[q.phoneMode]) return q.phoneMode;
   if (isKids) return 'off';
+  if (q.type === 'choice') return 'off'; // zwei Möglichkeiten: das wählende Team entscheidet laut, kein Wettrennen
   return q.type === 'standard' ? 'buzzer' : 'input';
 }
 
@@ -91,6 +93,7 @@ export const DEFAULT_DESCRIPTIONS = {
   audio: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das?',
   blitz: 'Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.',
   estimate: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.',
+  choice: 'Zwei Antworten, nur eine stimmt – und beide klingen richtig.',
 };
 
 /** Erklärung einer Kategorie in einem Satz: eigene Erklärung oder passend zum häufigsten Fragetyp. */
@@ -119,6 +122,8 @@ export function categoryDescription(cat) {
  *  - extraHints Zusatzhilfe: Zeilen, die die Moderation nur bei Bedarf einzeln einblendet
  *               (z. B. die Liedzeilen vor dem letzten Hinweis, wenn die Kinder nicht draufkommen)
  *  - estimate   { value } – Lösung der Schätzfrage als Zahl (für den Zahlenstrahl); leer = aus der Antwort lesen
+ *  - choice     { options: [Text …], correct } – Entweder-Oder: zwei (bis vier) Möglichkeiten, correct = Nummer der richtigen (ab 0);
+ *               answer ist dann die Erklärung zur Auflösung (leer = die richtige Möglichkeit)
  *  - song       { file, url, start, seconds } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube);
  *               start/seconds: ab dieser Stelle so lange spielen, danach ausblenden (seconds leer = bis zum Ende)
  */
@@ -145,6 +150,7 @@ export function createQuestion(type = 'standard', points = 100) {
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
   if (type === 'estimate') q.estimate = { value: null };
+  if (type === 'choice') q.choice = { options: ['', ''], correct: 0 };
   return q;
 }
 
@@ -193,7 +199,33 @@ function normalizeQuestion(raw) {
     const v = raw.estimate?.value;
     q.estimate = { value: v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v) };
   }
+  if (type === 'choice') q.choice = normalizeChoice(raw.choice);
   return q;
+}
+
+/** Entweder-Oder in die Form { options: [2–4 Texte], correct } bringen. */
+export function normalizeChoice(raw) {
+  const options = (Array.isArray(raw?.options) ? raw.options : []).slice(0, 4).map((t) => String(t ?? ''));
+  while (options.length < 2) options.push('');
+  const c = Number(raw?.correct);
+  return { options, correct: Number.isInteger(c) && c >= 0 && c < options.length ? c : 0 };
+}
+
+/** Buchstabe einer Möglichkeit: 0 → „A“. */
+export function choiceLetter(i) {
+  return String.fromCharCode(65 + i);
+}
+
+/** Entweder-Oder: Text der richtigen Möglichkeit (oder ''). */
+export function choiceCorrect(q) {
+  if (q?.type !== 'choice' || !q.choice) return '';
+  return String(q.choice.options?.[q.choice.correct] ?? '');
+}
+
+/** Antworttext zur Auflösung: eigene Antwort, bei Entweder-Oder sonst die richtige Möglichkeit. */
+export function answerText(q) {
+  const own = String(q?.answer || '').trim();
+  return own || choiceCorrect(q);
 }
 
 /**
@@ -301,7 +333,8 @@ export function validateQuiz(quiz) {
     if (!cat.questions.length) problems.push(`„${cat.name}“ hat noch keine Fragen.`);
     [...cat.questions, ...cat.kidsQuestions].forEach((q, i) => {
       const where = `„${cat.name}“, Feld ${i + 1}`;
-      if (!q.answer?.trim() && q.type !== 'blitz') problems.push(`${where}: Antwort fehlt.`);
+      if (!answerText(q) && q.type !== 'blitz') problems.push(`${where}: Antwort fehlt.`);
+      if (q.type === 'choice' && q.choice.options.filter((t) => t.trim()).length < 2) problems.push(`${where}: Entweder-Oder braucht zwei Möglichkeiten.`);
       if (q.type === 'audio' && !q.audio?.file) problems.push(`${where}: Audiodatei fehlt.`);
       if (q.type === 'blitz' && !q.blitz?.items?.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
       if ((q.type === 'emoji' || q.type === 'reveal') && !q.hints.length && !q.image) {

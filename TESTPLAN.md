@@ -11,7 +11,8 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] Brett am Beamer: Kein Kategoriename wird mitten im Wort getrennt, alle Namen sind lesbar.
 2. [ ] **Eigenes Quiz anlegen:** „+ Neues Quiz“, dann:
    - [ ] zwei Kategorien mit je 3 Fragen anlegen, Farben ändern, Reihenfolge verschieben
-   - [ ] je eine Frage von jedem Typ: Frage, Emoji, Bild aufdecken, Ohrwurm, Blitzrunde, Schätzfrage
+   - [ ] je eine Frage von jedem Typ: Frage, Emoji, Bild aufdecken, Ohrwurm, Blitzrunde, Schätzfrage, Entweder-Oder
+   - [ ] **Entweder-Oder** im Editor: zwei Möglichkeiten eintragen, die richtige ankreuzen, mit „+ Möglichkeit“ eine dritte dazu und mit ✕ wieder weg. Zeigt die Vorschau „Frage“ die Kacheln A *oder* B, „Antwort“ die richtige grün und die falsche durchgestrichen?
    - [ ] ein **eigenes Foto** hochladen (großes Handyfoto, z. B. 5 MB)
    - [ ] eine **eigene MP3** beim Ohrwurm hochladen:
      - [ ] Startstelle setzen
@@ -90,9 +91,10 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte? Dann in der Moderation auf **✍ Jede richtige** umschalten (vor dem ersten Einloggen): Bekommen jetzt alle richtigen Teams die Punkte – gestaffelt nach Hinweisen (400-Punkte-Frage: nach Hinweis 1 → 400, nach Hinweis 2 → 300, nach Hinweis 3 → 200)? Steht bei jeder angekreuzten Antwort die richtige Punktzahl?
    Mit Tippfehlern einloggen (z. B. „Melchisedeck“ statt „Melchisedek“): Ist die Antwort schon angekreuzt und mit „erkannt“ markiert? Eine falsche Antwort (z. B. „Paul“ statt „Saul“) darf nicht angekreuzt sein. Antippen schaltet um.
 5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
+5a. [ ] **Entweder-Oder per Handy** (Frage auf „✍ Eintippen – jede richtige zählt“ stellen): Zeigt das Handy die Möglichkeiten als Knöpfe? Erstes Antippen markiert, zweites loggt ein. Ist die richtige in der Moderation schon angekreuzt?
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
-8. [ ] **Weihnachtsquiz mit Handys**: Weihnachten, Lied ergänzen und Bibelwissen laufen als Buzzer; Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Kinderfragen und Blitzrunde ohne Handys.
+8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder, Kinderfragen und Blitzrunde ohne Handys.
 9. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
 
 ## C. Austausch über Dropbox

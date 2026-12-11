@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor } from '../../shared/model.js';
+import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText } from '../../shared/model.js';
 
 export { parseNumber };
 import { SoundPlayer } from './sound.js';
@@ -225,7 +225,7 @@ export function phoneState(quiz, game) {
     marked: p.marked,
     done: p.done,
     winners: p.winners,
-    kind: found?.q.type === 'estimate' ? 'number' : 'text',
+    kind: found?.q.type === 'estimate' ? 'number' : found?.q.type === 'choice' ? 'choice' : 'text',
     rule: phoneRule(found, p.mode, p),
   };
 }
@@ -292,6 +292,7 @@ export function phoneView(quiz, game) {
     prompt: cur.phase === 'intro' ? '' : q.type === 'emoji' || q.type === 'reveal' ? '' : String(q.prompt || ''),
     mode: st.mode,
     kind: st.kind,
+    options: q.type === 'choice' && cur.phase !== 'intro' ? q.choice.options.filter((t) => t.trim()) : null,
     open: st.open,
     rule: st.rule,
     active: st.active,
@@ -300,7 +301,7 @@ export function phoneView(quiz, game) {
     answered,
     done: st.done,
     winners: st.winners,
-    answer: cur.phase === 'answer' ? String(q.answer || '') : '',
+    answer: cur.phase === 'answer' ? answerText(q) : '',
   };
   return view;
 }
@@ -675,7 +676,13 @@ export class GameEngine {
       cur.guesses[teamId] = n;
     }
     // Vorschlag: Antworten, die (bis auf Tippfehler) zur Lösung passen, sind schon angekreuzt
-    const auto = found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
+    const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (found.q.type === 'choice' && !found.q.choice.options.some((t) => t.trim() && norm(t) === clean)) {
+      return { ok: false, error: 'Bitte eine der Möglichkeiten antippen.' };
+    }
+    const auto = found.q.type === 'choice'
+      ? clean === norm(choiceCorrect(found.q))
+      : found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
     p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur), auto };
     if (auto && !p.marked.includes(teamId)) p.marked.push(teamId);
     this.changed();
