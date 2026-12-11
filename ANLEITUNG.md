@@ -6,6 +6,34 @@ Mit dem Bibelquiz-Studio erstellst du ein Quiz im Jeopardy-Stil, spielst es übe
 - **Im Browser:** https://siegfriedanselm.github.io/bibelquiz-studio/ (am besten Chrome oder Edge).
   Die Quizze liegen dann nur in diesem Browser auf diesem Rechner, deshalb regelmäßig exportieren.
 
+<details>
+<summary><b>Windows: Das Programm startet nicht</b></summary>
+
+**„Die Ausführung von Skripts ist auf diesem System deaktiviert“** (PowerShell): einmalig ausführen
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+und PowerShell neu öffnen. Alternativ die Eingabeaufforderung (cmd) benutzen.
+
+**„Electron failed to install correctly“**: Electron hat sein Programm heruntergeladen, aber nicht fertig
+entpackt (im Ordner `node_modules\electron\dist` fehlt die `electron.exe`). Dann im Projektordner in PowerShell
+von Hand entpacken:
+
+```powershell
+$zip = Get-ChildItem "$env:LOCALAPPDATA\electron\Cache" -Recurse -Filter "electron-v*-win32-x64.zip" | Select-Object -First 1; $zip.FullName
+Expand-Archive -Path $zip.FullName -DestinationPath node_modules\electron\dist -Force
+Set-Content -Path node_modules\electron\path.txt -Value "electron.exe" -NoNewline
+npm start
+```
+
+Das ist nach jedem Neuinstallieren von `node_modules` oder einer neuen Electron-Version wieder nötig.
+Hilft es nicht: `node_modules` löschen (`Remove-Item -Recurse -Force node_modules`), `npm install` wiederholen
+und es danach erneut versuchen.
+
+</details>
+
 ---
 
 ## 1. Übersicht
