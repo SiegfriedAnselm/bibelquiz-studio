@@ -93,7 +93,7 @@ export const DEFAULT_DESCRIPTIONS = {
   audio: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das?',
   blitz: 'Ein Team, ein Countdown, viele schnelle Fragen – jede richtige Antwort zählt.',
   estimate: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.',
-  choice: 'Zwei Antworten, nur eine stimmt – und beide klingen richtig.',
+  choice: 'Vier Antworten, nur eine stimmt – und alle klingen richtig.',
 };
 
 /** Erklärung einer Kategorie in einem Satz: eigene Erklärung oder passend zum häufigsten Fragetyp. */
@@ -122,7 +122,7 @@ export function categoryDescription(cat) {
  *  - extraHints Zusatzhilfe: Zeilen, die die Moderation nur bei Bedarf einzeln einblendet
  *               (z. B. die Liedzeilen vor dem letzten Hinweis, wenn die Kinder nicht draufkommen)
  *  - estimate   { value } – Lösung der Schätzfrage als Zahl (für den Zahlenstrahl); leer = aus der Antwort lesen
- *  - choice     { options: [Text …], correct } – Entweder-Oder: zwei (bis vier) Möglichkeiten, correct = Nummer der richtigen (ab 0);
+ *  - choice     { options: [Text …], correct } – Entweder-Oder: vier (mindestens zwei) Möglichkeiten, correct = Nummer der richtigen (ab 0);
  *               answer ist dann die Erklärung zur Auflösung (leer = die richtige Möglichkeit)
  *  - song       { file, url, start, seconds } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube);
  *               start/seconds: ab dieser Stelle so lange spielen, danach ausblenden (seconds leer = bis zum Ende)
@@ -150,7 +150,10 @@ export function createQuestion(type = 'standard', points = 100) {
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
   if (type === 'blitz') q.blitz = { seconds: null, pointsPerCorrect: 50, items: [] };
   if (type === 'estimate') q.estimate = { value: null };
-  if (type === 'choice') q.choice = { options: ['', ''], correct: 0 };
+  if (type === 'choice') {
+    q.points = CHOICE_POINTS;
+    q.choice = { options: ['', '', '', ''], correct: 0 };
+  }
   return q;
 }
 
@@ -202,6 +205,9 @@ function normalizeQuestion(raw) {
   if (type === 'choice') q.choice = normalizeChoice(raw.choice);
   return q;
 }
+
+/** Entweder-Oder-Fragen sind etwa gleich schwer und zählen darum immer gleich viel. */
+export const CHOICE_POINTS = 300;
 
 /** Entweder-Oder in die Form { options: [2–4 Texte], correct } bringen. */
 export function normalizeChoice(raw) {

@@ -2,7 +2,7 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue, normalizeChoice, choiceLetter,
+  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
@@ -304,7 +304,7 @@ export async function showEditor(root, quizId) {
     const arr = list();
     const last = arr[arr.length - 1];
     const points = sel.kids ? (last ? last.points + 100 : 100) : last ? last.points + (last.points >= 100 ? 100 : 50) : 100;
-    const q = createQuestion(type, points || 100);
+    const q = createQuestion(type, type === 'choice' ? CHOICE_POINTS : points || 100);
     if (type === 'emoji' || type === 'reveal') q.prompt = 'Welche Geschichte ist das?';
     if (type === 'audio') q.prompt = 'Welches Lied ist das?';
     if (type === 'choice') q.othersCanAnswer = false; // bei zwei Möglichkeiten wäre Klauen geschenkt
@@ -439,7 +439,11 @@ export async function showEditor(root, quizId) {
     if (type === 'audio' && q.audio) fresh.audio = q.audio;
     if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
     if (type === 'estimate' && q.estimate) fresh.estimate = q.estimate;
-    if (type === 'choice' && q.choice) fresh.choice = q.choice;
+    if (type === 'choice') {
+      fresh.points = CHOICE_POINTS;
+      fresh.othersCanAnswer = false;
+      if (q.choice) fresh.choice = q.choice;
+    }
     arr[arr.indexOf(q)] = fresh;
     touch();
     renderForm();
@@ -481,7 +485,7 @@ export async function showEditor(root, quizId) {
         q.choice.options.length < 4
           ? h('button', { class: 'small-btn', onclick: () => { q.choice.options.push(''); touch(); draw(); } }, '+ Möglichkeit')
           : null,
-        h('p', { class: 'muted small' }, 'Die Möglichkeiten erscheinen mit der Frage am Beamer. Bei der Auflösung leuchtet die richtige grün, die andere wird durchgestrichen.'),
+        h('p', { class: 'muted small' }, `Vier Möglichkeiten: ganz verschiedene oder fast gleiche (z. B. ein Wort vertauscht). Entweder-Oder zählt immer ${CHOICE_POINTS} Punkte. Am Beamer leuchtet bei der Auflösung die richtige grün, die anderen werden durchgestrichen.`),
       );
     };
     draw();

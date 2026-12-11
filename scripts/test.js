@@ -89,6 +89,23 @@ await test('Weihnachtsquiz: 200 Blitzfragen, je 2 Kinderfragen pro Kategorie', (
   for (const c of quiz.categories) assert.equal(c.kidsQuestions.length, 2, c.name);
 });
 
+await test('Weihnachtsquiz: Entweder-Oder mit 4 Möglichkeiten, immer 300 Punkte', () => {
+  const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const cat = quiz.categories.find((c) => c.id === 'cat_entweder');
+  const songs = quiz.categories.find((c) => c.id === 'cat_welcheslied');
+  const titles = [...songs.questions, ...songs.kidsQuestions].map((q) => q.answer.toLowerCase());
+  for (const q of [...cat.questions, ...cat.kidsQuestions]) {
+    assert.equal(q.type, 'choice', q.id);
+    assert.equal(q.points, 300, q.id);
+    assert.equal(q.othersCanAnswer, false, q.id);
+    assert.equal(q.choice.options.filter((t) => t.trim()).length, 4, q.id);
+    assert.equal(new Set(q.choice.options).size, 4, `${q.id}: Möglichkeit doppelt`);
+    const song = q.prompt.match(/Lied „([^“]+)“/)?.[1].toLowerCase();
+    if (song) assert.ok(!titles.some((t) => t.startsWith(song.split(',')[0])), `Lied schon in „Welches Lied?“: ${song}`);
+  }
+  assert.equal(cat.questions.filter((q) => /Lied „/.test(q.prompt)).length, 3);
+});
+
 await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', () => {
   const quiz = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
   const norm = (a) => a.toLowerCase().replace(/[„“"()!.?]/g, '')
@@ -855,7 +872,8 @@ await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => 
 await test('Entweder-Oder: Möglichkeiten, Lösung, Prüfung', async () => {
   const m = await import('../src/shared/model.js');
   const q = createQuestion('choice');
-  assert.deepEqual(q.choice, { options: ['', ''], correct: 0 });
+  assert.deepEqual(q.choice, { options: ['', '', '', ''], correct: 0 });
+  assert.equal(q.points, 300);
   const read = (raw) => normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'E', questions: [raw] }] });
   const one = (raw) => read(raw).categories[0].questions[0];
   assert.deepEqual(one({ type: 'choice', choice: { options: ['a'], correct: 5 } }).choice, { options: ['a', ''], correct: 0 });

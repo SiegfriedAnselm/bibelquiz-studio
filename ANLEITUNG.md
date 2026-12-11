@@ -53,7 +53,7 @@ fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes erset
 
 **Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel, darunter *Entweder-Oder*
-mit besonders kniffligen Fallen (zwei fast gleiche Antworten, nur eine stimmt) – dazu 5 Blitzrunden
+mit besonders kniffligen Fallen (vier Antworten, oft fast gleich, nur eine stimmt; drei davon zu Liedern aus dem Lieder-Ordner) – dazu 5 Blitzrunden
 mit zusammen 200 leichten Fragen und 2 Kinder-Blitzrunden. Keine Person, Geschichte oder Liedzeile kommt doppelt vor,
 jedes Lied nur einmal. Die Liedtexte sind mit den Noten der Gemeinde abgeglichen (z. B. „Stille Nacht“ in der Fassung aus dem Russischen).
 *Bibelquiz für Profis*: schwere Fragen für den Handy-Modus, bei dem jedes Team jede Frage beantworten kann – 7 Kategorien mit je 5 Fragen,
@@ -99,7 +99,7 @@ Neue Fragen legst du über die Typ-Knöpfe an:
 | **🎵 Ohrwurm (Audio)** | Lied erraten | Ausschnitt 1 (z. B. 2 s) → Ausschnitt 2 (4 s) → … → Antwort |
 | **⚡ Blitzrunde** | Ein Team, viele schnelle Fragen | Team wählen → Countdown (z. B. 30 s) → je richtiger Antwort Punkte |
 | **🔢 Schätzfrage** | Schätzfrage | Frage → Lösung |
-| **⚖️ Entweder-Oder** | Zwei (bis vier) Möglichkeiten, nur eine stimmt | Frage mit Möglichkeiten → richtige leuchtet grün, falsche wird durchgestrichen |
+| **⚖️ Entweder-Oder** | Vier Möglichkeiten, nur eine stimmt – immer 300 Punkte | Frage mit Möglichkeiten → richtige leuchtet grün, falsche werden durchgestrichen |
 
 Bei jeder Frage kannst du eintragen:
 
@@ -239,15 +239,17 @@ Nach der Auflösung erscheint ein **Zahlenstrahl** mit allen Tipps; die Lösung 
 
 ### ⚖️ Entweder-Oder
 
-Im Editor trägst du zwei Möglichkeiten ein (mit **+ Möglichkeit** bis zu vier) und kreuzt die richtige an.
+Im Editor trägst du **vier Möglichkeiten** ein und kreuzt die richtige an – entweder vier ganz verschiedene Antworten oder
+vier fast gleiche (ein Wort oder eine Zahl vertauscht). Mit ✕ gehen auch weniger (mindestens zwei).
+Entweder-Oder-Fragen sind etwa gleich schwer und zählen darum **immer 300 Punkte** (neue Fragen bekommen das automatisch).
 Das Feld **Erklärung zur Auflösung** ist optional: Es steht nach der Auflösung unter den Möglichkeiten (z. B. warum die andere falsch ist);
 leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst du am besten in den **Notizen**, dann hast du sie in der Moderation parat.
 
-- Am Beamer erscheinen die Möglichkeiten gleich mit der Frage als große Kacheln **A** *oder* **B**. Bei der Auflösung leuchtet die richtige grün, die falsche wird durchgestrichen.
-- Weil es nur zwei Möglichkeiten gibt, dürfen die anderen Teams bei falsch **nicht** klauen (sonst wäre es geschenkt), und mit Handys läuft
+- Am Beamer erscheinen die Möglichkeiten gleich mit der Frage als große Kacheln **A**–**D**. Bei der Auflösung leuchtet die richtige grün, die anderen werden durchgestrichen.
+- Weil man sonst nur noch die übrigen Möglichkeiten durchprobieren müsste, dürfen die anderen Teams bei falsch **nicht** klauen (sonst wäre es geschenkt), und mit Handys läuft
   die Frage standardmäßig **ohne Handys**: Das Team, das dran ist, entscheidet laut. Stellst du unter **📱 Wenn Handys mitspielen**
   auf Eintippen um, tippen die Teams auf dem Handy eine Möglichkeit an (zweimal antippen = einloggen); die richtige ist automatisch angekreuzt.
-- Gute Entweder-Oder-Fragen sind gemein: Beide Antworten klingen richtig, z. B. „Am Anfang“ / „Im Anfang war das Wort“ oder vertauschte Zahlen.
+- Gute Entweder-Oder-Fragen sind gemein: Beide Antworten klingen richtig, z. B. eine Liedzeile mit einem einzigen anderen Wort oder vertauschte Zahlen.
 
 ### 📊 Punktestand und 🏆 Siegerehrung
 

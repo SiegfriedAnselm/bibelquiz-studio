@@ -363,91 +363,41 @@
       "id": "cat_entweder",
       "name": "Entweder-Oder",
       "color": "#E8731A",
-      "description": "Zwei Antworten, beide klingen richtig – nur eine stimmt wirklich. Vorsicht, Falle!",
+      "description": "Vier Antworten, alle klingen richtig – nur eine stimmt wirklich. Vorsicht, Falle!",
       "answerMode": "team",
       "questions": [
         {
           "id": "q_e01",
           "type": "choice",
-          "points": 100,
+          "points": 300,
           "label": "",
-          "prompt": "Nabot wollte seinen Weinberg nicht verkaufen. Wer schrieb die Briefe, durch die Nabot mit falschen Zeugen angeklagt und gesteinigt wurde?",
-          "answer": "Königin Isebel – sie schrieb die Briefe in Ahabs Namen und versiegelte sie mit seinem Siegel.",
-          "reference": "1. Könige 21,8–14",
+          "prompt": "Lied „Kommet, ihr Hirten“: Mit welchen Worten endet die 1. Strophe?",
+          "answer": "„… den Gott zum Heiland euch hat erkoren. Fürchtet euch nicht!“",
+          "reference": "Text: Karl Riedel, nach einem Weihnachtslied aus Böhmen",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Falle: Ahab wollte den Weinberg – aber geschrieben hat Isebel, „unter Ahabs Namen“.",
+          "notes": "Falle: „Halleluja!“ ist das Ende der 2. Strophe, „Ehre sei Gott!“ das der 3. Strophe. Quelle: Lieder-Ordner, Kategorie Weihnachten.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "König Ahab",
-              "Königin Isebel"
+              "„Halleluja!“",
+              "„Ehre sei Gott!“",
+              "„Fürchtet euch nicht!“",
+              "„Kommet und seht!“"
             ],
-            "correct": 1
+            "correct": 2
           }
         },
         {
           "id": "q_e02",
           "type": "choice",
-          "points": 200,
-          "label": "",
-          "prompt": "Hananias log über den Preis seines Ackers und fiel tot um. Wann kam seine Frau Saphira herein – ohne zu wissen, was geschehen war?",
-          "answer": "Etwa drei Stunden später – auch sie log und starb.",
-          "reference": "Apostelgeschichte 5,7–10",
-          "bonus": null,
-          "image": null,
-          "hints": [],
-          "audio": null,
-          "blitz": null,
-          "notes": "„Drei Tage“ klingt biblischer – steht aber nicht da.",
-          "othersCanAnswer": false,
-          "extraHints": [],
-          "song": null,
-          "phoneMode": "auto",
-          "choice": {
-            "options": [
-              "Etwa drei Stunden später",
-              "Drei Tage später"
-            ],
-            "correct": 0
-          }
-        },
-        {
-          "id": "q_e03",
-          "type": "choice",
           "points": 300,
-          "label": "",
-          "prompt": "Wie beginnt das Johannesevangelium in der Lutherbibel wörtlich?",
-          "answer": "„Im Anfang war das Wort, und das Wort war bei Gott, und Gott war das Wort.“",
-          "reference": "Johannes 1,1",
-          "bonus": null,
-          "image": null,
-          "hints": [],
-          "audio": null,
-          "blitz": null,
-          "notes": "Falle: 1. Mose 1,1 beginnt bei Luther mit „Am Anfang schuf Gott Himmel und Erde“ – Johannes 1,1 aber mit „Im Anfang“ (auch Elberfelder und Schlachter).",
-          "othersCanAnswer": false,
-          "extraHints": [],
-          "song": null,
-          "phoneMode": "auto",
-          "choice": {
-            "options": [
-              "„Am Anfang war das Wort …“",
-              "„Im Anfang war das Wort …“"
-            ],
-            "correct": 1
-          }
-        },
-        {
-          "id": "q_e04",
-          "type": "choice",
-          "points": 400,
           "label": "",
           "prompt": "Hagar floh vor Sara in die Wüste. Dort begegnete ihr der Engel des HERRN. Welchen Namen gab Hagar daraufhin Gott?",
           "answer": "„Du bist ein Gott, der mich sieht.“",
@@ -464,16 +414,46 @@
           "phoneMode": "auto",
           "choice": {
             "options": [
+              "„Du bist ein Gott, der mich hört.“",
               "„Du bist ein Gott, der mich sieht.“",
-              "„Du bist ein Gott, der mich hört.“"
+              "„Du bist ein Gott, der mich kennt.“",
+              "„Du bist ein Gott, der mich findet.“"
             ],
-            "correct": 0
+            "correct": 1
           }
         },
         {
-          "id": "q_e05",
+          "id": "q_e03",
           "type": "choice",
-          "points": 500,
+          "points": 300,
+          "label": "",
+          "prompt": "Lied „Freude, große Freude“, 4. Strophe:\n„… Singt mit uns ein Freudenlied, vor dem Heiland niederkniet: …“\nWie geht es weiter?",
+          "answer": "„Er hat uns aus unsrer Nacht in sein helles Licht gebracht.“",
+          "reference": "Text: Magret Birkenfeld",
+          "bonus": null,
+          "image": null,
+          "hints": [],
+          "audio": null,
+          "blitz": null,
+          "notes": "„wunderbares Licht“ klingt nach 1. Petrus 2,9 – steht aber nicht im Lied. Quelle: Lieder-Ordner, Kategorie Weihnachten.",
+          "othersCanAnswer": false,
+          "extraHints": [],
+          "song": null,
+          "phoneMode": "auto",
+          "choice": {
+            "options": [
+              "„Er hat uns aus dunkler Nacht in sein helles Licht gebracht.“",
+              "„Er hat uns aus unsrer Nacht in sein wunderbares Licht gebracht.“",
+              "„Er hat uns in dunkler Nacht Gottes helles Licht gebracht.“",
+              "„Er hat uns aus unsrer Nacht in sein helles Licht gebracht.“"
+            ],
+            "correct": 3
+          }
+        },
+        {
+          "id": "q_e04",
+          "type": "choice",
+          "points": 300,
           "label": "",
           "prompt": "Nach der Eroberung von Jericho nahm Achan heimlich etwas von der Beute und vergrub es in seinem Zelt. Was genau war es?",
           "answer": "Ein kostbarer babylonischer Mantel, 200 Lot Silber und eine Goldstange, 50 Lot schwer.",
@@ -483,17 +463,47 @@
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Nur die Zahlen sind vertauscht. Ältere Luther-Bibeln sagen „Lot“, neuere „Schekel“ – das ist egal.",
+          "notes": "Ältere Luther-Bibeln sagen „Lot“, neuere „Schekel“ – das ist egal.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "Ein babylonischer Mantel, 200 Lot (Schekel) Silber und eine Goldstange von 50 Lot",
-              "Ein babylonischer Mantel, 50 Lot (Schekel) Silber und eine Goldstange von 200 Lot"
+              "Ein babylonischer Mantel, 50 Lot Silber, eine Goldstange von 200 Lot",
+              "Ein ägyptischer Mantel, 200 Lot Silber, eine Goldstange von 50 Lot",
+              "Ein babylonischer Mantel, 200 Lot Silber, eine Goldstange von 50 Lot",
+              "Ein babylonischer Mantel, 100 Lot Silber, eine Goldstange von 50 Lot"
             ],
-            "correct": 0
+            "correct": 2
+          }
+        },
+        {
+          "id": "q_e05",
+          "type": "choice",
+          "points": 300,
+          "label": "",
+          "prompt": "Lied „Ich steh an deiner Krippe hier“ (P. Gerhardt), 1. Strophe:\n„Nimm hin, es ist mein Geist und Sinn, …“\nWie geht es weiter?",
+          "answer": "„Herz, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
+          "reference": "Text: Paul Gerhardt",
+          "bonus": null,
+          "image": null,
+          "hints": [],
+          "audio": null,
+          "blitz": null,
+          "notes": "Quelle: Lieder-Ordner, Kategorie Weihnachten (Noten Nr. 333).",
+          "othersCanAnswer": false,
+          "extraHints": [],
+          "song": null,
+          "phoneMode": "auto",
+          "choice": {
+            "options": [
+              "„Herz, Seel und Mut, nimm alles an, und lass dir’s wohlgefallen.“",
+              "„Leib, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
+              "„Herz, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
+              "„Herz, Seel und Mut, nimm alles hin, und lass es dir gefallen.“"
+            ],
+            "correct": 2
           }
         }
       ],
@@ -501,7 +511,7 @@
         {
           "id": "q_e06",
           "type": "choice",
-          "points": 100,
+          "points": 300,
           "label": "",
           "prompt": "Wie oft sollen wir einem anderen vergeben, der uns etwas Böses getan hat? Was sagt Jesus?",
           "answer": "„Nicht siebenmal, sondern siebzigmal siebenmal“ – also immer wieder.",
@@ -518,16 +528,18 @@
           "phoneMode": "auto",
           "choice": {
             "options": [
+              "Dreimal",
               "Siebenmal",
+              "Zwölfmal",
               "Siebzigmal siebenmal"
             ],
-            "correct": 1
+            "correct": 3
           }
         },
         {
           "id": "q_e07",
           "type": "choice",
-          "points": 200,
+          "points": 300,
           "label": "",
           "prompt": "Jesus trieb die Händler mit ihren Schafen und Rindern aus dem Tempel. Was hatte er dafür in der Hand?",
           "answer": "Eine Peitsche (Geißel), die er selbst aus Stricken gemacht hatte.",
@@ -545,9 +557,11 @@
           "choice": {
             "options": [
               "Einen Hirtenstab",
-              "Eine Peitsche aus Stricken"
+              "Einen Palmzweig",
+              "Eine Peitsche aus Stricken",
+              "Nichts – er rief nur laut"
             ],
-            "correct": 1
+            "correct": 2
           }
         }
       ]
@@ -2383,5 +2397,5 @@
       ]
     }
   ],
-  "templateVersion": 12
+  "templateVersion": 13
 }

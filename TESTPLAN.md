@@ -12,7 +12,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 2. [ ] **Eigenes Quiz anlegen:** „+ Neues Quiz“, dann:
    - [ ] zwei Kategorien mit je 3 Fragen anlegen, Farben ändern, Reihenfolge verschieben
    - [ ] je eine Frage von jedem Typ: Frage, Emoji, Bild aufdecken, Ohrwurm, Blitzrunde, Schätzfrage, Entweder-Oder
-   - [ ] **Entweder-Oder** im Editor: zwei Möglichkeiten eintragen, die richtige ankreuzen, mit „+ Möglichkeit“ eine dritte dazu und mit ✕ wieder weg. Zeigt die Vorschau „Frage“ die Kacheln A *oder* B, „Antwort“ die richtige grün und die falsche durchgestrichen?
+   - [ ] **Entweder-Oder** im Editor: neue Frage anlegen: hat sie 4 leere Möglichkeiten und 300 Punkte? Richtige ankreuzen, eine mit ✕ entfernen und mit „+ Möglichkeit“ wieder dazu. Zeigt die Vorschau „Frage“ die Kacheln A–D, „Antwort“ die richtige grün und die anderen durchgestrichen?
    - [ ] ein **eigenes Foto** hochladen (großes Handyfoto, z. B. 5 MB)
    - [ ] eine **eigene MP3** beim Ohrwurm hochladen:
      - [ ] Startstelle setzen
