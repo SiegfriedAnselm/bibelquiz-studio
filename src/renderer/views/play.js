@@ -646,8 +646,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
                 h('span', { class: 'muted' }, `${i + 1}.`),
                 h('strong', {}, t.name),
                 h('span', { class: 'pa-a' }, a.text),
+                a.second ? h('span', { class: 'small' }, `2. Versuch: ${a.second.text} ${a.second.auto ? '✔' : '✘'}`) : null,
                 h('span', { class: 'muted small' }, `${q.type === 'choice' ? (a.after ? 'mit Möglichkeiten' : `ohne Möglichkeiten +${CHOICE_EARLY_BONUS}`) : a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
-                on || win ? h('span', { class: 'small' }, `+${phoneAnswerPoints(quiz, game, id)}`) : null);
+                on || win || a.second?.auto ? h('span', { class: 'small' }, `+${phoneAnswerPoints(quiz, game, id)}`) : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
         missing.length && !ps.done ? h('p', { class: 'muted small' }, `Noch nicht eingeloggt: ${missing.map((t) => t.name).join(', ')}`) : null,

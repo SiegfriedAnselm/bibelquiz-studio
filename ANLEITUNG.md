@@ -269,6 +269,9 @@ leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst d
 - **Mit Handys** tippt standardmäßig jedes Team mit („✍ Eintippen – jede richtige zählt“): Solange nur die Frage zu sehen ist, kann jedes Team seine Antwort frei
   eintippen und einloggen (+100, passende Antworten sind schon angekreuzt). Wer abwartet, tippt nach „Möglichkeiten zeigen“ eine der vier an (zweimal antippen = einloggen).
   In der Moderation steht bei jeder Antwort „ohne Möglichkeiten +100“ bzw. „mit Möglichkeiten“.
+  **Zweiter Versuch:** Wer schon vor den Möglichkeiten eingeloggt hat, darf danach zusätzlich eine der vier Möglichkeiten antippen – ob die erste Antwort
+  stimmte, erfährt das Team dabei nicht. Beim Auflösen gilt: Ist die erste Antwort angekreuzt (richtig), gibt es 400. Sonst bringt eine richtige
+  Möglichkeit im zweiten Versuch noch **75 %** (225 Punkte). Die Moderation zeigt den zweiten Versuch mit ✔/✘, der Beamer z. B. „Mose → Jakob · 2. Versuch (75 %)“.
 - Weil man sonst nur noch die übrigen Möglichkeiten durchprobieren müsste, dürfen die anderen Teams bei falsch **nicht** klauen (sonst wäre es geschenkt).
 - Gute Entweder-Oder-Fragen sind gemein: Beide Antworten klingen richtig, z. B. eine Liedzeile mit einem einzigen anderen Wort oder vertauschte Zahlen.
 

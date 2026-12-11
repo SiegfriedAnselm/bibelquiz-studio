@@ -256,8 +256,10 @@ function renderPhoneAnswers(game, q, cur, ps) {
       const right = ps.marked.includes(id);
       return h('div', { class: `pa-row${win ? ' win' : right ? ' right' : ''}`, style: { '--team': t.color, '--d': `${0.3 + i * 0.12}s` } },
         h('span', { class: 'pa-team' }, t.name),
-        h('span', { class: 'pa-text' }, a.text),
-        h('span', { class: 'pa-when' }, a.after ? `nach ${unit} ${a.after}` : 'sofort'),
+        h('span', { class: 'pa-text' }, a.text, a.second ? ` → ${a.second.text}` : ''),
+        h('span', { class: 'pa-when' }, q.type === 'choice'
+          ? a.after ? 'mit Möglichkeiten' : a.second ? (right ? 'ohne Möglichkeiten' : '2. Versuch (75 %)') : 'ohne Möglichkeiten'
+          : a.after ? `nach ${unit} ${a.after}` : 'sofort'),
         h('span', { class: 'pa-mark' }, win ? '🏆' : right ? '✔' : '✘'),
       );
     }),

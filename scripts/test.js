@@ -1054,6 +1054,31 @@ await test('Entweder-Oder: Antwort vor den Möglichkeiten gibt 100 Extrapunkte',
   done();
 });
 
+await test('Entweder-Oder: zweiter Versuch nach früher Antwort zählt nur bei falscher erster Antwort (75 %)', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', type: 'choice', points: 300, choice: { options: ['Abraham', 'Isaak', 'Jakob', 'Josef'], correct: 2 } },
+  ]);
+  engine.openQuestion('q1');
+  engine.next();
+  assert.equal(engine.phoneAnswer(rot, 'Jakob').ok, true); // früh richtig
+  assert.equal(engine.phoneAnswer(blau, 'Mose').ok, true); // früh falsch
+  assert.equal(engine.phoneAnswer(gruen, 'Esau').ok, true); // früh falsch
+  assert.equal(engine.phoneAnswer(blau, 'Jakob').ok, false); // vor den Möglichkeiten kein zweiter Versuch
+  engine.next(); // Möglichkeiten zeigen
+  assert.equal(phoneView(quiz, game).question.secondPoints, 225);
+  assert.equal(phoneView(quiz, game).question.answered[blau].second, false);
+  assert.equal(engine.phoneAnswer(blau, 'Quatsch').ok, false); // nur Möglichkeiten
+  assert.equal(engine.phoneAnswer(rot, 'Isaak').ok, true); // erste war richtig → bleibt 400
+  assert.equal(engine.phoneAnswer(blau, 'Jakob').ok, true); // zweiter Versuch richtig → 225
+  assert.equal(engine.phoneAnswer(gruen, 'Josef').ok, true); // zweiter Versuch falsch
+  assert.equal(engine.phoneAnswer(blau, 'Josef').ok, false); // nur ein zweiter Versuch
+  assert.equal(phoneView(quiz, game).question.answered[blau].second, true);
+  engine.next(); // auflösen
+  assert.deepEqual([scores()[rot], scores()[blau], scores()[gruen]], [400, 225, 0]);
+  assert.deepEqual(game.current.phone.winners.sort(), [rot, blau].sort());
+  done();
+});
+
 await test('Entweder-Oder ohne Handys: Richtig vor den Möglichkeiten → +100', () => {
   const { quiz, engine, game, rot, scores, done } = phoneEngine([
     { id: 'q1', type: 'choice', points: 300, choice: { options: ['a', 'b'], correct: 0 } },

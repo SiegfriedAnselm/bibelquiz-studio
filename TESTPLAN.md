@@ -101,6 +101,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 5a. [ ] **Entweder-Oder per Handy** (läuft automatisch mit „jede richtige zählt“): Nach „Frage zeigen“ sehen Beamer und Handy nur die Frage mit dem Hinweis auf **+100 Extrapunkte**; das Handy hat ein Eingabefeld.
    Ein Team tippt die richtige Antwort frei ein (Groß-/Kleinschreibung egal): Ist sie angekreuzt und steht „ohne Möglichkeiten +100“ dabei?
    „Möglichkeiten zeigen“: Zeigen Beamer und Handy die vier Möglichkeiten als Knöpfe? Erstes Antippen markiert, zweites loggt ein. Beim Auflösen: 400 für das frühe Team, 300 für die anderen richtigen? Zeigt das Handy „Richtig! +400“?
+   **Zweiter Versuch:** Ein Team loggt vorher eine falsche Antwort ein. Nach „Möglichkeiten zeigen“ erscheint auf seinem Handy „Zweiter Versuch – … 225 Punkte (75 %)“ mit den Knöpfen. Richtige antippen → beim Auflösen 225? Ein Team mit richtiger früher Antwort, das im zweiten Versuch falsch tippt, behält 400?
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
 8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder mit „jede richtige zählt“ (+100 ohne Möglichkeiten); Kinderfragen und Blitzrunde ohne Handys.

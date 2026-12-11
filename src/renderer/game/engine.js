@@ -298,7 +298,12 @@ export function phoneAnswerPoints(quiz, game, teamId) {
   const found = cur && findQuestion(quiz, cur.qid);
   if (!p || !found) return 0;
   const pts = jokerPoints(game, found.q);
-  if (found.q.type === 'choice') return pts + (p.answers[teamId] && !p.answers[teamId].after ? CHOICE_EARLY_BONUS : 0);
+  if (found.q.type === 'choice') {
+    const a = p.answers[teamId];
+    if (!a) return pts;
+    if (p.marked.includes(teamId)) return pts + (a.after ? 0 : CHOICE_EARLY_BONUS);
+    return a.second ? parentsPoints(pts) : pts; // zweiter Versuch: nur 75 %
+  }
   if (p.mode !== 'input' || found.q.type === 'estimate' || !allCorrectCount(found, p)) return pts;
   return hintPoints(pts, p.answers[teamId]?.after || 0, stepCount(found.q));
 }
@@ -328,9 +333,10 @@ export function phoneView(quiz, game) {
   const st = phoneState(quiz, game);
   if (!cur || !st) return view;
   const { cat, q } = findQuestion(quiz, cur.qid);
-  const answered = Object.fromEntries(Object.entries(cur.phone.answers).map(([id, a]) => [id, { at: a.at, after: a.after }]));
+  const answered = Object.fromEntries(Object.entries(cur.phone.answers).map(([id, a]) => [id, { at: a.at, after: a.after, second: Boolean(a.second) }]));
   view.question = {
     id: cur.qid,
+    secondPoints: q.type === 'choice' ? parentsPoints(jokerPoints(game, q)) : 0,
     cat: cat.name,
     color: cat.color,
     points: jokerPoints(game, q),
@@ -729,8 +735,17 @@ export class GameEngine {
     if (!p || p.mode !== 'input' || !found) return { ok: false, error: 'Gerade kann man nichts einloggen.' };
     if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
     if (p.done || cur.phase !== 'question') return { ok: false, error: 'Einloggen ist gerade nicht möglich.' };
-    if (p.answers[teamId]) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    const before = p.answers[teamId];
+    if (before) {
+      // Entweder-Oder: Wer schon vor den Möglichkeiten eingeloggt hat, darf noch eine Möglichkeit antippen (zählt nur, wenn die erste Antwort falsch war – 75 %)
+      if (found.q.type !== 'choice' || before.after || before.second || !choiceOptionsShown(found.q, cur)) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
+      const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (!found.q.choice.options.some((t) => t.trim() && norm(t) === clean)) return { ok: false, error: 'Bitte eine der Möglichkeiten antippen.' };
+      before.second = { text: clean, at: Date.now(), auto: clean === norm(choiceCorrect(found.q)) };
+      this.changed();
+      return { ok: true };
+    }
     if (!clean) return { ok: false, error: 'Bitte eine Antwort eingeben.' };
     if (found.q.type === 'estimate') {
       const n = parseNumber(clean);
@@ -777,7 +792,12 @@ export class GameEngine {
     let winners = [];
     if (p.mode === 'input') {
       const st = phoneState(this.quiz, this.game);
-      const marked = st.order.filter((id) => p.marked.includes(id));
+      let marked = st.order.filter((id) => p.marked.includes(id));
+      if (q.type === 'choice') {
+        // erste Antwort richtig (angekreuzt) oder zweiter Versuch richtig – in der Reihenfolge der richtigen Antwort
+        const when = (id) => (p.marked.includes(id) ? p.answers[id].at : p.answers[id].second?.auto ? p.answers[id].second.at : null);
+        marked = st.order.filter((id) => when(id) !== null).sort((a, b) => when(a) - when(b));
+      }
       if (q.type === 'estimate' && !marked.length) winners = closestTeams(q, cur.guesses);
       else if (q.type === 'estimate' || allCorrectCount(found, p)) winners = marked;
       else winners = marked.slice(0, 1);
@@ -785,7 +805,8 @@ export class GameEngine {
       for (const id of winners) {
         const pts = phoneAnswerPoints(this.quiz, this.game, id);
         const why = isJoker(this.game, q.id) ? 'Joker: doppelt' : 'richtig eingeloggt';
-        const note = pts > full ? ` (ohne Möglichkeiten +${pts - full})` : pts < full ? ` (nach Hinweis ${p.answers[id]?.after})` : '';
+        const note = pts > full ? ` (ohne Möglichkeiten +${pts - full})`
+          : pts < full ? (q.type === 'choice' ? ' (2. Versuch, 75 %)' : ` (nach Hinweis ${p.answers[id]?.after})`) : '';
         if (pts) this.award(id, pts, why + note, true);
       }
     }

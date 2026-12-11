@@ -208,7 +208,12 @@ function render() {
   }
 
   // Eingabe
-  if (q.answered[teamId]) {
+  const mine = q.answered[teamId];
+  if (mine && q.kind === 'choice' && q.options?.length && q.open && !mine.after && !mine.second) {
+    // Entweder-Oder: schon vor den Möglichkeiten eingeloggt → zweiter Versuch (zählt nur, falls die erste Antwort falsch war)
+    return screen(`choice2:${q.id}`, () => choiceScreen(q, head2, prompt, true));
+  }
+  if (mine) {
     return screen(`answered:${q.id}`, () => [
       head2(),
       h('div', { class: 'state-icon' }, '🔒'),
@@ -262,7 +267,7 @@ function render() {
 }
 
 /** Entweder-Oder: Möglichkeit antippen, zum Einloggen ein zweites Mal antippen. */
-function choiceScreen(q, head2, prompt) {
+function choiceScreen(q, head2, prompt, second = false) {
   const err = h('p', { class: 'error' });
   let chosen = null;
   const buttons = q.options.map((text, i) => h('button', {
@@ -279,7 +284,7 @@ function choiceScreen(q, head2, prompt) {
       buttons.forEach((b) => { b.disabled = true; });
       const res = await post('/api/answer', { teamId, text });
       if (res.ok) {
-        localStorage.setItem(answerKey(q.id), text);
+        localStorage.setItem(answerKey(q.id) + (second ? ':2' : ''), text);
         navigator.vibrate?.(60);
       } else {
         err.textContent = res.error || 'Hat nicht geklappt.';
@@ -287,12 +292,20 @@ function choiceScreen(q, head2, prompt) {
       }
     },
   }, h('b', {}, String.fromCharCode(65 + i)), h('span', {}, text)));
-  return [head2(), prompt(), h('div', { class: 'opts' }, buttons), err, h('p', { class: 'muted small' }, q.rule)];
+  const note = second
+    ? h('div', { class: 'early' }, h('strong', {}, 'Zweiter Versuch'), ` – falls eure erste Antwort falsch war, bekommt ihr für die richtige Möglichkeit noch ${q.secondPoints} Punkte (75 %). `,
+        h('span', { class: 'muted small' }, 'War eure erste Antwort richtig, zählt sie sowieso mit Extrapunkten.'))
+    : null;
+  return [head2(), prompt(), note, ownAnswer(q), h('div', { class: 'opts' }, buttons), err, h('p', { class: 'muted small' }, q.rule)];
 }
 
 function ownAnswer(q) {
   const text = localStorage.getItem(answerKey(q.id));
-  return text ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Eure Antwort'), h('strong', {}, text)) : null;
+  const second = localStorage.getItem(answerKey(q.id) + ':2');
+  return text
+    ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Eure Antwort'), h('strong', {}, text),
+        second ? h('div', {}, h('span', { class: 'muted small' }, '2. Versuch: '), h('strong', {}, second)) : null)
+    : null;
 }
 
 async function buzz(e) {
