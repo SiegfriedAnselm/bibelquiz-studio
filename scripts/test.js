@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip, readZip, crc32 } from '../src/shared/zip.js';
-import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl } from '../src/shared/model.js';
+import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl, songClip, formatTime } from '../src/shared/model.js';
 import { answerMatches } from '../src/shared/answers.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz, mediaFileName, isSafeMediaPath } from '../src/shared/transfer.js';
 
@@ -283,7 +283,7 @@ await test('Typwechsel-Normalisierung: Audio/Blitz bekommen Standardwerte', () =
 // ---------- Spiel-Engine (ohne Fenster: Audio und Speichern werden ersetzt) ----------
 globalThis.Audio ||= class { addEventListener() {} pause() {} play() { return Promise.resolve(); } };
 globalThis.window ||= { studio: { saveGame: async () => {} } };
-const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides } = await import('../src/renderer/game/engine.js');
+const { GameEngine, createGame, teamScores, pickJokers, ranking, closestTeams, parseNumber, introSlides, SONG_FADE } = await import('../src/renderer/game/engine.js');
 const { estimateValue, categoryDescription } = await import('../src/shared/model.js');
 
 function engineFor(answerMode = 'team', othersCanAnswer = false, jokers = []) {
@@ -437,6 +437,39 @@ await test('Zusatzhilfe und Lied zur Auflösung', () => {
   engine.openQuestion('q3');
   engine.playFullSong(); // keine Datei → nichts
   assert.equal(played.length, 1);
+  engine.dispose();
+});
+
+await test('Lied zur Auflösung ab Startstelle mit Dauer und Ausblenden', () => {
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', questions: [
+      { id: 'q1', points: 100, answer: 'x', song: { file: 'media/lied.mp3', start: '83.5', seconds: 10 } },
+      { id: 'q2', type: 'audio', points: 100, answer: 'y', audio: { file: 'media/ohr.mp3', start: 5 }, song: { start: 40, seconds: '' } },
+      { id: 'q3', points: 100, answer: 'z', song: { file: 'media/b.mp3', start: -3, seconds: 'abc' } },
+    ] }],
+  });
+  const [q1, q2, q3] = quiz.categories[0].questions;
+  assert.deepEqual(q1.song, { file: 'media/lied.mp3', url: '', start: 83.5, seconds: 10 });
+  assert.deepEqual(songClip(q1), { file: 'media/lied.mp3', start: 83.5, seconds: 10 });
+  assert.deepEqual(songClip(q2), { file: 'media/ohr.mp3', start: 40, seconds: 0 }); // Ohrwurm-Datei, eigene Startstelle
+  assert.deepEqual(songClip(q3), { file: 'media/b.mp3', start: 0, seconds: 0 }); // Unsinn → von vorn, bis zum Ende
+  assert.equal(formatTime(83.5), '1:23,5');
+  assert.equal(formatTime(7), '0:07');
+
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  const played = [];
+  engine.sound.playClip = (...args) => played.push(args);
+  engine.openQuestion('q1');
+  engine.playFullSong();
+  assert.deepEqual(played.at(-1), ['media/lied.mp3', 83.5, 10, SONG_FADE]);
+  engine.playFullSong(true); // „Ganz von vorn“
+  assert.deepEqual(played.at(-1), ['media/lied.mp3', 0, 0]);
+  engine.openQuestion('q2');
+  engine.playFullSong();
+  assert.deepEqual(played.at(-1), ['media/ohr.mp3', 40, 0, 0]); // ohne Dauer kein Ausblenden
   engine.dispose();
 });
 

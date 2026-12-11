@@ -19,7 +19,7 @@ export const KEY_HELP = [
   ['G', 'Siegerehrung ein/aus (dort: Leertaste = nächster Platz)'],
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
-  ['L', 'Ganzes Lied abspielen / stoppen (Ohrwurm oder hinterlegte Lieddatei)'],
+  ['L', 'Lied zur Auflösung abspielen (ab Startstelle) / stoppen'],
   ['E / Umschalt + E', 'Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
   ['Q', 'Handys: QR-Code zum Mitspielen auf dem Beamer ein/aus'],

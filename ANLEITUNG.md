@@ -112,6 +112,9 @@ Bei jeder Frage kannst du eintragen:
   z. B. bei „Welches Lied?“ für die Kinder die Liedzeile vor dem letzten Hinweis („Ihr Kinderlein, kommet, o kommet doch all!“).
 - **Lied zur Auflösung:** Bei jeder Frage (egal ob Liedtext, Melodie oder sonst etwas) kannst du eine Audiodatei hochladen
   und/oder einen Link eintragen (z. B. ein YouTube-Video). Beim Ohrwurm wird ohne eigene Datei die Ohrwurm-Datei genommen.
+  Mit **Startstelle** und **Dauer** spielt das Lied nicht von vorn, sondern z. B. ab 1:23 für 10 Sekunden und wird danach
+  sanft ausgeblendet (3 s). „Aktuelle Player-Position als Startstelle übernehmen“ und **▶ Testen** helfen beim Einstellen.
+  Dauer leer = bis zum Ende.
 
 Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „Aktuelle Player-Position übernehmen“ hilft dabei.
 Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-Knöpfen aus.
@@ -242,7 +245,8 @@ dann Platz 3 und 2 auf dem Treppchen. Beim Sieger kommt ein Trommelwirbel, dann 
 Bei Gleichstand teilen sich Teams den Platz. Esc führt zurück zum Brett.
 
 Ist bei einer Frage ein **Lied zur Auflösung** hinterlegt (beim Ohrwurm immer), gibt es **♫ Ganzes Lied abspielen**:
-Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist ein Link eingetragen, öffnet **▶ YouTube-Video öffnen** ihn im Browser.
+Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist eine Startstelle oder Dauer eingetragen, heißt der Knopf
+**♫ Lied abspielen (ab 1:23, 10 s)** und spielt nur diesen Ausschnitt mit Ausblenden; **Ganz von vorn** spielt trotzdem das ganze Lied. Ist ein Link eingetragen, öffnet **▶ YouTube-Video öffnen** ihn im Browser.
 
 Hat eine Frage eine **💡 Zusatzhilfe**, blendest du mit **Erste Zeile einblenden** (oder Taste **E**) Zeile für Zeile ein,
 mit **− Ausblenden** (Umschalt + E) wieder aus. Sie erscheint gestrichelt unter den Hinweisen.
@@ -268,7 +272,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | G | Siegerehrung ein/aus (dort: Leertaste/→ = nächster Platz, ← = zurück, Esc = Brett) |
 | T | Timer starten/stoppen |
 | P | Ohrwurm: Ausschnitt wiederholen |
-| L | Ganzes Lied abspielen / stoppen (Ohrwurm oder Lied zur Auflösung) |
+| L | Lied zur Auflösung abspielen (ab der Startstelle) / stoppen |
 | E / Umschalt + E | Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden |
 | Enter / N | Blitzrunde: richtig / weiter |
 | Q | Am Brett: QR-Code zum Mitspielen mit dem Handy ein/aus |

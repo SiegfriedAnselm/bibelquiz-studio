@@ -91,8 +91,11 @@ export class SoundPlayer {
     a.play().catch((err) => console.warn('Ton konnte nicht abgespielt werden', err));
   }
 
-  /** Spielt `seconds` Sekunden ab Position `start`; seconds = 0 → bis zum Ende. */
-  playClip(relPath, start, seconds) {
+  /**
+   * Spielt `seconds` Sekunden ab Position `start`; seconds = 0 → bis zum Ende.
+   * fade > 0: danach noch so viele Sekunden leiser werdend ausblenden.
+   */
+  playClip(relPath, start, seconds, fade = 0) {
     this.stop();
     // Jeder Aufruf bekommt eine Nummer: ein älterer, noch wartender Start (Lied lädt noch)
     // darf einen neueren Ausschnitt nicht mehr beeinflussen.
@@ -105,17 +108,25 @@ export class SoundPlayer {
     const begin = () => {
       if (token !== this.token) return;
       clearInterval(this.clipTimer);
+      this.clip.volume = 1;
       this.clip.currentTime = start;
       this.clip.play().catch((err) => console.warn('Audio konnte nicht abgespielt werden', err));
       if (seconds > 0) {
         // Gestoppt wird nach Liedposition, nicht nach Stoppuhr: Ladepausen und Ruckler
         // verkürzen den Ausschnitt so nicht.
         const end = start + seconds;
+        const stopAt = end + Math.max(0, fade);
         this.clipTimer = setInterval(() => {
           if (token !== this.token) return clearInterval(this.clipTimer);
-          if (this.clip.currentTime >= end || this.clip.ended) {
+          const t = this.clip.currentTime;
+          if (t >= stopAt || this.clip.ended) {
             clearInterval(this.clipTimer);
             this.clip.pause();
+            this.clip.volume = 1;
+            this.onClipEnded?.();
+          } else if (fade > 0 && t > end) {
+            const x = 1 - (t - end) / fade;
+            this.clip.volume = Math.max(0, Math.min(1, x * x));
           }
         }, 40);
       }
@@ -128,5 +139,6 @@ export class SoundPlayer {
     this.token = (this.token || 0) + 1;
     clearInterval(this.clipTimer);
     this.clip.pause();
+    this.clip.volume = 1;
   }
 }

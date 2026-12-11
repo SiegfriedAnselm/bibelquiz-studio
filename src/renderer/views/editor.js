@@ -8,6 +8,7 @@ import {
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { renderStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
+import { SONG_FADE } from '../game/engine.js';
 
 let active = null;
 
@@ -477,23 +478,34 @@ export async function showEditor(root, quizId) {
 
   /** Lied zur Auflösung: Audiodatei und/oder Link (z. B. YouTube) – bei jedem Fragetyp. */
   function songFields(q) {
-    const song = q.song || { file: null, url: '' };
+    const song = q.song || { file: null, url: '', start: null, seconds: null };
     const commit = () => {
-      q.song = song.file || song.url?.trim() ? song : null;
+      q.song = song.file || song.url?.trim() || song.start || song.seconds ? song : null;
       touch();
     };
     const url = h('input', { type: 'url', placeholder: 'https://www.youtube.com/watch?v=…' });
     url.value = song.url || '';
     url.addEventListener('input', () => { song.url = url.value.trim(); commit(); });
+    // Gespielt wird die eigene Datei, beim Ohrwurm sonst dessen Datei
+    const playFile = song.file || (q.type === 'audio' ? q.audio?.file : null);
+    const player = playFile ? h('audio', { src: mediaUrl(playFile), controls: true, preload: 'metadata' }) : null;
+    const num = (key, placeholder) => {
+      const el = h('input', { type: 'number', min: 0, step: 'any', placeholder });
+      el.value = song[key] ?? '';
+      el.addEventListener('input', () => { song[key] = el.value === '' || !(Number(el.value) >= 0) ? null : Number(el.value); commit(); });
+      return el;
+    };
+    const startInput = num('start', '0');
+    const secondsInput = num('seconds', 'bis zum Ende');
     return h('div', { class: 'sub-box' },
       h('div', { class: 'field-label' }, '♫ Lied zur Auflösung (optional)'),
       h('p', { class: 'muted small' },
         q.type === 'audio'
-          ? 'Ohne eigene Datei wird beim Spielen die Ohrwurm-Datei ganz abgespielt.'
+          ? 'Ohne eigene Datei wird beim Spielen die Ohrwurm-Datei genommen.'
           : 'Nach dem Erraten kannst du beim Spielen das Lied abspielen (Taste L) oder das Video öffnen.'),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Audiodatei'),
         h('div', { class: 'media-field' },
-          song.file ? h('audio', { src: mediaUrl(song.file), controls: true, preload: 'metadata' }) : h('span', { class: 'muted small' }, 'keine Datei'),
+          song.file ? player : h('span', { class: 'muted small' }, playFile ? 'keine eigene Datei (Ohrwurm-Datei)' : 'keine Datei'),
           h('button', {
             onclick: async () => {
               const rel = await upload('audio/*');
@@ -506,6 +518,33 @@ export async function showEditor(root, quizId) {
           song.file ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { song.file = null; commit(); renderForm(); } }, '✕') : null,
         ),
       ),
+      playFile
+        ? [
+            !song.file ? player : null,
+            h('div', { class: 'form-grid' },
+              field('Startstelle (Sekunden)', startInput, 'Ab hier spielt „Lied abspielen“.'),
+              field('Dauer (Sekunden)', secondsInput, `Leer = bis zum Ende. Danach wird ${SONG_FADE} s lang ausgeblendet.`),
+            ),
+            h('div', { class: 'row' },
+              h('button', {
+                class: 'small-btn',
+                onclick: () => {
+                  song.start = Math.round(player.currentTime * 10) / 10;
+                  startInput.value = song.start;
+                  commit();
+                },
+              }, '⤓ Aktuelle Player-Position als Startstelle übernehmen'),
+              h('button', {
+                onclick: () => {
+                  player.pause();
+                  const secs = Number(song.seconds) || 0;
+                  sound.playClip(playFile, Number(song.start) || 0, secs, secs ? SONG_FADE : 0);
+                },
+              }, '▶ Testen'),
+              h('button', { onclick: () => sound.stop() }, '■'),
+            ),
+          ]
+        : null,
       field('Link (z. B. YouTube)', url, 'Öffnet sich beim Spielen im Browser.'),
     );
   }

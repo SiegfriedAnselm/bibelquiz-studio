@@ -1,6 +1,6 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songUrl, estimateValue, categoryDescription } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView,
@@ -650,6 +650,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   /** Lied zur Auflösung: ganze Audiodatei abspielen und/oder Link (z. B. YouTube) öffnen. */
   function renderSongBox(q, cur) {
     const file = songFile(q);
+    const clip = songClip(q);
     const url = songUrl(q);
     if (!file && !url) return null;
     return h('div', { class: 'song-box' },
@@ -658,7 +659,13 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
         file
           ? cur.audioFull
             ? h('button', { class: 'full-song on', onclick: () => engine.stopAudio(), title: 'L' }, '■ Lied stoppen')
-            : h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' }, '♫ Ganzes Lied abspielen')
+            : clip.start || clip.seconds
+              ? [
+                  h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' },
+                    `♫ Lied abspielen (ab ${formatTime(clip.start)}${clip.seconds ? `, ${clip.seconds} s` : ''})`),
+                  h('button', { onclick: () => engine.playFullSong(true) }, 'Ganz von vorn'),
+                ]
+              : h('button', { class: 'full-song', onclick: () => engine.playFullSong(), title: 'L' }, '♫ Ganzes Lied abspielen')
           : null,
         url
           ? h('button', { onclick: () => { engine.stopAudio(); window.studio.openExternal(url); }, title: url },

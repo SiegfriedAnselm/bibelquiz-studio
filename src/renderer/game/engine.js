@@ -2,11 +2,14 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songFile, estimateValue, parseNumber, phoneModeFor } from '../../shared/model.js';
+import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor } from '../../shared/model.js';
 
 export { parseNumber };
 import { SoundPlayer } from './sound.js';
 import { answerMatches } from '../../shared/answers.js';
+
+/** Sekunden, über die das Lied zur Auflösung nach seinem Ausschnitt ausgeblendet wird. */
+export const SONG_FADE = 3;
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
@@ -895,16 +898,20 @@ export class GameEngine {
     if (cur) this.playAudioStage(Math.max(0, cur.audioStage));
   }
 
-  /** Ganzes Lied von Anfang an (z. B. nach der Auflösung oder wenn keiner draufkommt) – bei jedem Fragetyp mit Lieddatei. */
-  playFullSong() {
+  /**
+   * Lied zur Auflösung abspielen – bei jedem Fragetyp mit Lieddatei.
+   * Ist eine Startstelle/Dauer hinterlegt, läuft nur dieser Ausschnitt und blendet aus;
+   * full = true spielt das ganze Lied von Anfang an.
+   */
+  playFullSong(full = false) {
     const cur = this.game.current;
-    const q = this.currentQuestion?.q;
-    const file = songFile(q);
-    if (!cur || !file) return;
+    const clip = songClip(this.currentQuestion?.q);
+    if (!cur || !clip) return;
     if (cur.phase === 'intro') cur.phase = 'question';
     cur.audioPlayingUntil = 0;
     cur.audioFull = true;
-    this.sound.playClip(file, 0, 0);
+    if (full) this.sound.playClip(clip.file, 0, 0);
+    else this.sound.playClip(clip.file, clip.start, clip.seconds, clip.seconds ? SONG_FADE : 0);
     this.changed();
   }
 

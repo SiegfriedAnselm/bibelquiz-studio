@@ -59,6 +59,8 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Weihnachtsquiz, Kinderfrage „Welches Lied?“: alle Hinweise zeigen, dann mit **E** die Zusatzhilfe einblenden und mit Umschalt+E wieder aus.
    - [ ] Bei einer Frage im Editor unter „Lied zur Auflösung“ eine MP3 und einen YouTube-Link eintragen.
      Beim Spielen: Spielt **♫ Ganzes Lied abspielen** über die Lautsprecher? Öffnet **▶ YouTube-Video öffnen** den Browser?
+   - [ ] Dort Startstelle (z. B. 30) und Dauer 10 eintragen, mit **▶ Testen** prüfen. Beim Spielen: Startet **♫ Lied abspielen (ab 0:30, 10 s)**
+     an der Stelle, läuft 10 s und blendet dann aus? Spielt **Ganz von vorn** das ganze Lied?
    - [ ] **Kategorien-Intro:** Neues Spiel starten (Haken „Kategorien vorstellen“ an). Kommen Titel, jede Kategorie mit ihrem Satz,
      Kinderfragen und Joker-Regeln nacheinander? Ist der Satz von hinten im Raum lesbar? Nach der letzten Folie zum Brett? **K** zeigt es erneut.
    - [ ] Im Editor bei einer Kategorie die **Erklärung** ändern – erscheint der neue Satz im Intro?

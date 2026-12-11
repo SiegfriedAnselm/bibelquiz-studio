@@ -119,7 +119,8 @@ export function categoryDescription(cat) {
  *  - extraHints Zusatzhilfe: Zeilen, die die Moderation nur bei Bedarf einzeln einblendet
  *               (z. B. die Liedzeilen vor dem letzten Hinweis, wenn die Kinder nicht draufkommen)
  *  - estimate   { value } – Lösung der Schätzfrage als Zahl (für den Zahlenstrahl); leer = aus der Antwort lesen
- *  - song       { file, url } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube)
+ *  - song       { file, url, start, seconds } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube);
+ *               start/seconds: ab dieser Stelle so lange spielen, danach ausblenden (seconds leer = bis zum Ende)
  */
 export function createQuestion(type = 'standard', points = 100) {
   const q = {
@@ -183,7 +184,7 @@ function normalizeQuestion(raw) {
   q.hints = Array.isArray(q.hints) ? q.hints.map(String) : [];
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
-  q.song = q.song && typeof q.song === 'object' ? { file: q.song.file || null, url: String(q.song.url || '') } : null;
+  q.song = q.song && typeof q.song === 'object' ? normalizeSong(q.song) : null;
   q.bonus = normalizeBonus(q.bonus);
   if (!PHONE_MODES[q.phoneMode]) q.phoneMode = 'auto';
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
@@ -253,6 +254,27 @@ export function estimateValue(q) {
   if (own !== null && own !== undefined && own !== '' && Number.isFinite(Number(own))) return Number(own);
   const n = parseNumber(q.answer);
   return Number.isFinite(n) ? n : null;
+}
+
+function normalizeSong(raw) {
+  const num = (v) => (v === null || v === undefined || v === '' || !(Number(v) >= 0) ? null : Number(v));
+  return { file: raw.file || null, url: String(raw.url || ''), start: num(raw.start), seconds: num(raw.seconds) || null };
+}
+
+/** Was „Lied abspielen“ nach der Auflösung spielt: Datei, Startstelle, Dauer (0 = bis zum Ende). */
+export function songClip(q) {
+  const file = songFile(q);
+  if (!file) return null;
+  return { file, start: Number(q.song?.start) || 0, seconds: Number(q.song?.seconds) || 0 };
+}
+
+/** Sekunden als „1:05“ (bzw. „0:07,5“ mit Zehnteln). */
+export function formatTime(sec) {
+  const t = Math.max(0, Number(sec) || 0);
+  const m = Math.floor(t / 60);
+  const rest = Math.round((t - m * 60) * 10) / 10;
+  const [whole, tenth] = String(rest).split('.');
+  return `${m}:${whole.padStart(2, '0')}${tenth ? `,${tenth}` : ''}`;
 }
 
 /** Audiodatei für „Lied abspielen“ nach der Auflösung (eigene Datei, sonst die Ohrwurm-Datei). */
