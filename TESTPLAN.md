@@ -102,6 +102,17 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder, Kinderfragen und Blitzrunde ohne Handys.
 9. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
 
+## B3. Moderatoransicht auf dem Tablet (Desktop-App, Tablet im selben WLAN)
+
+1. [ ] Im Spiel oben **📲 Tablet** klicken: Erscheint der QR-Code nur am Laptop (nicht auf dem Beamer)? Mit dem Tablet scannen – steht danach „✔ Ein Tablet ist verbunden“ und oben **📲 Tablet ✔**?
+2. [ ] Auf dem Tablet ein Feld antippen: Öffnet sich die Frage am Laptop und auf dem Beamer? Steht die Lösung („nur für dich“) auf dem Tablet?
+3. [ ] Auf dem Tablet **✔ Richtig / ✘ Falsch**, **+Punkte**, **↶ Rückgängig**: Stimmt der Punktestand überall?
+4. [ ] Zusatzhilfe einblenden und einen **Live-Tipp** auf dem Tablet schreiben: Erscheint er auf dem Beamer? Liedfrage: Spielt der Ton am Laptop (nicht am Tablet)?
+5. [ ] Am Laptop etwas klicken: Zieht das Tablet sofort nach?
+6. [ ] Tablet hochkant und quer: Ist alles gut antippbar? Unten die Teamleiste?
+7. [ ] Den **normalen Handy-QR-Code** scannen und in der Adresse `/mod` eintippen: Kommt „🔒 Nur für die Moderation“?
+8. [ ] App am Laptop beenden und neu starten, Spiel fortsetzen: Verbindet sich das Tablet von selbst wieder (ohne neu zu scannen)?
+
 ## C. Austausch über Dropbox
 
 1. [ ] Auf Rechner A ein Quiz mit Fotos und MP3 **exportieren** und die Datei in die Dropbox legen.

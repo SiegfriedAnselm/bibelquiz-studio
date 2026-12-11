@@ -333,5 +333,9 @@ export async function installWebPlatform() {
     phoneState: () => {},
     onPhoneAction: () => () => {},
     onPhoneClients: () => () => {},
+    startModerator: async () => ({ unsupported: true }),
+    modState: () => {},
+    onModCall: () => () => {},
+    onModClients: () => () => {},
   };
 }

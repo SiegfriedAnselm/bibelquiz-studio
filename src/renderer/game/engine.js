@@ -1111,3 +1111,42 @@ export class GameEngine {
     this.changed();
   }
 }
+
+// ---------------------------------------------------------------- Moderator-Tablet
+
+/**
+ * Aktionen, die das Moderator-Tablet am Laptop auslösen darf. Das Spiel läuft weiter am Laptop
+ * (Ton, Beamer, Speichern) – das Tablet ist nur eine Fernbedienung mit derselben Oberfläche.
+ */
+export const REMOTE_ACTIONS = new Set([
+  'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
+  'setGuess', 'pickClosest', 'setPhones', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'awardCurrent', 'awardBonus', 'undo',
+  'toggleSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
+  'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
+  'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust',
+]);
+
+/** Nur lesende Abfragen – die rechnet das Tablet selbst aus dem gespiegelten Spielstand. */
+const REMOTE_READS = new Set(['currentQuestion', 'turnTeam', 'needsJudging', 'awardsForCurrent', 'extraChanged', 'blitzSeconds']);
+
+/**
+ * Engine für das Tablet: liest aus dem gespiegelten Quiz/Spielstand, schickt jede Aktion per call(method, args)
+ * an den Laptop. Es läuft kein Timer und kein Ton, und es wird nichts gespeichert.
+ */
+export function remoteEngine(quiz, game, call) {
+  const reader = Object.create(GameEngine.prototype);
+  Object.assign(reader, { quiz, game });
+  return new Proxy(reader, {
+    get(target, prop) {
+      if (prop === 'dispose') return () => {};
+      if (typeof prop !== 'string' || prop === 'quiz' || prop === 'game') return Reflect.get(target, prop, target);
+      if (REMOTE_READS.has(prop)) {
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+      if (REMOTE_ACTIONS.has(prop)) return (...args) => call(prop, args);
+      return undefined;
+    },
+  });
+}

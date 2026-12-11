@@ -370,3 +370,30 @@ input[type='number'] { font: inherit; color: var(--text); background: var(--bg);
 .sheet-page .row { gap: 0.2rem; justify-content: space-between; flex-wrap: nowrap; }
 .sheet-page .row .small-btn { padding: 0.2rem 0.45rem; min-width: 0; }
 .sheet-page small { text-align: center; }
+
+/* ---------- Moderator-Tablet ---------- */
+.mod-qr-box { text-align: center; max-width: 520px; }
+.mod-qr { width: min(320px, 70vw); background: #fff; border-radius: 10px; padding: 8px; }
+.mod-url { color: var(--muted); word-break: break-all; }
+strong.good { color: var(--good); }
+.remote-badge { font-weight: 700; padding: 0.3rem 0.6rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
+.remote-wait { text-align: center; padding-top: 18vh; }
+.remote-offline {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 0.6rem; text-align: center; font-weight: 650;
+  background: #b71c1c; color: #fff; transform: translateY(100%); transition: transform 0.3s;
+}
+.remote-offline.show { transform: none; }
+/* Auf dem Tablet: größere Knöpfe zum Antippen, die Leiste darf umbrechen */
+.remote-body { -webkit-tap-highlight-color: transparent; }
+.remote-body button, .remote-body select { min-height: 2.6rem; touch-action: manipulation; }
+.remote-body .play-bar { flex-wrap: wrap; }
+.remote-body .team-actions button { min-height: 2.4rem; padding: 0.3rem 0.7rem; }
+/* Hochformat bzw. schmale Bildschirme: Vorschau oben, darunter die Moderation, die Seite scrollt */
+@media (max-width: 1100px), (orientation: portrait) {
+  .remote-body .play { height: auto; min-height: 100%; }
+  .remote-body .play-main { grid-template-columns: 1fr; }
+  .remote-body .preview-col { max-width: 560px; width: 100%; margin: 0 auto; }
+  .remote-body .panel { overflow: visible; }
+  .remote-body .teams-bar { position: sticky; bottom: 0; background: var(--bg); padding-top: 0.5rem; flex-wrap: wrap; }
+  .remote-body .team-card { min-width: 140px; }
+}

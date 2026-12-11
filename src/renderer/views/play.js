@@ -3,7 +3,7 @@ import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, questionSource,
+  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -16,7 +16,11 @@ export function leavePlay() {
   active = null;
 }
 
-export async function showPlay(root, quizId, { solo = false } = {}) {
+/**
+ * remote: Moderator-Tablet – { call(method, args), subscribe(fn) }. Dann kommt der Spielstand vom Laptop,
+ * und jede Aktion wird dort ausgeführt (siehe remote.js).
+ */
+export async function showPlay(root, quizId, { solo = false, remote = null } = {}) {
   leavePlay();
   const quiz = await window.studio.loadQuiz(quizId);
   const game = await window.studio.loadGame(quizId);
@@ -34,12 +38,14 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   let showHelp = false;
   let beamerOpen = false;
   let phone = null; // Handy-Server: { url, qr, clients, error }
+  let mod = null; // Moderator-Tablet (am Laptop): { url, qr, clients, error }
+  let showModQr = false;
   // Live-Tipp: Eingabefelder bleiben über das Neuzeichnen hinweg erhalten (Text und Fokus)
   const tip = { qid: null, editing: -1, input: null, edit: null };
   const tipInput = () => h('input', { type: 'text', class: 'grow', placeholder: 'Live-Tipp eintippen …' });
   let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
 
-  const engine = new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
+  const engine = remote ? remoteEngine(quiz, game, remote.call) : new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
 
   // ---------- Brett-Navigation per Tastatur ----------
   function firstOpenCell() {
@@ -81,6 +87,33 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     if (phone) phone.clients = counts || {};
     update();
   });
+  // Moderator-Tablet: Knopfdrücke vom Tablet werden hier ausgeführt
+  const offModCall = window.studio.onModCall(async ({ method, args }) => {
+    if (method === 'openExternal') {
+      await window.studio.openExternal(String(args?.[0] || ''));
+      return { ok: true };
+    }
+    if (!REMOTE_ACTIONS.has(method)) return { ok: false, error: `Unbekannte Aktion: ${method}` };
+    await engine[method](...(Array.isArray(args) ? args : []));
+    return { ok: true };
+  });
+  const offModClients = window.studio.onModClients((n) => {
+    if (mod) mod.clients = n;
+    update();
+  });
+
+  async function startModerator() {
+    try {
+      const r = await window.studio.startModerator();
+      mod = r?.unsupported
+        ? { clients: 0, error: 'Das Moderator-Tablet geht nur mit der Desktop-App (nicht im Browser).' }
+        : { url: r.url, qr: r.qr, clients: r.clients || 0, error: r.url ? null : 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden.' };
+      if (mod.url) localStorage.setItem('bibelquiz-tablet', '1');
+    } catch (err) {
+      mod = { clients: 0, error: `Der Server für das Tablet konnte nicht starten: ${err.message}` };
+    }
+    update();
+  }
 
   async function startPhones() {
     try {
@@ -103,7 +136,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       offBeamerClosed();
       offPhoneAction();
       offPhoneClients();
+      offModCall();
+      offModClients();
       window.studio.phoneState(null);
+      window.studio.modState('state', null);
       engine.dispose();
       if (!solo) window.studio.closeBeamer();
     },
@@ -122,8 +158,13 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       // Markierung auf ein offenes Feld setzen
       selected = firstOpenCell();
     }
-    window.studio.broadcast({ quizId: quiz.id, game, phone: stagePhone() });
-    if (phone) window.studio.phoneState(phoneView(quiz, game));
+    if (!remote) {
+      window.studio.broadcast({ quizId: quiz.id, game, phone: stagePhone() });
+      if (phone) window.studio.phoneState(phoneView(quiz, game));
+      // Moderator-Tablet: erst das Quiz, dann der Spielstand (der Server schickt nur Änderungen weiter)
+      window.studio.modState('quiz', quiz);
+      window.studio.modState('state', { quizId: quiz.id, game, phone: stagePhone(), beamerOpen, solo });
+    }
     // Beim Neuzeichnen wandern die Tipp-Felder mit; Fokus und Cursor bleiben, wo sie waren.
     const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
     const sel = focused ? [focused.selectionStart, focused.selectionEnd] : null;
@@ -263,7 +304,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     }
     const scroll = shell.panel.scrollTop;
     shell.bar.replaceChildren(
-          h('button', { onclick: () => (location.hash = '') }, '← Beenden'),
+          remote ? h('span', { class: 'remote-badge', title: 'Fernbedienung – das Spiel läuft am Laptop' }, '📲 Tablet') : h('button', { onclick: () => (location.hash = '') }, '← Beenden'),
           h('strong', { class: 'grow' }, quiz.title),
           h('label', { class: 'turn-pick', style: { '--team': engine.turnTeam?.color || '#888' } },
             'An der Reihe: ',
@@ -271,28 +312,63 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
               game.teams.map((t) => h('option', { value: t.id, selected: t.id === game.turnTeamId }, t.name)),
             ),
           ),
-          beamerOpen
-            ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
-            : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
+          remote ? ''
+            : beamerOpen
+              ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
+              : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
           h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '📊 Punktestand'),
           h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
           renderPhoneButton() || '',
+          renderModButton() || '',
           h('label', { class: 'check' },
             h('input', { type: 'checkbox', checked: game.kids, onchange: (e) => engine.setKids(e.target.checked) }),
             ' 🧒 Kinder'),
-          h('button', { onclick: () => hooks.help(), title: 'H' }, '? Hilfe'),
+          remote ? '' : h('button', { onclick: () => hooks.help(), title: 'H' }, '? Hilfe'),
     );
     updateStage(shell.preview);
-    shell.note.textContent = beamerOpen
-      ? 'Vorschau – so sieht es auf dem Beamer aus.' +
-        (window.studio.platform === 'web' ? ' Beamer-Fenster auf den Beamer ziehen und dort doppelklicken (Vollbild).' : '')
-      : 'Beamer-Fenster ist geschlossen.';
+    shell.note.textContent = remote
+      ? 'Vorschau – so sieht es auf dem Beamer aus. Alles, was du hier antippst, passiert am Laptop.'
+      : beamerOpen
+        ? 'Vorschau – so sieht es auf dem Beamer aus.' +
+          (window.studio.platform === 'web' ? ' Beamer-Fenster auf den Beamer ziehen und dort doppelklicken (Vollbild).' : '')
+        : 'Beamer-Fenster ist geschlossen.';
     shell.panel.replaceChildren(...renderPanel().filter(Boolean));
     shell.panel.scrollTop = scroll;
     shell.teams.replaceChildren(...renderTeams());
-    shell.help.replaceChildren(showHelp ? helpOverlay() : '');
+    shell.help.replaceChildren(showHelp ? helpOverlay() : showModQr ? modOverlay() : '');
+  }
+
+  // ---------- Moderator-Tablet (nur am Laptop) ----------
+  function renderModButton() {
+    if (remote || window.studio.platform !== 'desktop') return null;
+    const n = mod?.clients || 0;
+    return h('button', {
+      class: n ? 'on' : '', title: 'Moderatoransicht auf dem Tablet (QR-Code nur hier am Laptop)',
+      onclick: async () => { showModQr = true; update(); await startModerator(); },
+    }, n ? `📲 Tablet ✔${n > 1 ? ` (${n})` : ''}` : '📲 Tablet');
+  }
+
+  function modOverlay() {
+    const close = () => { showModQr = false; update(); };
+    return h('div', { class: 'help-overlay', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+      h('div', { class: 'help-box mod-qr-box' },
+        h('h2', {}, '📲 Moderatoransicht auf dem Tablet'),
+        mod?.qr
+          ? [
+              h('img', { class: 'mod-qr', alt: 'Moderator-QR-Code', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(mod.qr)}` }),
+              h('p', { class: 'small mod-url' }, mod.url),
+            ]
+          : h('p', { class: mod?.error ? 'warn' : 'muted' }, mod?.error || 'Server startet …'),
+        h('p', {}, 'Mit dem Tablet scannen. Dort siehst du alles wie hier: Lösungen, Tipps, Richtig/Falsch, Punkte.'),
+        h('p', { class: 'muted small' },
+          '⚠ Dieser QR-Code ist nur für dich – nicht auf dem Beamer zeigen. Tablet und Laptop müssen im selben WLAN sein. ',
+          'Ton und Beamer laufen weiter über den Laptop.'),
+        h('p', {}, mod?.clients ? h('strong', { class: 'good' }, `✔ ${mod.clients === 1 ? 'Ein Tablet ist' : `${mod.clients} Tablets sind`} verbunden.`) : h('span', { class: 'muted' }, 'Noch kein Tablet verbunden.')),
+        h('button', { class: 'primary', onclick: close }, 'Schließen'),
+      ),
+    );
   }
 
   async function openBeamer() {
@@ -915,11 +991,31 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     ];
   }
 
+  if (remote) {
+    // Tablet: neuer Stand vom Laptop → Quiz und Spielstand an Ort und Stelle ersetzen (engine hält dieselben Objekte)
+    remote.subscribe((next) => {
+      replaceContents(quiz, next.quiz);
+      replaceContents(game, next.game);
+      phone = next.phone || null;
+      beamerOpen = Boolean(next.beamerOpen);
+      update();
+    });
+    update();
+    return;
+  }
   if (game.phones) startPhones();
+  // Wurde schon einmal ein Tablet gekoppelt, läuft der Server gleich mit – das Tablet verbindet sich dann von selbst.
+  if (window.studio.platform === 'desktop' && localStorage.getItem('bibelquiz-tablet')) startModerator();
   if (!solo) {
     const info = await window.studio.appInfo();
     // Im Browser darf ein Fenster nur nach einem Klick geöffnet werden.
     if (info.displays > 1 && info.platform === 'desktop') await openBeamer();
   }
   update();
+}
+
+/** Inhalt eines Objekts komplett durch einen neuen Stand ersetzen (das Objekt selbst bleibt dasselbe). */
+function replaceContents(target, source) {
+  for (const k of Object.keys(target)) delete target[k];
+  Object.assign(target, source);
 }

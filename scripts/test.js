@@ -1122,4 +1122,92 @@ await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () =>
   }
 });
 
+test('Moderator-Tablet: Schlüssel, Spielstand, Aktionen, Medien und Programmdateien', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const calls = [];
+  let modClients = null;
+  const server = new PhoneServer({
+    modToken: 'geheim-1234567890',
+    onModCall: async (msg) => (calls.push(msg), { ok: msg.method === 'next' }),
+    onModClients: (n) => (modClients = n),
+    mediaFile: (quizId, rel) => {
+      if (rel.includes('..')) throw new Error('Ungültiger Medienpfad');
+      return path.join(root, 'templates', 'beispielquiz', rel);
+    },
+  });
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  const k = '?k=geheim-1234567890';
+  try {
+    assert.match(server.modUrl || `http://x:${port}/mod${k}`, /\/mod\?k=geheim-1234567890$/);
+    // ohne oder mit falschem Schlüssel: gesperrt
+    assert.equal((await fetch(base + '/mod')).status, 403);
+    assert.equal((await fetch(base + '/mod?k=falsch')).status, 403);
+    assert.equal((await fetch(base + '/mod/api/events?k=geheim-123456789X')).status, 403);
+    assert.equal((await fetch(base + '/mod/api/call', { method: 'POST', body: '{"method":"next"}' })).status, 403);
+    // mit Schlüssel: Seite, Programmdateien, Medien
+    const page = await fetch(base + '/mod' + k);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /remote\.js/);
+    const js = await fetch(base + '/app/renderer/remote.js');
+    assert.equal(js.status, 200);
+    assert.match(js.headers.get('content-type'), /javascript/);
+    assert.equal((await fetch(base + '/app/shared/model.js')).status, 200);
+    assert.equal((await fetch(base + '/app/main/main.js')).status, 404); // Hauptprogramm wird nicht ausgeliefert
+    assert.equal((await fetch(base + '/app/renderer/%2e%2e/main/main.js')).status, 404);
+    assert.equal((await fetch(base + '/mod/media/quiz_x/media/arche.svg' + k)).status, 200);
+    assert.equal((await fetch(base + '/mod/media/quiz_x/media/arche.svg')).status, 403);
+    assert.equal((await fetch(base + '/mod/media/quiz_x/..%2fquiz.json' + k)).status, 404);
+    // Spielstand per SSE: erst Quiz, dann Stand; danach nur Änderungen
+    server.setMod('quiz', { id: 'q1', title: 'Test' });
+    server.setMod('state', { quizId: 'q1', game: { n: 1 } });
+    const ctrl = new AbortController();
+    const sse = await fetch(base + '/mod/api/events' + k, { signal: ctrl.signal });
+    const reader = sse.body.getReader();
+    let text = '';
+    while (!/"n":1/.test(text)) text += new TextDecoder().decode((await reader.read()).value);
+    assert.ok(text.indexOf('event: quiz') < text.indexOf('event: state'));
+    assert.equal(modClients, 1);
+    server.setMod('state', { quizId: 'q1', game: { n: 2 } });
+    text = new TextDecoder().decode((await reader.read()).value);
+    assert.match(text, /event: state\ndata: .*"n":2/);
+    // Aktionen gehen an den Laptop
+    const res = await (await fetch(base + '/mod/api/call' + k, { method: 'POST', body: JSON.stringify({ method: 'next', args: [] }) })).json();
+    assert.deepEqual(res, { ok: true });
+    await fetch(base + '/mod/api/call' + k, { method: 'POST', body: JSON.stringify({ method: 'addExtraHint', args: ['Tipp', { show: true }] }) });
+    assert.deepEqual(calls, [{ method: 'next', args: [] }, { method: 'addExtraHint', args: ['Tipp', { show: true }] }]);
+    const bad = await (await fetch(base + '/mod/api/call' + k, { method: 'POST', body: 'kein json' })).json();
+    assert.equal(bad.ok, false);
+    // Handy-Seite bleibt unverändert erreichbar
+    assert.equal((await fetch(base + '/')).status, 200);
+    ctrl.abort();
+  } finally {
+    await server.stop();
+  }
+});
+
+test('Moderator-Tablet: Fernbedienungs-Engine liest selbst und schickt Aktionen weiter', async () => {
+  const { remoteEngine, REMOTE_ACTIONS } = engineMod;
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ id: 'q1', points: 100, answer: 'x', extraHints: ['a'] }] }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const sent = [];
+  const engine = remoteEngine(quiz, game, (method, args) => (sent.push([method, args]), Promise.resolve({ ok: true })));
+  assert.equal(engine.currentQuestion, null);
+  assert.equal(engine.turnTeam.name, 'Rot');
+  engine.openQuestion('q1');
+  engine.addExtraHint('Neu', { show: true });
+  assert.deepEqual(sent, [['openQuestion', ['q1']], ['addExtraHint', ['Neu', { show: true }]]]);
+  assert.equal(game.current, null); // das Tablet ändert den Stand nicht selbst
+  game.current = { qid: 'q1', phase: 'question', step: 0, extra: 0 };
+  assert.equal(engine.currentQuestion.q.id, 'q1');
+  assert.equal(engine.needsJudging(), true);
+  assert.deepEqual(engine.awardsForCurrent(), []);
+  assert.equal(engine.extraChanged(), false);
+  assert.equal(engine.phoneBuzz, undefined); // Handy-Aktionen darf das Tablet nicht auslösen
+  assert.equal(engine.flushSave, undefined);
+  assert.ok(!REMOTE_ACTIONS.has('phoneAnswer'));
+  for (const m of REMOTE_ACTIONS) assert.equal(typeof GameEngine.prototype[m], 'function', m);
+  engine.dispose();
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

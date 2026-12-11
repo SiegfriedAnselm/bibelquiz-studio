@@ -227,6 +227,21 @@ Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspie
 Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys.
 Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
 
+### 📲 Moderatoransicht auf dem Tablet
+
+Mit der **Desktop-App** kannst du die komplette Moderatoransicht auf ein **Tablet** (oder Handy) holen und damit durch die Reihen gehen:
+Lösungen, Notizen, Zusatzhilfe und Live-Tipps, Richtig/Falsch, Handy-Antworten, Punkte, Timer, Intro und Siegerehrung – alles wie am Laptop.
+
+**Verbinden:** Im Spiel oben auf **📲 Tablet** klicken. Es erscheint ein eigener **Moderator-QR-Code** – nur am Laptop, nie auf dem Beamer.
+Mit dem Tablet scannen (Tablet und Laptop im **selben WLAN**). Ist das Tablet verbunden, steht oben **📲 Tablet ✔**.
+
+- Das Spiel läuft weiter **am Laptop**: Ton, Beamer und Speichern bleiben dort. Jeder Knopf auf dem Tablet wird am Laptop ausgeführt, beide zeigen immer denselben Stand.
+- Du kannst Laptop und Tablet gleichzeitig benutzen, auch mehrere Tablets.
+- Die Adresse enthält einen **geheimen Schlüssel**. Ohne ihn (z. B. über den normalen Handy-QR-Code) sieht niemand die Lösungen.
+  Der Schlüssel bleibt gleich – nach einem Neustart des Laptops verbindet sich das Tablet von selbst wieder, sobald ein Spiel läuft. Seite am Tablet einfach offen lassen (oder als Lesezeichen speichern).
+- Im **Einzelbildschirm** gibt es den Knopf nicht (das Publikum sähe den QR-Code). Wurde das Tablet aber schon einmal gekoppelt, funktioniert es dort auch.
+- Läuft am Laptop gerade kein Spiel, zeigt das Tablet „Am Laptop ist gerade kein Spiel offen“ und wartet.
+
 ### 🔢 Schätzfragen mit Zahlenstrahl
 
 Bei einer Schätzfrage stehen in der Moderation Eingabefelder für die **Tipps der Teams**. Der Beamer zeigt vorher nur, *wer* schon getippt hat.

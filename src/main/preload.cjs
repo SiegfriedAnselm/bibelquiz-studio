@@ -59,4 +59,22 @@ contextBridge.exposeInMainWorld('studio', {
     return () => ipcRenderer.removeListener('phone:action', handler);
   },
   onPhoneClients: listen('phone:clients'),
+
+  // Moderator-Tablet (Fernbedienung über das WLAN)
+  startModerator: () => ipcRenderer.invoke('mod:start'),
+  modState: (kind, value) => ipcRenderer.send('mod:state', kind, value),
+  onModCall: (fn) => {
+    const handler = async (_e, msg) => {
+      let result;
+      try {
+        result = await fn(msg);
+      } catch (err) {
+        result = { ok: false, error: String(err?.message || err) };
+      }
+      ipcRenderer.send('phone:reply', msg.id, result);
+    };
+    ipcRenderer.on('mod:call', handler);
+    return () => ipcRenderer.removeListener('mod:call', handler);
+  },
+  onModClients: listen('mod:clients'),
 });

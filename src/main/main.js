@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Library } from './library.js';
 import { GameStore } from './games.js';
 import QRCode from 'qrcode';
-import { PhoneServer } from './phones.js';
+import { PhoneServer, newModToken } from './phones.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -165,25 +165,46 @@ async function capture(win, file) {
 
 // ---------------------------------------------------------------- Handys
 
-/** Handy-Server: Aktionen der Handys gehen an die Moderation, die Antwort geht zurück ans Handy. */
-function phoneServer() {
+/** Nachricht an die Moderation im Hauptfenster schicken und auf ihre Antwort warten. */
+function askMain(channel, msg, ms = 4000) {
+  return new Promise((resolve) => {
+    if (!mainWin || mainWin.isDestroyed()) return resolve({ ok: false, error: 'Das Quiz ist gerade nicht offen.' });
+    const id = ++phoneSeq;
+    const timer = setTimeout(() => {
+      phoneReplies.delete(id);
+      resolve({ ok: false, error: 'Das Quiz antwortet gerade nicht.' });
+    }, ms);
+    phoneReplies.set(id, (result) => {
+      clearTimeout(timer);
+      phoneReplies.delete(id);
+      resolve(result);
+    });
+    mainWin.webContents.send(channel, { id, ...msg });
+  });
+}
+
+/** Schlüssel für das Moderator-Tablet – bleibt gespeichert, damit das Tablet nach einem Neustart nicht neu scannen muss. */
+async function modToken() {
+  const file = path.join(app.getPath('userData'), 'moderator-schluessel.txt');
+  const saved = (await fs.readFile(file, 'utf8').catch(() => '')).trim();
+  if (saved.length >= 16) return saved;
+  const token = newModToken();
+  await fs.writeFile(file, token).catch(() => {});
+  return token;
+}
+
+/**
+ * Handy-Server: Aktionen der Handys gehen an die Moderation, die Antwort geht zurück ans Handy.
+ * Derselbe Server bedient auch das Moderator-Tablet.
+ */
+async function phoneServer() {
   phones ||= new PhoneServer({
-    onAction: (msg) =>
-      new Promise((resolve) => {
-        if (!mainWin || mainWin.isDestroyed()) return resolve({ ok: false, error: 'Das Quiz ist gerade nicht offen.' });
-        const id = ++phoneSeq;
-        const timer = setTimeout(() => {
-          phoneReplies.delete(id);
-          resolve({ ok: false, error: 'Das Quiz antwortet gerade nicht.' });
-        }, 4000);
-        phoneReplies.set(id, (result) => {
-          clearTimeout(timer);
-          phoneReplies.delete(id);
-          resolve(result);
-        });
-        mainWin.webContents.send('phone:action', { id, ...msg });
-      }),
+    onAction: (msg) => askMain('phone:action', msg),
     onClients: (counts) => mainWin?.webContents.send('phone:clients', counts),
+    modToken: await modToken(),
+    onModCall: (msg) => askMain('mod:call', msg, 15000),
+    onModClients: (n) => mainWin?.webContents.send('mod:clients', n),
+    mediaFile: (quizId, rel) => library.mediaPath(quizId, rel),
   });
   return phones;
 }
@@ -261,13 +282,23 @@ function registerIpc() {
   ipcMain.on('beamer:key', (_e, key) => mainWin?.webContents.send('beamer:key', key));
 
   ipcMain.handle('phone:start', async () => {
-    const server = phoneServer();
+    const server = await phoneServer();
     const { url } = await server.start();
     const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
     return { url, qr, clients: server.counts() };
   });
   ipcMain.on('phone:state', (_e, view) => phones?.setState(view));
   ipcMain.on('phone:reply', (_e, id, result) => phoneReplies.get(id)?.(result));
+
+  // Moderator-Tablet
+  ipcMain.handle('mod:start', async () => {
+    const server = await phoneServer();
+    await server.start();
+    const url = server.modUrl;
+    const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
+    return { url, qr, clients: server.modCount() };
+  });
+  ipcMain.on('mod:state', (_e, kind, value) => phones?.setMod(kind, value));
 
   ipcMain.handle('window:fullscreen', (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
