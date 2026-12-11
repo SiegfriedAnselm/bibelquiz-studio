@@ -455,17 +455,17 @@
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Falle B: Reihenfolge vertauscht. Falle D: Der Rabe fehlt.",
+          "notes": "Falle B: Gleiche Vögel, aber Reihenfolge vertauscht. Falle C: Der Rabe bringt den Zweig. Falle D: Der Rabe fehlt. Der Rabe „flog hin und her, bis das Wasser vertrocknet war“ (V. 7) – zurück in die Arche kam er nicht.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "Erst ein Rabe, der hin und her fliegt, bis das Wasser vertrocknet ist; dann eine Taube, die zurückkommt, beim zweiten Mal ein Olivenblatt bringt und beim dritten Mal wegbleibt.",
+              "Erst ein Rabe, der hin und her fliegt und nicht zurückkommt; danach eine Taube, die mit einem Olivenblatt zurückkommt.",
               "Erst eine Taube, die mit einem Olivenblatt zurückkommt; danach ein Rabe, der nicht mehr zurückkehrt.",
               "Erst eine Taube, die zurückkommt, dann ein Rabe mit einem Olivenzweig im Schnabel; beim dritten Mal bleibt die Taube weg.",
-              "Nur Tauben: Die erste kommt zurück, die zweite bringt ein Olivenblatt, die dritte bleibt weg – einen Raben gibt es nicht."
+              "Nur Tauben: Die erste kommt zurück, die zweite bringt ein Olivenblatt, die dritte bleibt weg."
             ],
             "correct": 0
           },
