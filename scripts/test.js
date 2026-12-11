@@ -103,7 +103,8 @@ await test('Weihnachtsquiz: Entweder-Oder mit 4 Möglichkeiten, immer 300 Punkte
     const song = q.prompt.match(/Lied „([^“]+)“/)?.[1].toLowerCase();
     if (song) assert.ok(!titles.some((t) => t.startsWith(song.split(',')[0])), `Lied schon in „Welches Lied?“: ${song}`);
   }
-  assert.equal(cat.questions.filter((q) => /Lied „/.test(q.prompt)).length, 3);
+  const letters = [...cat.questions, ...cat.kidsQuestions].map((q) => q.choice.correct);
+  assert.ok(new Set(letters).size >= 3, 'Lösungen gut durchgemischt (nicht immer derselbe Buchstabe)');
 });
 
 await test('Weihnachtsquiz: keine Frage und keine Antwort kommt doppelt vor', () => {

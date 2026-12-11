@@ -406,126 +406,145 @@
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Lied „Kommet, ihr Hirten“: Mit welchen Worten endet die 1. Strophe?",
-          "answer": "„… den Gott zum Heiland euch hat erkoren. Fürchtet euch nicht!“",
-          "reference": "Text: Karl Riedel, nach einem Weihnachtslied aus Böhmen",
-          "bonus": null,
+          "prompt": "Hesekiel soll lange auf der Seite liegen und dabei ein besonderes Brot essen:\n„Nimm du dir auch Weizen und … und tue sie in ein einziges Geschirr und bereite dir Brot daraus, solange du auf der Seite liegen musst; 390 Tage lang sollst du davon essen.“\nWelche Angabe zu Hesekiel 4 stimmt NICHT?",
+          "answer": "Es ist umgekehrt: 390 Tage auf der linken Seite für das Haus Israel, danach 40 Tage auf der rechten Seite für das Haus Juda.",
+          "reference": "Hesekiel 4,4–11",
+          "bonus": {
+            "points": 100,
+            "question": "Welche Zutat steht in Hesekiel 4,9 NICHT im Brot: Gerste, Hirse, Roggen oder Spelt?",
+            "answer": "Roggen – im Vers stehen Weizen, Gerste, Bohnen, Linsen, Hirse und Spelt."
+          },
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Falle: „Halleluja!“ ist das Ende der 2. Strophe, „Ehre sei Gott!“ das der 3. Strophe. Quelle: Lieder-Ordner, Kategorie Weihnachten.",
+          "notes": "Zitat nach Schlachter 2000; im Overlay steht Luther 1912 („zwanzig Lot“ statt 20 Schekel, „das sechste Teil vom Hin“). Je Tag ein Jahr (V. 6).",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "„Halleluja!“",
-              "„Ehre sei Gott!“",
-              "„Fürchtet euch nicht!“",
-              "„Kommet und seht!“"
+              "Die Mischung aus sechs Zutaten soll er essen, solange er auf der Seite liegt – 390 Tage lang.",
+              "Seine tägliche Essensration ist abgewogen: 20 Schekel.",
+              "Die 390 Tage gelten für die Schuld des Hauses Juda, die 40 Tage für das Haus Israel.",
+              "Auch sein Trinkwasser ist abgemessen: ein Sechstel Hin am Tag."
             ],
             "correct": 2
           },
+          "passage": "Hesekiel 4,4–11",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "linke Seite",
+            "Missetat des Hauses Israel tragen",
+            "rechte Seite",
+            "Missetat des Hauses Juda vierzig Tage lang"
+          ]
         },
         {
           "id": "q_e02",
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Hagar floh vor Sara in die Wüste. Dort begegnete ihr der Engel des HERRN. Welchen Namen gab Hagar daraufhin Gott?",
-          "answer": "„Du Gott siehst mich.“ (heute meist: „Du bist ein Gott, der mich sieht.“)",
-          "reference": "1. Mose 16,13",
+          "prompt": "Nach der Sintflut lässt Noah Vögel aus der Arche fliegen, um zu sehen, ob das Wasser abgenommen hat. Wie lief das ab?",
+          "answer": "Erst der Rabe (flog hin und her), dann dreimal eine Taube: zurück ohne Ruheplatz – zurück mit frischem Olivenblatt – kam nicht wieder.",
+          "reference": "1. Mose 8,6–12",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Falle: Ihr Sohn sollte Ismael heißen, „denn der HERR hat dein Elend erhört“ (V. 11) – Ismael bedeutet „Gott hört“. Hagar sagt aber „siehst“ (Jahreslosung 2023: „Du bist ein Gott, der mich sieht“).",
+          "notes": "Falle B: Reihenfolge vertauscht. Falle D: Der Rabe fehlt.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "„Du Gott siehst mich.“",
-              "„Du Gott hörst mich.“",
-              "„Du Gott kennst mich.“",
-              "„Du Gott findest mich.“"
+              "Erst ein Rabe, der hin und her fliegt, bis das Wasser vertrocknet ist; dann eine Taube, die zurückkommt, beim zweiten Mal ein Olivenblatt bringt und beim dritten Mal wegbleibt.",
+              "Erst eine Taube, die mit einem Olivenblatt zurückkommt; danach ein Rabe, der nicht mehr zurückkehrt.",
+              "Erst eine Taube, die zurückkommt, dann ein Rabe mit einem Olivenzweig im Schnabel; beim dritten Mal bleibt die Taube weg.",
+              "Nur Tauben: Die erste kommt zurück, die zweite bringt ein Olivenblatt, die dritte bleibt weg – einen Raben gibt es nicht."
             ],
             "correct": 0
           },
-          "passage": "1. Mose 16,11–13",
+          "passage": "1. Mose 8,6–12",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "ließ einen Raben ausfliegen",
+            "ein Ölblatt hatte sie abgebrochen",
+            "die kam nicht wieder zu ihm"
+          ]
         },
         {
           "id": "q_e03",
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Lied „Freude, große Freude“, 4. Strophe:\n„… Singt mit uns ein Freudenlied, vor dem Heiland niederkniet: …“\nWie geht es weiter?",
-          "answer": "„Er hat uns aus unsrer Nacht in sein helles Licht gebracht.“",
-          "reference": "Text: Magret Birkenfeld",
+          "prompt": "Die Weisen aus dem Morgenland und König Herodes: Was berichtet Matthäus 2?",
+          "answer": "Herodes ließ alle Jungen in Bethlehem und Umgebung töten, die zwei Jahre und jünger waren (Mt 2,16).",
+          "reference": "Matthäus 2,11–16",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "„wunderbares Licht“ klingt nach 1. Petrus 2,9 – steht aber nicht im Lied. Quelle: Lieder-Ordner, Kategorie Weihnachten.",
+          "notes": "Falle A: Die Weisen kommen zuerst nach Jerusalem zu Herodes (V. 1–2) und ziehen dann auf einem anderen Weg heim (V. 12). Falle B: Die Weisen verraten den Ort nicht – darum lässt Herodes alle Jungen töten. Falle D: Gott befiehlt ihnen im Traum, nicht zu Herodes zurückzukehren.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "„Er hat uns aus dunkler Nacht in sein helles Licht gebracht.“",
-              "„Er hat uns aus unsrer Nacht in sein wunderbares Licht gebracht.“",
-              "„Er hat uns in dunkler Nacht Gottes helles Licht gebracht.“",
-              "„Er hat uns aus unsrer Nacht in sein helles Licht gebracht.“"
+              "Der Stern führt die Weisen direkt nach Bethlehem; erst auf dem Heimweg kommen sie bei Herodes in Jerusalem vorbei.",
+              "Herodes erfährt von den Weisen, wo das Kind ist, und schickt Soldaten genau zu diesem Haus.",
+              "Die Weisen kehren auf dem Rückweg zu Herodes zurück, um ihm den Ort des Kindes zu melden.",
+              "Herodes lässt in Bethlehem und Umgebung alle Jungen töten, die zwei Jahre und jünger sind – nach der Zeit, die er von den Weisen erfragt hatte."
             ],
             "correct": 3
           },
+          "passage": "Matthäus 2,11–16",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "die da zweijährig und darunter waren"
+          ]
         },
         {
           "id": "q_e04",
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Nach der Eroberung von Jericho nahm Achan heimlich etwas von der Beute und vergrub es in seinem Zelt. Was genau war es?",
-          "answer": "Ein köstlicher babylonischer Mantel, 200 Silberlinge und eine goldene Stange, 50 Lot schwer.",
-          "reference": "Josua 7,21",
+          "prompt": "Die Kundschafter bringen aus dem Tal Eschkol Früchte als Beweis mit, wie fruchtbar das Land ist. Welche?",
+          "answer": "Eine Rebe mit einer Weintraube – so groß, dass zwei Männer sie an einer Stange trugen –, dazu Granatäpfel und Feigen.",
+          "reference": "4. Mose 13,23",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Neuere Bibeln: 200 Schekel Silber und ein Goldbarren von 50 Schekel – das ist dasselbe.",
+          "notes": "„Milch und Honig“ (V. 27) ist nur die Beschreibung des Landes, keine mitgebrachte Frucht.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "Babylonischer Mantel, 50 Silberlinge, Goldstange von 200 Lot",
-              "Ägyptischer Mantel, 200 Silberlinge, Goldstange von 50 Lot",
-              "Babylonischer Mantel, 200 Silberlinge, Goldstange von 50 Lot",
-              "Babylonischer Mantel, 100 Silberlinge, Goldstange von 50 Lot"
+              "Eine Weintraube, Olivenzweige und Datteln",
+              "Eine Weintraube, Granatäpfel und Feigen",
+              "Eine Weintraube, Feigen und Mandeln",
+              "Eine Weintraube, Granatäpfel und Honigwaben"
             ],
-            "correct": 2
+            "correct": 1
           },
-          "passage": "Josua 7,20–21",
+          "passage": "4. Mose 13,23",
           "sheet": null,
           "sheetPages": [],
           "marks": [
-            "babylonischen Mantel",
-            "zweihundert Silberlinge",
-            "goldene Stange, fünfzig Lot"
+            "Weintraube",
+            "Granatäpfel und Feigen"
           ]
         },
         {
@@ -533,30 +552,36 @@
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Lied „Ich steh an deiner Krippe hier“ (P. Gerhardt), 1. Strophe:\n„Nimm hin, es ist mein Geist und Sinn, …“\nWie geht es weiter?",
-          "answer": "„Herz, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
-          "reference": "Text: Paul Gerhardt",
+          "prompt": "Was war nach Hebräer 9,4 in der Bundeslade selbst aufbewahrt?",
+          "answer": "Der goldene Krug mit dem Manna, der Stab Aarons, der gesprosst hatte, und die Tafeln des Bundes.",
+          "reference": "Hebräer 9,4",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Quelle: Lieder-Ordner, Kategorie Weihnachten (Noten Nr. 333).",
+          "notes": "Falle A: Das goldene Räucherfass wird im selben Vers genannt – aber neben der Lade, nicht darin.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "„Herz, Seel und Mut, nimm alles an, und lass dir’s wohlgefallen.“",
-              "„Leib, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
-              "„Herz, Seel und Mut, nimm alles hin, und lass dir’s wohlgefallen.“",
-              "„Herz, Seel und Mut, nimm alles hin, und lass es dir gefallen.“"
+              "Die Tafeln des Bundes, das goldene Räucherfass und der Stab Aarons, der gesprosst hatte",
+              "Die Tafeln des Bundes, die eherne Schlange und der Krug mit dem Manna",
+              "Der goldene Krug mit dem Manna, der Stab Aarons, der gesprosst hatte, und die Tafeln des Bundes",
+              "Der goldene Krug mit dem Manna, das Schwert Goliaths und die Tafeln des Bundes"
             ],
             "correct": 2
           },
+          "passage": "Hebräer 9,4",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "der goldene Krug mit dem Himmelsbrot",
+            "die Rute Aarons, die gegrünt hatte",
+            "die Tafeln des Testaments"
+          ]
         }
       ],
       "kidsQuestions": [
@@ -565,62 +590,67 @@
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Wie oft sollen wir einem anderen vergeben, der uns etwas Böses getan hat? Was sagt Jesus?",
-          "answer": "„Nicht siebenmal, sondern siebzigmal siebenmal“ – also immer wieder.",
-          "reference": "Matthäus 18,21–22",
+          "prompt": "Gott schickte zehn Plagen über Ägypten. Welche war NICHT dabei?",
+          "answer": "Schlangen – Frösche, Hagel und Heuschrecken gehören zu den zehn Plagen.",
+          "reference": "2. Mose 7–11",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "",
+          "notes": "Falle: Aarons Stab wurde vor dem Pharao zur Schlange (2. Mose 7,10) – das war aber keine Plage. Frösche: 2. Mose 7,26–8,11 (Luther 1912: 7,27), Hagel: Kap. 9, Heuschrecken: Kap. 10.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "Dreimal",
-              "Siebenmal",
-              "Zwölfmal",
-              "Siebzigmal siebenmal"
+              "Schlangen",
+              "Frösche",
+              "Hagel",
+              "Heuschrecken"
             ],
-            "correct": 3
+            "correct": 0
           },
-          "passage": "Matthäus 18,21–22",
+          "passage": "-",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": []
         },
         {
           "id": "q_e07",
           "type": "choice",
           "points": 300,
           "label": "",
-          "prompt": "Jesus trieb die Händler mit ihren Schafen und Rindern aus dem Tempel. Was hatte er dafür in der Hand?",
-          "answer": "Eine Peitsche (Geißel), die er selbst aus Stricken gemacht hatte.",
-          "reference": "Johannes 2,15",
+          "prompt": "Ein Prophet wird von Jungen als „Kahlkopf“ verspottet. Was passiert dann?",
+          "answer": "Elisa flucht ihnen im Namen des HERRN – zwei Bären kommen aus dem Wald und zerreißen 42 von ihnen.",
+          "reference": "2. Könige 2,23–24",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "",
+          "notes": "Falle C: Die Quelle mit Salz heilt Elisa direkt davor in Jericho (2. Kön 2,19–22). Schlachter 2000 sagt „zwei Bärinnen“.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
           "phoneMode": "auto",
           "choice": {
             "options": [
-              "Einen Hirtenstab",
-              "Einen Palmzweig",
-              "Eine Peitsche aus Stricken",
-              "Nichts – er rief nur laut"
+              "Elia ruft Bären herbei, die die Baalspriester vom Berg Karmel vertreiben.",
+              "Der Prophet lässt die Jungen von seinen Dienern in der Stadt einsperren, tut ihnen aber nichts.",
+              "Der Prophet heilt eine Quelle mit Salz, damit die Jungen sehen, dass Gott mit ihm ist.",
+              "Elisa flucht ihnen im Namen des HERRN, und zwei Bären kommen aus dem Wald."
             ],
-            "correct": 2
+            "correct": 3
           },
-          "passage": "Johannes 2,13–16",
+          "passage": "2. Könige 2,23–24",
           "sheet": null,
-          "sheetPages": []
+          "sheetPages": [],
+          "marks": [
+            "Kahlkopf, komm herauf!",
+            "zwei Bären aus dem Walde"
+          ]
         }
       ]
     },
