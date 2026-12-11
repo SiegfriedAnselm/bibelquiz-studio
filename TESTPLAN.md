@@ -42,6 +42,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Ohrwurm-Ausschnitte
    - [ ] Mit **P** einen Ausschnitt wiederholen
 5. [ ] **Presenter (Klicker):** Schaltet er mit Weiter/Zurück durch Hinweise und Antworten?
+   - [ ] Antwort zeigen, ohne Richtig/Falsch zu wählen, dann **Weiter**: Bleibt die Frage offen, leuchtet der Bewertungskasten orange? Nach **✘ Falsch** führt Weiter zum Brett.
 6. [ ] **Punkte:**
    - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
    - [ ] Frage mit Bonusfrage (Beispielquiz, Bibelwissen 300): Steht die Bonusfrage schon mit der Frage auf dem Beamer? Nach „Antwort zeigen“ weiter ohne Bonus-Antwort? Erscheint die Bonus-Antwort erst mit dem nächsten **Weiter**, und **Zurück** blendet sie wieder aus?

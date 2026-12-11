@@ -397,6 +397,7 @@ export class GameEngine {
       }
     } else if (cur.phase === 'answer') {
       if (q.bonus?.answer && !cur.bonusShown) cur.bonusShown = true; // Zusatzfrage erst auflösen
+      else if (this.needsJudging()) cur.nudge = Date.now(); // erst Richtig/Falsch – nicht ohne Punkte zurück zum Brett
       else return this.closeQuestion();
     }
     this.changed();
@@ -816,6 +817,20 @@ export class GameEngine {
     const j = this.game.current?.judge;
     if (e.auto && j && e.qid === this.game.current.qid) j.others = j.others.filter((id) => id !== e.teamId);
     this.changed();
+  }
+
+  /**
+   * Muss die offene Frage noch bewertet werden (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst)?
+   * Solange das so ist, führt „Weiter“ nicht zurück zum Brett. Von Hand gebuchte Punkte zählen auch als bewertet.
+   */
+  needsJudging() {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    if (!cur || !found || found.q.type === 'blitz') return false;
+    if (this.awardsForCurrent().length) return false;
+    if (cur.phone) return !cur.phone.done;
+    const st = judgeState(this.quiz, this.game);
+    return Boolean(st && !st.done);
   }
 
   /** Punkte, die beim aktuell offenen Feld schon gebucht wurden (für die Anzeige). */

@@ -358,7 +358,7 @@ await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte
   done();
 });
 
-await test('Bonusfrage: Antwort erst mit einem weiteren Weiter', () => {
+await test('Bonusfrage: Antwort erst mit einem weiteren Weiter, zum Brett erst nach Bewertung', () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',
     categories: [{ name: 'A', questions: [
@@ -384,10 +384,17 @@ await test('Bonusfrage: Antwort erst mit einem weiteren Weiter', () => {
   assert.equal(game.current.bonusShown, false);
   assert.equal(game.current.phase, 'answer');
   engine.next(); engine.next();
+  assert.equal(game.current.qid, 'q1'); // ohne Richtig/Falsch nicht zurück zum Brett
+  assert.equal(engine.needsJudging(), true);
+  engine.judge(false);
+  engine.next();
   assert.equal(game.current, null); // zurück am Brett
   assert.equal(game.played.q1, true);
   engine.openQuestion('q2');
-  engine.next(); engine.next(); engine.next();
+  engine.next(); engine.next();
+  assert.equal(game.current.phase, 'answer');
+  engine.awardCurrent(0, 1); // von Hand gebuchte Punkte zählen als bewertet
+  engine.next();
   assert.equal(game.current, null); // ohne Bonus-Antwort kein Extraschritt
   engine.dispose();
 });

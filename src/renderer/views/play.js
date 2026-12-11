@@ -365,7 +365,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
         reset,
       ];
     }
-    return h('div', { class: 'judge-box' }, ...body.filter(Boolean));
+    const open = cur.phase === 'answer' && engine.needsJudging();
+    return h('div', { class: `judge-box${open ? ' needs-judging' : ''}`, 'data-nudge': open ? cur.nudge || '' : '' },
+      open ? h('div', { class: 'judge-warn' }, '⚠ Erst bewerten – „Weiter“ geht sonst nicht zurück zum Brett.') : null,
+      ...body.filter(Boolean));
   }
 
   // ---------- Handys ----------
@@ -674,7 +677,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
       return { intro: '„Bereit?“ zeigen', ready: '▶ Countdown starten', running: '✔ Richtig', result: 'Ergebnis übernehmen', answer: 'Zurück zum Brett' }[cur.phase];
     }
     if (cur.phase === 'intro') return 'Frage zeigen';
-    if (cur.phase === 'answer') return q.bonus?.answer && !cur.bonusShown ? 'Bonus-Antwort zeigen' : 'Zurück zum Brett';
+    if (cur.phase === 'answer') {
+      if (q.bonus?.answer && !cur.bonusShown) return 'Bonus-Antwort zeigen';
+      return engine.needsJudging() ? 'Erst Richtig / Falsch wählen' : 'Zurück zum Brett';
+    }
     if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
     const reveal = cur.phone?.mode === 'input' && !cur.phone.done ? 'Auflösen – Punkte vergeben' : 'Antwort zeigen';
     if (q.type === 'audio') {

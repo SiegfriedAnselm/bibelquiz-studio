@@ -4,7 +4,7 @@
 import { judgeState } from './engine.js';
 
 export const KEY_HELP = [
-  ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, zurück zum Brett)'],
+  ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett – erst nach Richtig/Falsch)'],
   ['← / Bild↑', 'Einen Schritt zurück'],
   ['Esc', 'Zurück zum Brett'],
   ['Pfeiltasten + Enter', 'Am Brett: Feld auswählen und öffnen'],

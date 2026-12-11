@@ -123,6 +123,10 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
   - Sonst erscheint direkt die Antwort.
 - In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
 - Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
+- **Erst bewerten, dann zum Brett:** Solange eine Frage nicht bewertet ist (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst
+  oder Punkte von Hand vergeben), führt **Weiter** nicht zurück zum Brett. Stattdessen leuchtet der Bewertungskasten orange
+  und der Knopf heißt „Erst Richtig / Falsch wählen“. Wusste es keiner, klickst du **✘ Falsch**. Wer bewusst ohne Wertung
+  raus will, nimmt **⌂ Brett** bzw. **Esc**.
 
 ### 🎬 Kategorien-Intro
 
@@ -219,7 +223,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 
 | Taste | Wirkung |
 |---|---|
-| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett) |
+| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett – erst nach der Bewertung) |
 | ← / Bild↑ | Einen Schritt zurück |
 | Esc | Zurück zum Brett |
 | Pfeiltasten + Enter | Am Brett ein Feld auswählen und öffnen |
