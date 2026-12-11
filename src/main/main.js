@@ -29,6 +29,7 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac',
+  '.pdf': 'application/pdf',
 };
 
 // Medien eines Quiz werden über quiz://media/<quiz-id>/<pfad> geladen.
@@ -49,6 +50,7 @@ const webPreferences = {
   preload: path.join(__dirname, 'preload.cjs'),
   contextIsolation: true,
   sandbox: true,
+  plugins: true, // eingebauter PDF-Betrachter für Noten ohne Seitenbilder
 };
 const INDEX = path.join(APP_ROOT, 'src', 'renderer', 'index.html');
 

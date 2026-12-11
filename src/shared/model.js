@@ -124,6 +124,9 @@ export function categoryDescription(cat) {
  *  - estimate   { value } – Lösung der Schätzfrage als Zahl (für den Zahlenstrahl); leer = aus der Antwort lesen
  *  - choice     { options: [Text …], correct } – Entweder-Oder: vier (mindestens zwei) Möglichkeiten, correct = Nummer der richtigen (ab 0);
  *               answer ist dann die Erklärung zur Auflösung (leer = die richtige Möglichkeit)
+ *  - sheet      Medienpfad der Noten zum Lied (PDF oder Bild) – wird mit exportiert
+ *  - sheetPages Bilder der Notenseiten (für die Anzeige am Beamer; PDFs zeigt das Programm sonst im PDF-Betrachter)
+ *  - passage    Bibelstelle fürs Quellen-Overlay nach der Auflösung; leer = die Bibelstelle oben, „-“ = keine
  *  - song       { file, url, start, seconds } – Lied zur Auflösung: Audiodatei zum Abspielen und/oder Link (z. B. YouTube);
  *               start/seconds: ab dieser Stelle so lange spielen, danach ausblenden (seconds leer = bis zum Ende)
  */
@@ -145,6 +148,9 @@ export function createQuestion(type = 'standard', points = 100) {
     othersCanAnswer: false,
     extraHints: [],
     song: null,
+    sheet: null,
+    sheetPages: [],
+    passage: '',
     phoneMode: 'auto',
   };
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10] };
@@ -194,6 +200,9 @@ function normalizeQuestion(raw) {
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
   q.song = q.song && typeof q.song === 'object' ? normalizeSong(q.song) : null;
+  q.sheet = q.sheet ? String(q.sheet) : null;
+  q.sheetPages = Array.isArray(q.sheetPages) ? q.sheetPages.filter(Boolean).map(String) : [];
+  q.passage = String(q.passage ?? '');
   q.bonus = normalizeBonus(q.bonus);
   if (!PHONE_MODES[q.phoneMode]) q.phoneMode = 'auto';
   if (type === 'audio') q.audio = { file: null, start: 0, stages: [2, 4, 10], ...(raw.audio || {}) };
@@ -264,6 +273,8 @@ export function collectMedia(quiz) {
       add(q.image);
       add(q.audio?.file);
       add(q.song?.file);
+      add(q.sheet);
+      for (const p of q.sheetPages || []) add(p);
     }
   }
   return [...files];
@@ -324,6 +335,18 @@ export function songFile(q) {
 export function songUrl(q) {
   const url = String(q?.song?.url || '').trim();
   return /^https?:\/\//i.test(url) ? url : null;
+}
+
+/** Bibelstelle fürs Quellen-Overlay (eigene Angabe, sonst die Bibelstelle der Frage; „-“ = keine). */
+export function passageRef(q) {
+  const own = String(q?.passage || '').trim();
+  if (own === '-') return '';
+  return own || String(q?.reference || '').trim();
+}
+
+/** Ist die Noten-Datei ein PDF? */
+export function isPdf(rel) {
+  return /\.pdf$/i.test(String(rel || ''));
 }
 
 /** Text, der am Brett im Feld steht. */

@@ -2,7 +2,8 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText } from '../../shared/model.js';
+import { newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef } from '../../shared/model.js';
+import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
 import { SoundPlayer } from './sound.js';
@@ -164,6 +165,19 @@ export function judgeState(quiz, game) {
     done: Boolean(j.done),
   };
 }
+
+/** Was das Quellen-Overlay nach der Auflösung zeigen kann: Noten und/oder Bibelstelle. */
+export function questionSource(q) {
+  if (!q || q.type === 'blitz') return { sheet: false, passage: false, any: false };
+  const sheet = Boolean(q.sheet || q.sheetPages?.length);
+  const passage = hasPassage(passageRef(q));
+  // Notenseiten erscheinen zu zweit nebeneinander; mehr Seiten blättert „Weiter“ um
+  const groups = Math.max(1, Math.ceil((q.sheetPages?.length || 0) / SHEET_PAGES_PER_VIEW));
+  return { sheet, passage, any: sheet || passage, groups };
+}
+
+/** So viele Notenseiten zeigt das Overlay gleichzeitig. */
+export const SHEET_PAGES_PER_VIEW = 2;
 
 /** Wie viele Hinweise/Stufen hat die Frage (für "Weiter")? */
 export function stepCount(q) {
@@ -358,7 +372,7 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusShown: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusShown: false, source: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     this.game.finale = null;
     this.game.intro = null;
@@ -407,6 +421,10 @@ export class GameEngine {
       }
     } else if (cur.phase === 'answer') {
       if (q.bonus?.answer && !cur.bonusShown) cur.bonusShown = true; // Zusatzfrage erst auflösen
+      else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
+        cur.source = cur.sourceSeen = true;
+        cur.sourcePage = 0;
+      } else if (cur.source && (cur.sourcePage || 0) < questionSource(q).groups - 1) cur.sourcePage = (cur.sourcePage || 0) + 1;
       else if (this.needsJudging()) cur.nudge = Date.now(); // erst Richtig/Falsch – nicht ohne Punkte zurück zum Brett
       else return this.closeQuestion();
     }
@@ -418,7 +436,11 @@ export class GameEngine {
     const found = this.currentQuestion;
     if (!cur || !found) return;
     if (found.q.type === 'blitz') return; // Blitzrunde läuft nicht rückwärts
-    if (cur.phase === 'answer' && cur.bonusShown) cur.bonusShown = false;
+    if (cur.phase === 'answer' && cur.source && cur.sourcePage > 0) cur.sourcePage -= 1;
+    else if (cur.phase === 'answer' && cur.source) {
+      cur.source = false;
+      cur.sourceSeen = false;
+    } else if (cur.phase === 'answer' && cur.bonusShown) cur.bonusShown = false;
     else if (cur.phase === 'answer') cur.phase = 'question';
     else if (cur.phase === 'question' && cur.step > 0) cur.step -= 1;
     else if (cur.phase === 'question') cur.phase = 'intro';
@@ -853,6 +875,16 @@ export class GameEngine {
   awardsForCurrent() {
     const qid = this.game.current?.qid;
     return qid ? this.game.log.filter((e) => e.qid === qid) : [];
+  }
+
+  /** Noten/Bibelstelle nach der Auflösung ein- oder ausblenden (Taste B). */
+  toggleSource(force) {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    if (!cur || cur.phase !== 'answer' || !questionSource(found?.q).any) return;
+    cur.source = force ?? !cur.source;
+    cur.sourceSeen = true;
+    this.changed();
   }
 
   toggleScores(force) {

@@ -686,7 +686,7 @@ await test('Kategorien-Intro: Folien, Erklärungen und Blättern', () => {
 // ---------------------------------------------------------------- Handys
 
 const engineMod = await import('../src/renderer/game/engine.js');
-const { phoneState, phoneView } = engineMod;
+const { phoneState, phoneView, questionSource } = engineMod;
 const { phoneModeFor } = await import('../src/shared/model.js');
 
 function phoneEngine(questions, answerMode = 'team', jokers = []) {
@@ -887,6 +887,71 @@ await test('Entweder-Oder: Möglichkeiten, Lösung, Prüfung', async () => {
   assert.match(validateQuiz(read({ type: 'choice', choice: { options: ['nur eine', ''] } })).join(), /zwei Möglichkeiten/);
   assert.equal(phoneModeFor({ type: 'choice' }), 'off');
   assert.equal(phoneModeFor({ type: 'choice', phoneMode: 'inputAll' }), 'inputAll');
+});
+
+await test('Bibelstellen lesen und Text aus der Lutherbibel 1912 holen', async () => {
+  const b = await import('../src/shared/bible.js');
+  const m = await import('../src/shared/model.js');
+  assert.deepEqual(b.parseReference('Lukas 2,25–28; 2,36–38'), [
+    { book: 'Lukas', chapter: 2, from: 25, to: 28 }, { book: 'Lukas', chapter: 2, from: 36, to: 38 }]);
+  assert.deepEqual(b.parseReference('2. Mose 3,1; 2,18').map((p) => [p.book, p.chapter, p.from]), [['2. Mose', 3, 1], ['2. Mose', 2, 18]]);
+  assert.deepEqual(b.parseReference('Maleachi ca. 430 v. Chr.'), []);
+  assert.equal(b.hasPassage('Psalm 23'), true);
+  assert.equal(b.hasPassage('S. Reimer'), false);
+  assert.equal(b.hasPassage('Text: Paul Gerhardt'), false);
+  const bible = await b.loadBible();
+  assert.equal(bible.books.length, 66);
+  // Luther-Zählung (die Vorlage zählt wie die King-James-Bibel)
+  assert.match(b.passageText(bible, 'Micha 5,1')[0].verses[0].text, /^Und du Bethlehem Ephrata/);
+  assert.match(b.passageText(bible, 'Maleachi 3,23')[0].verses[0].text, /Elia/);
+  assert.match(b.passageText(bible, 'Jesaja 9,5')[0].verses[0].text, /^Denn uns ist ein Kind geboren/);
+  assert.match(b.passageText(bible, 'Joh 1,1')[0].verses[0].text, /^Im Anfang war das Wort/);
+  const long = b.passageText(bible, 'Psalm 119');
+  assert.equal(long[0].verses.length, b.MAX_VERSES);
+  assert.equal(long[0].cut, true);
+  assert.equal(long[0].title, 'Psalm 119,1–12');
+  assert.equal(m.passageRef({ reference: 'Jona 4,6', passage: '' }), 'Jona 4,6');
+  assert.equal(m.passageRef({ reference: 'Jona 4,6', passage: '-' }), '');
+  assert.equal(m.passageRef({ reference: 'Jona 4,6', passage: 'Jona 4,5–8' }), 'Jona 4,5–8');
+});
+
+await test('Quellen-Overlay: nach der Antwort erst Noten/Bibelstelle, dann zurück; Noten werden exportiert', () => {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [
+    { id: 'b1', points: 100, answer: 'x', reference: 'Jona 4,6' },
+    { id: 's1', points: 100, answer: 'Lied', reference: 'S. Reimer', sheet: 'media/lied.pdf', sheetPages: ['media/lied-1.jpg'] },
+    { id: 'n1', points: 100, answer: 'y', reference: 'ca. 400 Jahre' },
+  ] }] });
+  assert.deepEqual(collectMedia(quiz).sort(), ['media/lied-1.jpg', 'media/lied.pdf']);
+  assert.deepEqual(questionSource(quiz.categories[0].questions[1]), { sheet: true, passage: false, any: true, groups: 1 });
+  assert.equal(questionSource(quiz.categories[0].questions[2]).any, false);
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('b1'); engine.next(); engine.next();
+  assert.equal(game.current.phase, 'answer');
+  engine.judge(true);
+  engine.next();
+  assert.equal(game.current.source, true); // Bibelstelle
+  engine.back();
+  assert.equal(game.current.source, false);
+  engine.next();
+  assert.equal(game.current.source, true);
+  engine.toggleSource();
+  assert.equal(game.current.source, false);
+  engine.next();
+  assert.equal(game.current, null); // zurück zum Brett
+  quiz.categories[0].questions[1].sheetPages = ['a.jpg', 'b.jpg', 'c.jpg']; // 3 Seiten → 2 Ansichten
+  assert.equal(questionSource(quiz.categories[0].questions[1]).groups, 2);
+  engine.openQuestion('s1'); engine.next(); engine.next(); engine.judge(true);
+  engine.next(); assert.equal(game.current.sourcePage, 0);
+  engine.next(); assert.equal(game.current.sourcePage, 1);
+  engine.back(); assert.equal(game.current.sourcePage, 0);
+  engine.next(); engine.next();
+  assert.equal(game.current, null);
+  engine.openQuestion('n1'); engine.next(); engine.next(); engine.judge(true); engine.next();
+  assert.equal(game.current, null); // ohne Quelle direkt zurück
+  engine.dispose();
 });
 
 await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird erkannt', () => {

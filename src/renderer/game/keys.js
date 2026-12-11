@@ -4,7 +4,7 @@
 import { judgeState } from './engine.js';
 
 export const KEY_HELP = [
-  ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett – erst nach Richtig/Falsch)'],
+  ['Leertaste / → / Bild↓', 'Weiter (Frage, Hinweis, Ausschnitt, Antwort, Bonus-Antwort, Noten/Bibelstelle, zurück zum Brett – erst nach Richtig/Falsch)'],
   ['← / Bild↑', 'Einen Schritt zurück'],
   ['Esc', 'Zurück zum Brett'],
   ['Pfeiltasten + Enter', 'Am Brett: Feld auswählen und öffnen'],
@@ -20,6 +20,7 @@ export const KEY_HELP = [
   ['T', 'Timer starten/stoppen'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
   ['L', 'Lied zur Auflösung abspielen (ab Startstelle) / stoppen'],
+  ['B', 'Nach der Auflösung: Noten bzw. Bibelstelle ein/aus'],
   ['E / Umschalt + E', 'Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
   ['Q', 'Handys: QR-Code zum Mitspielen auf dem Beamer ein/aus'],
@@ -115,6 +116,9 @@ export function handleKey(engine, k, hooks = {}) {
     case 'Backspace':
       if (blitzRunning) engine.blitzStop();
       else if (!onBoard) engine.closeQuestion();
+      return true;
+    case 'KeyB':
+      if (!onBoard) engine.toggleSource();
       return true;
     case 'KeyZ':
       engine.undo();

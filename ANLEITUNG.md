@@ -251,6 +251,22 @@ leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst d
   auf Eintippen um, tippen die Teams auf dem Handy eine Möglichkeit an (zweimal antippen = einloggen); die richtige ist automatisch angekreuzt.
 - Gute Entweder-Oder-Fragen sind gemein: Beide Antworten klingen richtig, z. B. eine Liedzeile mit einem einzigen anderen Wort oder vertauschte Zahlen.
 
+### 📖 Noten und Bibelstelle nach der Auflösung
+
+Nach der Auflösung (erst richtig/falsch, dann ggf. die Bonus-Antwort) zeigt ein weiteres **Weiter** die Quelle als Overlay über der Antwort:
+
+- **Lieder:** die **Noten**. Im Editor unter *📖 Nach der Auflösung zeigen → Noten zum Lied* eine PDF (oder ein Bild) wählen.
+  Die Datei steckt im Quiz und wird **mit exportiert**. Für eine saubere Anzeige am Beamer kannst du zusätzlich **Seitenbilder** (JPG/PNG) hinzufügen –
+  ohne sie zeigt das Programm die PDF im eingebauten PDF-Betrachter. Es erscheinen höchstens zwei Seiten nebeneinander; hat ein Lied mehr, blättert **Weiter** um.
+- **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung).
+  Standard ist die Bibelstelle der Frage. Unter *Bibelstelle zum Einblenden* kannst du eine andere angeben (z. B. „Lukas 2,8–14“, mehrere mit „;“)
+  oder mit „-“ nichts zeigen. Gezeigt werden höchstens 12 Verse. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
+- Mit **B** blendest du das Overlay jederzeit ein und aus (auch in der Moderation: Knopf *🎼 Noten* / *📖 Bibelstelle*). **Zurück** schließt es wieder.
+- In der Editor-Vorschau gibt es dafür den Reiter **Noten** bzw. **Bibelstelle**.
+
+Im Weihnachtsquiz hat jede Bibelfrage eine passende Stelle und jede Liedfrage die Noten aus dem Lieder-Ordner bzw. den Evangeliumsklängen
+(die Noten nur in der eigenen Datei, nicht in der öffentlichen Vorlage).
+
 ### 📊 Punktestand und 🏆 Siegerehrung
 
 Der **Punktestand** (Taste **S**) zählt die Punkte sichtbar hoch, die Teams rutschen auf ihren neuen Platz, und der Führende trägt eine 👑.

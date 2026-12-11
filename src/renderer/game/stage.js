@@ -3,9 +3,10 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, passageRef, isPdf } from '../../shared/model.js';
+import { loadBible, passageText, hasPassage } from '../../shared/bible.js';
 import {
-  findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
+  SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, ranking, closestTeams, introSlides, extraLines,
   phoneState,
 } from './engine.js';
 
@@ -446,8 +447,58 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),
     );
+    if (cur.source) wrap.append(renderSource(q, mediaUrl, cur.sourcePage || 0));
   }
   return wrap;
+}
+
+// ---------------------------------------------------------------- Quellen-Overlay (Noten / Bibelstelle)
+
+let bible = null; // geladene Bibel (einmal je Fenster)
+
+/** Nach der Auflösung: Noten des Liedes und/oder der Bibeltext als Overlay über der Antwort. */
+function renderSource(q, mediaUrl, group = 0) {
+  const ref = hasPassage(passageRef(q)) ? passageRef(q) : '';
+  const all = q.sheetPages?.length ? q.sheetPages : q.sheet && !isPdf(q.sheet) ? [q.sheet] : [];
+  const first = Math.min(group, Math.max(0, Math.ceil(all.length / SHEET_PAGES_PER_VIEW) - 1)) * SHEET_PAGES_PER_VIEW;
+  const pages = all.slice(first, first + SHEET_PAGES_PER_VIEW);
+  const sheet = pages.length
+    ? h('div', { class: `src-sheet pages-${pages.length}` },
+        pages.map((p, i) => h('img', { src: mediaUrl(p), alt: `Notenseite ${first + i + 1}`, style: { '--d': `${0.15 + i * 0.12}s` } })),
+        all.length > pages.length ? h('div', { class: 'src-pageno' }, `Seite ${first + 1}${pages.length > 1 ? `–${first + pages.length}` : ''} von ${all.length}`) : null)
+    : q.sheet
+      ? h('div', { class: 'src-sheet pdf' }, h('iframe', { src: `${mediaUrl(q.sheet)}#toolbar=0&navpanes=0&view=FitV`, title: 'Noten' }))
+      : null;
+  const passage = ref ? h('div', { class: 'src-passage', 'data-passage': ref }) : null;
+  if (passage) {
+    if (bible) fillPassage(passage, ref);
+    else {
+      passage.append(h('p', { class: 'src-loading' }, 'Bibelstelle wird geladen …'));
+      loadBible().then((b) => {
+        bible = b;
+        // Die Bühne kann inzwischen neu gezeichnet sein – alle offenen Platzhalter füllen
+        for (const el of document.querySelectorAll('.src-passage[data-passage]')) fillPassage(el, el.dataset.passage);
+      });
+    }
+  }
+  return h('div', { class: `source-overlay${sheet && passage ? ' both' : ''}`, 'data-flip': `${q.id}:source` }, passage, sheet);
+}
+
+function fillPassage(el, ref) {
+  const parts = passageText(bible, ref);
+  if (!parts.length) {
+    el.remove();
+    return;
+  }
+  const chars = parts.reduce((n, p) => n + p.verses.reduce((m, v) => m + v.text.length, 0), 0);
+  el.classList.add(chars > 1100 ? 'long' : chars > 550 ? 'mid' : 'short');
+  el.replaceChildren(
+    ...parts.map((p) => h('section', {},
+      h('h3', {}, p.title),
+      h('p', {}, p.verses.map((v) => [h('sup', {}, String(v.n)), `${v.text} `]), p.cut ? '…' : ''),
+    )),
+    h('div', { class: 'src-version' }, bible.name),
+  );
 }
 
 // ---------------------------------------------------------------- Entweder-Oder

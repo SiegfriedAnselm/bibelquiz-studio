@@ -2,10 +2,12 @@
 import { h } from '../dom.js';
 import { renderStage, stageKey, startCountdownTicker, swapStage } from '../game/stage.js';
 import { keyInfo } from '../game/keys.js';
+import { loadBible } from '../../shared/bible.js';
 
 export async function showBeamer(root) {
   document.body.classList.add('beamer-body');
   startCountdownTicker();
+  loadBible();
   let quiz = null;
   let lastKey = null;
 

@@ -3,10 +3,11 @@ import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines,
+  introSlides, phoneState, phoneView, extraLines, questionSource,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
+import { loadBible } from '../../shared/bible.js';
 
 let active = null; // aktuell laufende Ansicht (zum Aufräumen beim Verlassen)
 
@@ -25,6 +26,7 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
   }
   const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
   startCountdownTicker();
+  loadBible(); // schon vorab laden – dann steht die Bibelstelle sofort da (und ist offline im Zwischenspeicher)
   // Wurde das Quiz seit dem letzten Spiel bearbeitet, kann die offene Frage fehlen.
   if (game.current && !findQuestion(quiz, game.current.qid)) game.current = null;
 
@@ -834,6 +836,9 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     if (cur.phase === 'intro') return 'Frage zeigen';
     if (cur.phase === 'answer') {
       if (q.bonus?.answer && !cur.bonusShown) return 'Bonus-Antwort zeigen';
+      const src = questionSource(q);
+      if (src.any && !cur.sourceSeen) return src.sheet ? '🎼 Noten zeigen' : '📖 Bibelstelle zeigen';
+      if (cur.source && (cur.sourcePage || 0) < src.groups - 1) return '🎼 Nächste Notenseiten';
       return engine.needsJudging() ? 'Erst Richtig / Falsch wählen' : 'Zurück zum Brett';
     }
     if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
@@ -854,6 +859,10 @@ export async function showPlay(root, quizId, { solo = false } = {}) {
     return h('div', { class: 'step-buttons' },
       h('button', { onclick: () => engine.back(), disabled: q.type === 'blitz' || cur.phase === 'intro' }, '◀ Zurück'),
       h('button', { class: 'primary grow', onclick: () => engine.next() }, `${nextLabel(q, cur)}  ▶`),
+      cur.phase === 'answer' && questionSource(q).any && cur.sourceSeen
+        ? h('button', { class: cur.source ? 'on' : '', onclick: () => engine.toggleSource(), title: 'B' },
+            questionSource(q).sheet ? '🎼 Noten' : '📖 Bibelstelle')
+        : null,
       h('button', { onclick: () => engine.closeQuestion(), title: 'Esc' }, '⌂ Brett'),
     );
   }

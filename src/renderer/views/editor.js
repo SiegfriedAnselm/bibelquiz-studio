@@ -2,13 +2,14 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS,
+  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, passageRef, isPdf,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
+import { hasPassage } from '../../shared/bible.js';
 import { renderStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
-import { SONG_FADE } from '../game/engine.js';
+import { SONG_FADE, questionSource } from '../game/engine.js';
 
 let active = null;
 
@@ -388,6 +389,7 @@ export async function showEditor(root, quizId) {
         field('Zusatzhilfe – nur bei Bedarf (optional)', linesInput(q, 'extraHints', 'z. B. die Liedzeilen vor dem letzten Hinweis:\nIhr Kinderlein, kommet, o kommet doch all!'),
           'Erscheint nicht mit „Weiter“. Beim Spielen blendest du die Zeilen nur ein, wenn keiner draufkommt (Taste E).'),
         songFields(q),
+        sourceFields(q),
         c.answerMode === 'all'
           ? h('p', { class: 'muted small' }, '👥 In dieser Kategorie antworten alle Teams – beim Spielen kreuzt du an, welche Teams richtig lagen.')
           : h('div', { class: 'sub-box' },
@@ -527,6 +529,56 @@ export async function showEditor(root, quizId) {
       touch();
     });
     return el;
+  }
+
+  /** Quellen-Overlay nach der Auflösung: Noten (PDF/Bild) und Bibelstelle. */
+  function sourceFields(q) {
+    q.sheetPages ||= [];
+    const name = (rel) => String(rel).replace(/^media\//, '');
+    const sheetRow = h('div', { class: 'media-field' },
+      q.sheet
+        ? isPdf(q.sheet)
+          ? h('a', { href: mediaUrl(q.sheet), target: '_blank', rel: 'noopener' }, `📄 ${name(q.sheet)}`)
+          : h('img', { src: mediaUrl(q.sheet), class: 'thumb', alt: '' })
+        : h('span', { class: 'muted small' }, 'keine Noten'),
+      h('button', {
+        onclick: async () => {
+          const rel = await upload('application/pdf,image/*');
+          if (!rel) return;
+          q.sheet = rel;
+          q.sheetPages = []; // Seitenbilder gehörten zur alten Datei
+          touch(); renderForm(); renderPreview();
+        },
+      }, q.sheet ? 'Ersetzen …' : 'PDF oder Bild wählen …'),
+      q.sheet ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { q.sheet = null; q.sheetPages = []; touch(); renderForm(); renderPreview(); } }, '✕') : null,
+    );
+    const pagesRow = h('div', { class: 'row' },
+      h('span', { class: 'muted small grow' },
+        q.sheetPages.length ? `🖼️ ${q.sheetPages.length} Seite(n) als Bild – so zeigt der Beamer die Noten.` : 'Seitenbilder (optional): ohne sie zeigt der Beamer die PDF im PDF-Betrachter.'),
+      h('button', {
+        class: 'small-btn',
+        onclick: async () => {
+          const rel = await upload('image/*');
+          if (!rel) return;
+          q.sheetPages.push(rel);
+          touch(); renderForm(); renderPreview();
+        },
+      }, '+ Seitenbild'),
+      q.sheetPages.length ? h('button', { class: 'small-btn', onclick: () => { q.sheetPages = []; touch(); renderForm(); renderPreview(); } }, 'Bilder entfernen') : null,
+    );
+    const status = h('span', {});
+    const showStatus = () => {
+      const ref = passageRef(q);
+      status.textContent = !ref ? 'Keine Bibelstelle.' : hasPassage(ref) ? `Zeigt: ${ref} (Lutherbibel 1912).` : `„${ref}“ ist keine lesbare Bibelstelle – es wird nichts gezeigt.`;
+    };
+    showStatus();
+    const passage = input(q, 'passage', { placeholder: q.reference ? `leer = ${q.reference}` : 'z. B. Lukas 2,8–14', onInput: () => { showStatus(); renderPreview(); } });
+    return h('div', { class: 'sub-box' },
+      h('div', { class: 'label' }, '📖 Nach der Auflösung zeigen (Weiter oder Taste B)'),
+      field('Noten zum Lied', h('div', {}, sheetRow, pagesRow), 'Die Datei wird mit exportiert.'),
+      field('Bibelstelle zum Einblenden', passage,
+        h('span', {}, 'Leer = die Bibelstelle oben. Mehrere mit „;“ trennen, „-“ = nichts zeigen. Höchstens 12 Verse. ', status)),
+    );
   }
 
   /** Lied zur Auflösung: Audiodatei und/oder Link (z. B. YouTube) – bei jedem Fragetyp. */
@@ -780,12 +832,15 @@ export async function showEditor(root, quizId) {
   function renderPreview() {
     const found = findQ();
     let current = null;
+    const hasSource = Boolean(found && questionSource(found.q).any);
+    if (previewPhase === 'source' && !hasSource) previewPhase = 'answer';
     if (found && previewPhase !== 'board') {
       const q = found.q;
       const blitz = q.type === 'blitz';
       current = {
         qid: q.id,
-        phase: blitz ? (previewPhase === 'answer' ? 'result' : 'ready') : previewPhase,
+        phase: blitz ? (previewPhase === 'answer' ? 'result' : 'ready') : previewPhase === 'source' ? 'answer' : previewPhase,
+        source: previewPhase === 'source',
         step: q.hints.length,
         audioStage: (q.audio?.stages?.length || 1) - 1,
         audioPlayingUntil: 0,
@@ -795,7 +850,8 @@ export async function showEditor(root, quizId) {
     const game = { teams: [], played: {}, log: [], kids: true, current, timer: null, showScores: false };
     const tab = (id, label) => h('button', { class: previewPhase === id ? 'on' : '', onclick: () => { previewPhase = id; renderPreview(); } }, label);
     regions.preview.replaceChildren(
-      h('div', { class: 'row preview-tabs' }, h('span', { class: 'muted small grow' }, 'Vorschau'), tab('board', 'Brett'), tab('question', 'Frage'), tab('answer', 'Antwort')),
+      h('div', { class: 'row preview-tabs' }, h('span', { class: 'muted small grow' }, 'Vorschau'), tab('board', 'Brett'), tab('question', 'Frage'), tab('answer', 'Antwort'),
+        hasSource ? tab('source', questionSource(found.q).sheet ? 'Noten' : 'Bibelstelle') : null),
       h('div', { class: 'preview' }, renderStage({ quiz, game, mediaUrl })),
     );
   }
