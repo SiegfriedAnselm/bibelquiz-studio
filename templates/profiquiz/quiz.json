@@ -3,7 +3,7 @@
   "version": 1,
   "id": "quiz_profi",
   "title": "Bibelquiz für Profis",
-  "templateVersion": 1,
+  "templateVersion": 2,
   "createdAt": "2026-12-10T00:00:00.000Z",
   "updatedAt": "2026-12-10T00:00:00.000Z",
   "settings": {
@@ -134,7 +134,9 @@
           "answer": "Barsillai",
           "reference": "2. Samuel 17,27–29; 19,32–41",
           "othersCanAnswer": true,
-          "phoneMode": "input"
+          "phoneMode": "input",
+          "passage": "2. Samuel 17,27–29; 19,31–40",
+          "notes": "Luther 1912 zählt die Verse in 2. Samuel 19 um einen Vers früher (19,31–40 statt 19,32–41)."
         },
         {
           "id": "pq_009",

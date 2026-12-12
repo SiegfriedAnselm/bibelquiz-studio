@@ -2879,4 +2879,286 @@ await test('Phase 2B.9 – ZIP-Prüfung: CRC32, uncompSize, Bounds, Local Header
   await assert.rejects(() => readZip(validZip, { maxTotalSize: 10 }), /zu groß/);
 });
 
+await test('Phase 3A.1 – matchSheetPhrases: Treffer, Silbentrennung, Umlaute, Mehrzeiler & Deduplizierung', async () => {
+  const { matchSheetPhrases, dedupeMarks } = await import('../src/shared/sheet-match.js');
+
+  // 1) Exakter Treffer + Umlaute/ß/Satzzeichen
+  const boxes1 = [
+    { text: 'Großer', x: 0.1, y: 0.2, w: 0.12, h: 0.03 },
+    { text: 'Herrscher,', x: 0.24, y: 0.2, w: 0.15, h: 0.03 },
+    { text: 'allmächtig!', x: 0.41, y: 0.2, w: 0.14, h: 0.03 },
+  ];
+  const r1 = matchSheetPhrases(boxes1, ['Grosser Herrscher', 'allmaechtig']);
+  assert.equal(r1.totalCount, 2);
+  assert.equal(r1.matchedCount, 2);
+  assert.equal(r1.marks.length, 2);
+  assert.ok(r1.marks[0].x <= 0.1 && r1.marks[0].x + r1.marks[0].w >= 0.39);
+  assert.ok(r1.marks[1].x <= 0.41 && r1.marks[1].x + r1.marks[1].w >= 0.55);
+
+  // 2) Silbentrennung Variante A: ["En-", "gel-", "stim-", "men"]
+  const sylA = [
+    { text: 'Hört', x: 0.05, y: 0.3, w: 0.08, h: 0.03 },
+    { text: 'En-', x: 0.16, y: 0.3, w: 0.06, h: 0.03 },
+    { text: 'gel-', x: 0.26, y: 0.3, w: 0.06, h: 0.03 },
+    { text: 'stim-', x: 0.36, y: 0.3, w: 0.08, h: 0.03 },
+    { text: 'men', x: 0.48, y: 0.3, w: 0.07, h: 0.03 },
+    { text: 'klingen', x: 0.60, y: 0.3, w: 0.11, h: 0.03 },
+  ];
+  const rA = matchSheetPhrases(sylA, ['Engelstimmen']);
+  assert.equal(rA.matchedCount, 1);
+  assert.equal(rA.marks.length, 1);
+  assert.ok(rA.marks[0].x <= 0.16 && rA.marks[0].x + rA.marks[0].w >= 0.55, 'alle 4 Silben-Boxen umfasst');
+
+  // 3) Silbentrennung Variante B: ["En", "-", "gel", "-", "stim", "-", "men"]
+  const sylB = [
+    { text: 'En', x: 0.10, y: 0.4, w: 0.05, h: 0.03 },
+    { text: '-', x: 0.16, y: 0.4, w: 0.02, h: 0.03 },
+    { text: 'gel', x: 0.19, y: 0.4, w: 0.06, h: 0.03 },
+    { text: '-', x: 0.26, y: 0.4, w: 0.02, h: 0.03 },
+    { text: 'stim', x: 0.29, y: 0.4, w: 0.07, h: 0.03 },
+    { text: '-', x: 0.37, y: 0.4, w: 0.02, h: 0.03 },
+    { text: 'men', x: 0.40, y: 0.4, w: 0.07, h: 0.03 },
+  ];
+  const rB = matchSheetPhrases(sylB, ['Engelstimmen']);
+  assert.equal(rB.matchedCount, 1);
+  assert.equal(rB.marks.length, 1);
+  assert.ok(rB.marks[0].x <= 0.10 && rB.marks[0].x + rB.marks[0].w >= 0.47, 'alle Silben + Bindestriche umfasst');
+
+  // 4) Mehrzeiler über zwei Notenzeilen → 2 getrennte Rechtecke (kein Riesenrechteck)
+  const twoLines = [
+    { text: 'Dann', x: 0.55, y: 0.20, w: 0.10, h: 0.03 },
+    { text: 'jauchzt', x: 0.67, y: 0.20, w: 0.14, h: 0.03 },
+    { text: 'mein', x: 0.83, y: 0.20, w: 0.10, h: 0.03 },
+    { text: 'Herz', x: 0.08, y: 0.45, w: 0.10, h: 0.03 },
+    { text: 'dir', x: 0.20, y: 0.45, w: 0.07, h: 0.03 },
+    { text: 'zu', x: 0.29, y: 0.45, w: 0.06, h: 0.03 },
+  ];
+  const rMulti = matchSheetPhrases(twoLines, ['Dann jauchzt mein Herz dir zu']);
+  assert.equal(rMulti.matchedCount, 1);
+  assert.equal(rMulti.marks.length, 2, 'je Zeile ein eigenes Rechteck');
+  assert.ok(rMulti.marks[0].h < 0.06 && rMulti.marks[1].h < 0.06, 'keine riesige Box über beide Zeilen');
+  assert.ok(rMulti.marks[0].y < 0.25 && rMulti.marks[1].y > 0.40);
+
+  // 5) Padding auf [0..1] geclampt + Deduplizierung gegen bestehende marks
+  const edge = [{ text: 'Allmachtswort', x: 0.001, y: 0.001, w: 0.2, h: 0.03 }];
+  const rEdge = matchSheetPhrases(edge, ['Allmachtswort']);
+  assert.equal(rEdge.marks.length, 1);
+  assert.ok(rEdge.marks[0].x >= 0 && rEdge.marks[0].y >= 0 && rEdge.marks[0].x + rEdge.marks[0].w <= 1);
+  const rDup = matchSheetPhrases(edge, ['Allmachtswort'], { existingMarks: rEdge.marks });
+  assert.equal(rDup.matchedCount, 1);
+  assert.equal(rDup.marks.length, 0, 'bereits vorhandene Markierung wird nicht dupliziert');
+  assert.equal(dedupeMarks(rEdge.marks, rEdge.marks).length, 0);
+});
+
+await test('Phase 3A.2 – parsePageRange & pdfPage in normalizeSheetPage', async () => {
+  const { parsePageRange, normalizeSheetPage } = await import('../src/shared/model.js');
+  assert.deepEqual(parsePageRange('1-3', 10), [1, 2, 3]);
+  assert.deepEqual(parsePageRange('2, 5-6', 10), [2, 5, 6]);
+  assert.deepEqual(parsePageRange('5-6, 2, 5', 10), [2, 5, 6]);
+  assert.deepEqual(parsePageRange('42', 50), [42]);
+  assert.deepEqual(parsePageRange('2–4', 10), [2, 3, 4]);
+  assert.deepEqual(parsePageRange('alle', 4), [1, 2, 3, 4]);
+  assert.deepEqual(parsePageRange('', 3), [1, 2, 3]);
+  assert.deepEqual(parsePageRange('1-99', 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(parsePageRange('abc', 10), []);
+  assert.deepEqual(parsePageRange('0, -3, 99, 5-2', 10), []);
+  assert.deepEqual(parsePageRange('1, xyz, 3', 5), [1, 3]);
+  assert.deepEqual(parsePageRange('1-3', 0), []);
+
+  const pWith = normalizeSheetPage({ file: 'media/a.jpg', w: 1000, h: 1400, pdfPage: 42, marks: [] });
+  assert.equal(pWith.pdfPage, 42);
+  const pWithout = normalizeSheetPage({ file: 'media/a.jpg', w: 1000, h: 1400, marks: [] });
+  assert.equal('pdfPage' in pWithout, false);
+});
+
+await test('Phase 3A.3 – Erweiterter validateQuiz-Checker & 0 Probleme in allen 3 Vorlagen', () => {
+  // 1) Doppelte Fragen & Antworten + Blitz-Duplikate + aufeinanderfolgende Blitz-Antworten
+  const qDup = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      {
+        name: 'Wissen',
+        questions: [
+          { type: 'standard', prompt: 'Wer baute die Arche?', answer: 'Noah' },
+          { type: 'standard', prompt: 'Wer baute die Arche?', answer: 'Der Noah' },
+        ],
+      },
+      {
+        name: 'Blitz',
+        questions: [
+          {
+            type: 'blitz',
+            blitz: {
+              items: [
+                { q: 'Wer war erster König?', a: 'Saul' },
+                { q: 'Wer war erster König?', a: 'Salomo' },
+                { q: 'Wer baute den Tempel?', a: 'Salomo' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const dupProblems = validateQuiz(qDup).join('\n');
+  assert.match(dupProblems, /Doppelte Frage/);
+  assert.match(dupProblems, /Doppelte Antwort/);
+  assert.match(dupProblems, /Doppelte Blitzfrage/);
+  assert.match(dupProblems, /aufeinanderfolgende Blitzfragen/);
+
+  // 2) Schätzen: answerMode !== 'all' & fehlende Lösungszahl
+  const qEst = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      {
+        name: 'Schätzen',
+        answerMode: 'team',
+        questions: [{ type: 'estimate', prompt: 'Wie viele?', answer: 'Sehr viele' }],
+      },
+    ],
+  });
+  const estProblems = validateQuiz(qEst).join('\n');
+  assert.match(estProblems, /Alle Teams/);
+  assert.match(estProblems, /Lösungszahl/);
+
+  // 3) Entweder-Oder: doppelte Optionen & ungültiger correct-Index
+  const qChoice = createQuiz('Test');
+  const cChoice = createCategory('EO');
+  const itemChoice = createQuestion('choice', 300);
+  itemChoice.prompt = 'Welche?';
+  itemChoice.choice = { options: ['Antwort A', 'Antwort A', 'Antwort B', ''], correct: 3 };
+  cChoice.questions.push(itemChoice);
+  qChoice.categories.push(cChoice);
+  const choiceProblems = validateQuiz(qChoice).join('\n');
+  assert.match(choiceProblems, /doppelte Möglichkeiten/);
+  assert.match(choiceProblems, /ungültige richtige Möglichkeit/);
+
+  // 4) Bibelstellen: ungültige passage & trailing Semikolon in reference (aber kein Fehlalarm bei freier Quellenangabe)
+  const qBible = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      {
+        name: 'Bibel',
+        questions: [
+          { type: 'standard', prompt: 'Frage 1', answer: 'A1', reference: 'Micha 5,1;', passage: 'UnbekanntesBuch 9,9' },
+          { type: 'standard', prompt: 'Frage 2', answer: 'A2', reference: '39 im Alten, 27 im Neuen Testament' },
+        ],
+      },
+    ],
+  });
+  const bibleProblems = validateQuiz(qBible);
+  assert.ok(bibleProblems.some((p) => /Semikolon/.test(p)));
+  assert.ok(bibleProblems.some((p) => /UnbekanntesBuch/.test(p)));
+  assert.ok(!bibleProblems.some((p) => /Feld 2/.test(p)), 'kein Fehlalarm bei freier Quellenangabe');
+
+  // 5) Noten-Markierungen: reveal mit hints + sheetPages aber 0 marks
+  const qSheet = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      {
+        name: 'Lieder',
+        questions: [
+          {
+            type: 'reveal',
+            prompt: 'Welches Lied?',
+            hints: ['Engelstimmen'],
+            answer: 'Testlied',
+            sheetPages: [{ file: 'media/p1.jpg', w: 1000, h: 1400, marks: [] }],
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(validateQuiz(qSheet).some((p) => /keine Markierungen/.test(p)));
+
+  // 6) Alle 3 eingebauten Vorlagen melden 0 Probleme
+  for (const name of ['beispielquiz', 'profiquiz', 'weihnachtsquiz']) {
+    const tpl = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', name, 'quiz.json'), 'utf8')));
+    assert.deepEqual(validateQuiz(tpl), [], `${name} muss 0 Probleme haben`);
+  }
+});
+
+await test('Phase 3A.4 – Vorlagen-Korrekturen: Weihnachtsquiz v17, Beispielquiz & Profi-Quiz (pq_029 & pq_008)', async () => {
+  const { passageText, loadBible } = await import('../src/shared/bible.js');
+  const { passageRef } = await import('../src/shared/model.js');
+  const bible = await loadBible();
+
+  // Weihnachtsquiz v17
+  const wq = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  assert.equal(wq.templateVersion, 17);
+  const findW = (id) => wq.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]).find((q) => q.id === id);
+  const e03 = findW('q_e03');
+  assert.match(e03.notes, /Falle C:/);
+  assert.doesNotMatch(e03.notes, /Falle D:/);
+  assert.doesNotMatch(e03.choice.options[1], /Haus/i, 'q_e03 Option B spoilert q_003 nicht');
+  const q004 = findW('q_004');
+  assert.equal(q004.reference, 'Micha 5,1');
+  assert.doesNotMatch(q004.notes, /alte Luther/i);
+  const e01 = findW('q_e01');
+  assert.match(e01.bonus.answer, /Spelt/);
+  assert.match(e01.bonus.answer, /Dinkel/);
+  assert.match(e01.notes, /Spelt/);
+  assert.match(e01.notes, /Dinkel/);
+  const blitzItems = wq.categories.find((c) => c.id === 'cat_blitz').questions.flatMap((q) => q.blitz.items);
+  assert.equal(blitzItems.length, 200);
+  assert.equal(blitzItems.filter((it) => /zöllner/i.test(it.q + ' ' + it.a) && /matthäus/i.test(it.q + ' ' + it.a)).length, 1);
+  assert.equal(blitzItems.filter((it) => /lazarus/i.test(it.q + ' ' + it.a) && /(vier|4)\s*tage/i.test(it.q + ' ' + it.a)).length, 1);
+
+  // Beispielquiz
+  const bq = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'beispielquiz', 'quiz.json'), 'utf8')));
+  assert.equal(bq.categories.find((c) => c.id === 'cat_schaetzen').answerMode, 'all');
+  const noahCount = bq.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions])
+    .flatMap((q) => (q.type === 'blitz' ? q.blitz.items.map((it) => `${it.q} ${it.a}`) : [`${q.prompt} ${q.answer}`]))
+    .filter((t) => /noah|arche/i.test(t)).length;
+  assert.equal(noahCount, 1, 'Noah/Arche nur noch 1× im Beispielquiz');
+
+  // Profi-Quiz: pq_029 & pq_008 mit Luther 1912
+  const pq = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'profiquiz', 'quiz.json'), 'utf8')));
+  const findP = (id) => pq.categories.flatMap((c) => c.questions).find((q) => q.id === id);
+  const pq029 = findP('pq_029');
+  const parts029 = passageText(bible, passageRef(pq029));
+  assert.equal(parts029.length, 2);
+  assert.equal(parts029[0].verses[0].n, 2);
+  assert.equal(parts029[1].verses[0].n, 19);
+  assert.match(parts029[0].verses[0].text, /Eichgrunde/);
+
+  const pq008 = findP('pq_008');
+  assert.equal(passageRef(pq008), '2. Samuel 17,27–29; 19,31–40');
+  const parts008 = passageText(bible, passageRef(pq008));
+  assert.equal(parts008.length, 2);
+  assert.equal(parts008[1].verses[0].n, 31);
+  assert.match(parts008[1].verses[0].text, /Barsillai/);
+});
+
+await test('Phase 3A.5 – Noten-Editor Auto-Markieren, PDF-Seiten-Picker & OCR-Fallback', async () => {
+  const sheetEditSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'sheet-edit.js'), 'utf8');
+  assert.match(sheetEditSrc, /Hinweise automatisch markieren/);
+  assert.match(sheetEditSrc, /autoMark/);
+  assert.match(sheetEditSrc, /Suche …/);
+
+  const editorSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'editor.js'), 'utf8');
+  assert.match(editorSrc, /export function pickPdfPages/);
+  assert.match(editorSrc, /Original-PDF danach entfernen/);
+  assert.match(editorSrc, /pdfPageCount/);
+  assert.match(editorSrc, /pdfTextBoxes/);
+  assert.match(editorSrc, /ocrImage/);
+  assert.match(editorSrc, /matchSheetPhrases/);
+
+  const pdfPagesSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'pdfpages.js'), 'utf8');
+  assert.match(pdfPagesSrc, /export async function pdfPageCount/);
+  assert.match(pdfPagesSrc, /export async function pdfTextBoxes/);
+
+  const preloadSrc = fs.readFileSync(path.join(root, 'src', 'main', 'preload.cjs'), 'utf8');
+  assert.match(preloadSrc, /ocr:image/);
+  const webSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'platform', 'web.js'), 'utf8');
+  assert.match(webSrc, /ocrImage/);
+
+  // OCR-Modul: sicherer Fallback auf Nicht-macOS oder fehlender Datei + korrekte Vision-Koordinatenumrechnung
+  const { ocrImageFile, visionRectToTopLeft } = await import('../src/main/ocr.js');
+  assert.deepEqual(await ocrImageFile('/nicht/vorhanden.jpg', { platform: 'linux' }), []);
+  assert.deepEqual(await ocrImageFile('/nicht/vorhanden.jpg', { platform: 'darwin' }), []);
+  const topLeft = visionRectToTopLeft({ x: 0.1, y: 0.2, w: 0.3, h: 0.05 });
+  assert.equal(Math.round(topLeft.y * 1000) / 1000, 0.75);
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

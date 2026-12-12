@@ -127,7 +127,7 @@ Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-K
 
 Für die **Blitzrunde** gibst du Fragen einzeln ein oder fügst viele auf einmal ein, eine pro Zeile im Format `Frage | Antwort`.
 
-Rechts siehst du eine **Vorschau** (Brett / Frage / Antwort) und unter **Prüfung** eine Liste offener Punkte, z. B. „Audiodatei fehlt“.
+Rechts siehst du eine **Vorschau** (Brett / Frage / Antwort) und unter **Prüfung** eine Liste offener Punkte (z. B. fehlende Antworten/Audios, doppelte Fragen/Antworten, aufeinanderfolgende gleiche Blitz-Antworten, fehlendes „Alle Teams“ bei Schätz-Kategorien, doppelte Entweder-Oder-Optionen, nicht erkannte Bibelstellen oder unmarkierte Notenseiten).
 Unter **Einstellungen** stehen die Standardzeit der Blitzrunde und der Start- und Stopp-Ton.
 
 Alles wird automatisch gespeichert.
@@ -289,11 +289,12 @@ leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst d
 Nach der Auflösung (erst richtig/falsch, dann ggf. die Antwort der Zusatzfrage) zeigt ein weiteres **Weiter** die Quelle als Overlay über der Antwort:
 
 - **Lieder:** die **Noten**. Im Editor unter *📖 Nach der Auflösung zeigen → Noten zum Lied* eine PDF (oder ein Bild) wählen.
-  Eine **PDF wird automatisch in Seitenbilder umgewandelt** (Knopf *Seiten aus PDF erzeugen* für ältere Quizze). Die Dateien stecken im Quiz und werden **mit exportiert**.
+  Eine **PDF wird automatisch in Seitenbilder umgewandelt** (Knopf *Seiten aus PDF erzeugen* für ältere Quizze). Hat das PDF mehr als eine Seite, fragt ein Auswahldialog nach dem gewünschten **Seitenbereich** (z. B. `1-4` oder `42-43` oder `alle`) und bietet an, das **Original-PDF danach zu entfernen** (spart Speicherplatz, bei mehr als 6 Seiten vorangekreuzt). Die Dateien stecken im Quiz und werden **mit exportiert**.
   - **Ausschnitt wählen:** Auf das Vorschaubild einer Seite klicken (oder ✂️). Im Modus *✂️ Ausschnitt* einen Rahmen um die Notenzeilen ziehen, die gezeigt werden sollen –
     am Beamer erscheint dann nur dieser Ausschnitt, so groß wie möglich. *Ganze Seite* hebt den Ausschnitt wieder auf.
   - **Gelb markieren:** Nach dem Ausschnitt springt der Dialog in den Modus *🖍️ Markieren* (vergrößert auf den Ausschnitt). Rechtecke über die Wörter ziehen,
     die als Hinweis gegeben wurden (bei *Welches Lied?*) bzw. die die Lösung sind (bei *Entweder-Oder*) – oben im Dialog steht zur Erinnerung, was das war.
+    Mit **✨ Hinweise automatisch markieren** sucht das Programm die Hinweise auf der Seite (aus digitalem PDF-Text oder in der macOS-Desktop-App per Apple Vision OCR – inkl. Silbentrennung wie `En-gel-stim-men` und Zeilenumbrüchen) und setzt die Markierungen vor.
     ✕ an einer Markierung löscht sie. Am Beamer werden die Stellen nacheinander wie mit einem Textmarker gelb angestrichen.
   - Hochformatige Seiten erscheinen zu zweit nebeneinander, breite Ausschnitte einzeln; weitere Seiten blättert **Weiter** um. Mit ◀ ordnest du Seiten um, ✕ entfernt eine Seite (z. B. eine leere).
 - **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung).

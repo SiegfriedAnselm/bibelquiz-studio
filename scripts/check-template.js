@@ -15,6 +15,10 @@ for (const dir of fs.readdirSync(root).filter((d) => fs.statSync(path.join(root,
     failed = true;
     console.log(`  ✘ fehlende Medien: ${missing.join(', ')}`);
   }
-  for (const p of validateQuiz(quiz)) console.log(`  · ${p}`);
+  const problems = validateQuiz(quiz);
+  if (problems.length) {
+    failed = true;
+    for (const p of problems) console.log(`  ✘ ${p}`);
+  }
 }
 process.exit(failed ? 1 : 0);

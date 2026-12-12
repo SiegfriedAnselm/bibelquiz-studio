@@ -83,8 +83,8 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
 10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (Lutherbibel 1912) als Overlay? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
     Eine Liedfrage (Welches Lied?) auflösen: Erscheinen die Noten? Bei „Festlich sind geschmückt“ (3 Seiten): erst Seite 1–2, Weiter → Seite 3. Quiz exportieren und wieder importieren: Sind die Noten-PDFs dabei?
-10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine Noten-PDF wählen → werden Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
-    dann die Hinweiswörter gelb markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
+10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine mehrseitige Noten-PDF wählen → erscheint der Seiten-Auswahldialog (Bereich z. B. `1-2`, Option „Original-PDF danach entfernen“)? Werden exakt die gewählten Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
+    dann **✨ Hinweise automatisch markieren** testen (werden die Hinweiswörter inkl. Silbentrennung gelb markiert?) oder von Hand markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
     Normale Frage mit Bibelstelle (Weihnachtsquiz, Weihnachten 100): Ist „Augustus“ gelb markiert, ohne dass etwas eingetragen ist?
     Entweder-Oder mit Bibelstelle: Ist die richtige Möglichkeit im Bibeltext gelb markiert? Eigener Eintrag unter *Im Bibeltext gelb markieren* wird gefunden (Anzeige „gefunden: x von y“)?
 11. [ ] **Siegerehrung (G oder 🏆 Siegerehrung):** Mit Leertaste/Klicker Platz für Platz von hinten aufdecken.

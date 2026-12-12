@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('studio', {
   addMedia: (quizId, fileName, bytes) => ipcRenderer.invoke('media:add', quizId, fileName, bytes),
   readMedia: (quizId, relPath) => ipcRenderer.invoke('media:read', quizId, relPath),
   pruneMedia: (quizId) => ipcRenderer.invoke('media:prune', quizId),
+  ocrImage: (quizId, relPath) => ipcRenderer.invoke('ocr:image', quizId, relPath),
   saveFile: (fileName, bytes) => ipcRenderer.invoke('file:save', fileName, bytes),
   appInfo: () => ipcRenderer.invoke('app:info'),
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),

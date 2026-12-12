@@ -2,7 +2,7 @@
 import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
-  estimateValue, normalizeChoice, choiceLetter, CHOICE_POINTS, CHOICE_EARLY_BONUS, passageRef, isPdf, markPhrases,
+  estimateValue, normalizeChoice, choiceLetter, choiceCorrect, CHOICE_POINTS, CHOICE_EARLY_BONUS, passageRef, isPdf, markPhrases, parsePageRange,
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
@@ -32,6 +32,85 @@ export function convertQuestionType(q, type) {
     if (q.choice) fresh.choice = q.choice;
   }
   return fresh;
+}
+
+/**
+ * Kompakter Auswahldialog für mehrseitige PDFs: Seitenbereich (z. B. „1-4“ oder „42-43“)
+ * und Option, das Original-PDF nach dem Umwandeln zu entfernen. Liefert { pages, dropPdf } oder null.
+ */
+export function pickPdfPages(totalPages) {
+  const defaultRange = totalPages <= 6 ? `1-${totalPages}` : '1-4';
+  const defaultDrop = totalPages > 6;
+  return new Promise((resolve) => {
+    const close = (val) => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey, true);
+      resolve(val);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(null); }
+    };
+
+    const rangeInput = h('input', {
+      type: 'text',
+      class: 'pdf-range-input',
+      value: defaultRange,
+      placeholder: `z. B. ${defaultRange} oder 2, 5-6 oder alle`,
+    });
+    const dropCheck = h('input', { type: 'checkbox', checked: defaultDrop });
+    const statusText = h('p', { class: 'muted small' });
+    const okBtn = h('button', {
+      class: 'primary',
+      onclick: () => {
+        const pages = parsePageRange(rangeInput.value, totalPages);
+        if (pages.length) close({ pages, dropPdf: dropCheck.checked });
+      },
+    }, 'Seiten übernehmen');
+
+    const update = () => {
+      const pages = parsePageRange(rangeInput.value, totalPages);
+      okBtn.disabled = pages.length === 0;
+      if (!pages.length) {
+        statusText.textContent = `Bitte gültige Seitenzahlen zwischen 1 und ${totalPages} eingeben (z. B. 1-4 oder 42-43).`;
+      } else {
+        const preview = pages.length <= 8 ? pages.join(', ') : `${pages.slice(0, 6).join(', ')}, … (${pages[pages.length - 1]})`;
+        statusText.textContent = `${pages.length} Seite(n) ausgewählt: ${preview}`;
+      }
+    };
+    rangeInput.addEventListener('input', update);
+    rangeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !okBtn.disabled) {
+        e.preventDefault();
+        okBtn.click();
+      }
+    });
+
+    const overlay = h('div', { class: 'modal-overlay' },
+      h('div', { class: 'modal', role: 'dialog' },
+        h('h2', {}, 'PDF-Seiten auswählen'),
+        h('p', {}, `Das PDF hat ${totalPages} Seiten. Welche Seiten sollen übernommen werden?`),
+        h('label', { class: 'field' },
+          h('span', { class: 'field-label' }, 'Seitenbereich'),
+          rangeInput,
+          h('span', { class: 'hint' }, 'Einzelne Seiten mit Komma, Bereiche mit Bindestrich (z. B. „2, 5-6“ oder „alle“).'),
+        ),
+        statusText,
+        h('label', { class: 'check', style: { marginBottom: '1rem' } },
+          dropCheck,
+          h('span', {}, 'Original-PDF danach entfernen (spart Speicherplatz)'),
+        ),
+        h('div', { class: 'modal-buttons' },
+          h('button', { onclick: () => close(null) }, 'Abbrechen'),
+          okBtn,
+        ),
+      ),
+    );
+    update();
+    window.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+    rangeInput.focus();
+    rangeInput.select();
+  });
 }
 
 let active = null;
@@ -563,17 +642,36 @@ export async function showEditor(root, quizId) {
     const refresh = () => { touch(); renderForm(); renderPreview(); };
     let busy = null; // Fortschritt beim Umwandeln
 
-    /** PDF → Seitenbilder (ersetzt die bisherigen Seiten). */
-    async function convertPdf(bytes) {
-      const base = name(q.sheet).replace(/\.pdf$/i, '');
-      busy.textContent = 'PDF wird in Seitenbilder umgewandelt …';
+    /** PDF → Seitenbilder (mit Seiten-Auswahl bei mehr als 1 Seite; ersetzt die bisherigen Seiten). */
+    async function convertPdf(bytes, { baseName, freshFile = null } = {}) {
+      const base = (baseName || name(q.sheet || 'noten')).replace(/\.pdf$/i, '');
+      busy.textContent = 'PDF wird geprüft …';
       try {
-        const { pdfToImages } = await import('../pdfpages.js');
-        const imgs = await pdfToImages(bytes, { onPage: (n, all) => (busy.textContent = `PDF wird umgewandelt: Seite ${n} von ${all} …`) });
+        const { pdfPageCount, pdfToImages } = await import('../pdfpages.js');
+        const total = await pdfPageCount(bytes);
+        let selectedPages = [1];
+        let dropPdf = false;
+        if (total > 1) {
+          busy.textContent = '';
+          const picked = await pickPdfPages(total);
+          if (!picked) return;
+          selectedPages = picked.pages;
+          dropPdf = picked.dropPdf;
+        }
+        busy.textContent = 'PDF wird in Seitenbilder umgewandelt …';
+        const imgs = await pdfToImages(bytes, {
+          pages: selectedPages,
+          onPage: (idx, all, pdfPage) => (busy.textContent = `PDF wird umgewandelt: Seite ${pdfPage} (${idx} von ${all}) …`),
+        });
         const pages = [];
-        for (const [i, im] of imgs.entries()) {
-          const rel = await window.studio.addMedia(quiz.id, `${base}-seite${i + 1}.jpg`, im.bytes);
-          pages.push({ file: rel, w: im.w, h: im.h, crop: null, marks: [] });
+        for (const im of imgs) {
+          const rel = await window.studio.addMedia(quiz.id, `${base}-seite${im.pdfPage}.jpg`, im.bytes);
+          pages.push({ file: rel, w: im.w, h: im.h, pdfPage: im.pdfPage, crop: null, marks: [] });
+        }
+        if (dropPdf) {
+          q.sheet = null;
+        } else if (freshFile) {
+          q.sheet = await window.studio.addMedia(quiz.id, freshFile.name, bytes);
         }
         q.sheetPages = pages;
         notify(`${pages.length} Notenseite(n) erzeugt – jetzt Ausschnitt wählen und markieren (✂️).`);
@@ -588,10 +686,9 @@ export async function showEditor(root, quizId) {
       if (!file) return;
       if (file.size > 60 * 1024 * 1024) return notify('Die Datei ist größer als 60 MB – bitte eine kleinere Datei wählen.', 'error');
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (isPdf(file.name)) return convertPdf(bytes, { baseName: file.name, freshFile: file });
       const rel = await window.studio.addMedia(quiz.id, file.name, bytes);
       q.sheet = rel;
-      q.sheetPages = []; // Seitenbilder gehörten zur alten Datei
-      if (isPdf(rel)) return convertPdf(bytes);
       const { imageSize } = await import('../pdfpages.js');
       q.sheetPages = [{ file: rel, ...(await imageSize(mediaUrl(rel))), crop: null, marks: [] }];
       refresh();
@@ -606,6 +703,14 @@ export async function showEditor(root, quizId) {
       refresh();
     }
 
+    const sheetSearchPhrases = () => {
+      if (q.type === 'reveal') return (q.hints || []).map((x) => String(x).trim()).filter(Boolean);
+      if (q.type === 'choice') {
+        const right = choiceCorrect(q).trim();
+        return right ? [right] : [];
+      }
+      return markPhrases(q);
+    };
     const markHint = () => {
       if (q.type === 'choice') return markPhrases({ ...q, marks: [] }).join('');
       if (q.type === 'reveal') return q.hints.filter((x) => x.trim()).join('  ·  ');
@@ -614,8 +719,27 @@ export async function showEditor(root, quizId) {
     async function editPage(i) {
       const page = q.sheetPages[i];
       if (!page) return;
+      const phrases = sheetSearchPhrases();
+      const autoMark = phrases.length
+        ? async (existingMarks = []) => {
+            let boxes = [];
+            if (q.sheet && isPdf(q.sheet)) {
+              const bytes = await window.studio.readMedia(quiz.id, q.sheet);
+              if (bytes) {
+                const { pdfTextBoxes } = await import('../pdfpages.js');
+                boxes = await pdfTextBoxes(bytes, page.pdfPage || i + 1);
+              }
+            }
+            if (!boxes.length && window.studio.ocrImage) {
+              boxes = (await window.studio.ocrImage(quiz.id, page.file).catch(() => [])) || [];
+            }
+            if (!boxes.length) return { marks: [], matchedCount: 0, totalCount: phrases.length, noText: true };
+            const { matchSheetPhrases } = await import('../../shared/sheet-match.js');
+            return { ...matchSheetPhrases(boxes, phrases, { existingMarks }), noText: false };
+          }
+        : null;
       const { editSheetPage } = await import('./sheet-edit.js');
-      if (await editSheetPage(page, { mediaUrl, hint: markHint() })) {
+      if (await editSheetPage(page, { mediaUrl, hint: markHint(), autoMark })) {
         previewPhase = 'source';
         refresh();
       }
@@ -642,9 +766,11 @@ export async function showEditor(root, quizId) {
         ? isPdf(q.sheet)
           ? h('a', { href: mediaUrl(q.sheet), target: '_blank', rel: 'noopener' }, `📄 ${name(q.sheet)}`)
           : h('span', {}, `🖼️ ${name(q.sheet)}`)
-        : h('span', { class: 'muted small' }, 'keine Noten'),
-      h('button', { onclick: chooseSheet }, q.sheet ? 'Ersetzen …' : 'PDF oder Bild wählen …'),
-      q.sheet ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { q.sheet = null; q.sheetPages = []; refresh(); } }, '✕') : null,
+        : q.sheetPages.length
+          ? h('span', { class: 'muted small' }, `🖼️ ${q.sheetPages.length} Seitenbild(er) (ohne Original-PDF)`)
+          : h('span', { class: 'muted small' }, 'keine Noten'),
+      h('button', { onclick: chooseSheet }, q.sheet || q.sheetPages.length ? 'Ersetzen …' : 'PDF oder Bild wählen …'),
+      q.sheet || q.sheetPages.length ? h('button', { class: 'icon', title: 'Entfernen', onclick: () => { q.sheet = null; q.sheetPages = []; refresh(); } }, '✕') : null,
       busy,
     );
     const pagesRow = q.sheet || q.sheetPages.length

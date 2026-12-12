@@ -71,7 +71,8 @@ const werbinich = {
       'Ich war damals schon 80 Jahre alt.',
       'Der König wollte mich mit nach Jerusalem nehmen – ich wollte lieber in meiner Stadt sterben.',
       'An meiner Stelle zog Kimham mit König David.',
-    ], 'Barsillai', '2. Samuel 17,27–29; 19,32–41'),
+    ], 'Barsillai', '2. Samuel 17,27–29; 19,32–41',
+      { passage: '2. Samuel 17,27–29; 19,31–40', notes: 'Luther 1912 zählt die Verse in 2. Samuel 19 um einen Vers früher (19,31–40 statt 19,32–41).' }),
     reveal(400, 'Wer bin ich?', [
       'Ich war Kämmerer im Haus von König Zedekia.',
       'Ich stammte aus Kusch (Äthiopien).',
@@ -199,7 +200,7 @@ const quiz = {
   title: 'Bibelquiz für Profis',
   // Bei jeder inhaltlichen Änderung erhöhen: Dann wird das Quiz bei allen aktualisiert,
   // die es noch nicht selbst bearbeitet haben.
-  templateVersion: 1,
+  templateVersion: 2,
   createdAt: '2026-12-10T00:00:00.000Z',
   updatedAt: '2026-12-10T00:00:00.000Z',
   settings: { blitzSeconds: 45, sounds: { start: 'media/start.wav', stop: 'media/stop.wav' } },

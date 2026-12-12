@@ -21,7 +21,7 @@
         { "id": "q_wi3", "type": "standard", "points": 300, "prompt": "Welcher Prophet wurde in einem feurigen Wagen in den Himmel aufgenommen?", "answer": "Elia", "reference": "2. Könige 2,11", "bonus": { "points": 50, "question": "Wer hat es gesehen?", "answer": "Elisa (2. Könige 2,12)" } }
       ],
       "kidsQuestions": [
-        { "id": "q_wi_k1", "type": "standard", "points": 100, "prompt": "Was hat Noah gebaut?", "answer": "Eine Arche (ein großes Schiff)", "reference": "1. Mose 6,14" },
+        { "id": "q_wi_k1", "type": "standard", "points": 100, "prompt": "Welcher kleine Mann kletterte auf einen Baum, um Jesus zu sehen?", "answer": "Zachäus", "reference": "Lukas 19,2–4" },
         { "id": "q_wi_k2", "type": "standard", "points": 200, "prompt": "Welches Tier hat mit Bileam gesprochen?", "answer": "Ein Esel", "reference": "4. Mose 22,28" }
       ]
     },
@@ -73,7 +73,7 @@
             "items": [
               { "q": "Erstes Buch der Bibel?", "a": "1. Mose (Genesis)" },
               { "q": "Wie viele Jünger hatte Jesus?", "a": "12" },
-              { "q": "Wer baute die Arche?", "a": "Noah" },
+              { "q": "Wer führte das Volk Israel aus Ägypten?", "a": "Mose" },
               { "q": "Letztes Buch der Bibel?", "a": "Offenbarung" },
               { "q": "Wo wurde Jesus geboren?", "a": "Bethlehem" },
               { "q": "Wie hieß die Mutter von Jesus?", "a": "Maria" },
@@ -93,6 +93,7 @@
       "id": "cat_schaetzen",
       "name": "Schätzen",
       "color": "#E02020",
+      "answerMode": "all",
       "description": "Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.",
       "questions": [
         { "id": "q_sc1", "type": "estimate", "points": 200, "prompt": "Wie viele Psalmen gibt es?", "answer": "150", "reference": "" },

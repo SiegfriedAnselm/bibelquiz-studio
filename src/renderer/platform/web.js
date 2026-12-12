@@ -291,6 +291,7 @@ export async function installWebPlatform() {
       return fileName;
     },
     mediaUrl: (quizId, rel) => (rel ? mediaUrls.get(`${quizId}/${rel}`) || null : null),
+    ocrImage: async () => [],
 
     loadGame: (quizId) => idbGet('games', quizId).then((g) => g || null),
     saveGame: (quizId, game) => idbPut('games', JSON.parse(JSON.stringify(game)), quizId),

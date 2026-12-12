@@ -6,6 +6,7 @@
 //
 // Diese Datei läuft sowohl im Hauptprozess (Node) als auch im Fenster (Browser),
 // darum nutzt sie keine Node- oder DOM-Funktionen.
+import { hasPassage } from './bible.js';
 
 export const FORMAT = 'bibelquiz';
 export const FORMAT_VERSION = 1;
@@ -391,13 +392,47 @@ export function normalizeSheetPage(p) {
   if (typeof p === 'string') return { file: p, w: null, h: null, crop: null, marks: [] };
   if (!p.file) return null;
   const crop = normalizeRect(p.crop);
+  const pdfPage = Number.isInteger(Number(p.pdfPage)) && Number(p.pdfPage) >= 1 ? Number(p.pdfPage) : null;
   return {
     file: String(p.file),
     w: Number(p.w) > 0 ? Number(p.w) : null,
     h: Number(p.h) > 0 ? Number(p.h) : null,
+    ...(pdfPage ? { pdfPage } : {}),
     crop: crop && (crop.w < 0.999 || crop.h < 0.999) ? crop : null,
     marks: Array.isArray(p.marks) ? p.marks.map(normalizeRect).filter(Boolean) : [],
   };
+}
+
+/**
+ * Parst einen Seitenbereich wie „1-3“, „2, 5-6“, „42“, „alle“ / „“ in sortierte, eindeutige
+ * 1-basierte Seitenzahlen innerhalb 1..totalPages. Ungültige Angaben werden sauber abgewiesen/bereinigt.
+ */
+export function parsePageRange(input, totalPages) {
+  const max = Math.floor(Number(totalPages) || 0);
+  if (max < 1) return [];
+  const raw = String(input ?? '').trim().toLowerCase();
+  if (!raw || raw === 'alle' || raw === 'all' || raw === '*') {
+    return Array.from({ length: max }, (_, i) => i + 1);
+  }
+  const normalized = raw.replace(/\s*[-–—]\s*/g, '-');
+  const pages = new Set();
+  for (const tok of normalized.split(/[,;\s]+/).filter(Boolean)) {
+    if (/^\d+$/.test(tok)) {
+      const n = Number(tok);
+      if (n >= 1 && n <= max) pages.add(n);
+      continue;
+    }
+    const m = /^(\d+)-(\d+)$/.exec(tok);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a > b || b < 1 || a > max) continue;
+      const from = Math.max(1, a);
+      const to = Math.min(max, b);
+      for (let p = from; p <= to; p++) pages.add(p);
+    }
+  }
+  return [...pages].sort((a, b) => a - b);
 }
 
 /** Dateipfad einer Notenseite (auch für alte Daten, in denen sie nur ein Text ist). */
@@ -472,22 +507,119 @@ export function boardLabel(q) {
   return q.label?.trim() || String(q.points ?? 0);
 }
 
-/** Einfache Plausibilitätsprüfung; liefert eine Liste von Hinweisen für den Editor. */
+const normCheck = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const normAnswerCheck = (s) =>
+  normCheck(s).replace(/^(der|die|das|ein|eine|einen|den|dem|des)\s+/, '');
+
+/** Plausibilitäts- und Qualitätsprüfung; liefert eine Liste von Hinweisen für den Editor. */
 export function validateQuiz(quiz) {
   const problems = [];
   if (!quiz.categories.length) problems.push('Das Quiz hat noch keine Kategorie.');
+
+  const seenPrompts = new Map();
+  const seenHints = new Map();
+  const seenAnswers = new Map();
+
   quiz.categories.forEach((cat) => {
     if (!cat.questions.length) problems.push(`„${cat.name}“ hat noch keine Fragen.`);
-    [...cat.questions, ...cat.kidsQuestions].forEach((q, i) => {
-      const where = `„${cat.name}“, Feld ${i + 1}`;
+    if (cat.questions.length && cat.questions.every((q) => q.type === 'estimate') && cat.answerMode !== 'all') {
+      problems.push(`„${cat.name}“: Schätz-Kategorie sollte auf „Alle Teams“ stehen.`);
+    }
+
+    const entries = [
+      ...cat.questions.map((q, i) => ({ q, where: `„${cat.name}“, Feld ${i + 1}` })),
+      ...(cat.kidsQuestions || []).map((q, i) => ({ q, where: `„${cat.name}“, Kinderfrage ${i + 1}` })),
+    ];
+
+    for (const { q, where } of entries) {
       if (!answerText(q) && q.type !== 'blitz') problems.push(`${where}: Antwort fehlt.`);
-      if (q.type === 'choice' && q.choice.options.filter((t) => t.trim()).length < 2) problems.push(`${where}: Entweder-Oder braucht zwei Möglichkeiten.`);
+      if (q.type === 'choice') {
+        const opts = Array.isArray(q.choice?.options) ? q.choice.options : [];
+        const nonEmpty = opts.filter((t) => String(t || '').trim());
+        if (nonEmpty.length < 2) problems.push(`${where}: Entweder-Oder braucht zwei Möglichkeiten.`);
+        const normOpts = nonEmpty.map(normCheck).filter(Boolean);
+        if (new Set(normOpts).size < normOpts.length) {
+          problems.push(`${where}: Entweder-Oder hat doppelte Möglichkeiten.`);
+        }
+        const ci = q.choice?.correct;
+        if (!Number.isInteger(ci) || ci < 0 || ci >= opts.length || (nonEmpty.length >= 2 && !String(opts[ci] || '').trim())) {
+          problems.push(`${where}: Entweder-Oder hat eine ungültige richtige Möglichkeit.`);
+        }
+      }
       if (q.type === 'audio' && !q.audio?.file) problems.push(`${where}: Audiodatei fehlt.`);
-      if (q.type === 'blitz' && !q.blitz?.items?.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
+      if (q.type === 'estimate' && estimateValue(q) == null) {
+        problems.push(`${where}: Schätzfrage hat keine erkennbare Lösungszahl.`);
+      }
+      if (q.type === 'blitz') {
+        const items = q.blitz?.items || [];
+        if (!items.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
+        let prevAns = '';
+        items.forEach((it, bi) => {
+          const bq = normCheck(it?.q);
+          if (bq) {
+            if (seenPrompts.has(bq)) {
+              problems.push(`${where}: Doppelte Blitzfrage „${String(it.q).trim()}“ (schon in ${seenPrompts.get(bq)}).`);
+            } else {
+              seenPrompts.set(bq, `${where}, Frage ${bi + 1}`);
+            }
+          }
+          const ba = normAnswerCheck(it?.a);
+          if (ba && ba === prevAns) {
+            problems.push(`${where}: Zwei aufeinanderfolgende Blitzfragen haben dieselbe Antwort „${String(it.a).trim()}“ (Frage ${bi} & ${bi + 1}).`);
+          }
+          prevAns = ba;
+        });
+      }
       if ((q.type === 'emoji' || q.type === 'reveal') && !q.hints.length && !q.image) {
         problems.push(`${where}: keine Hinweise/kein Bild.`);
       }
-    });
+
+      if (q.type !== 'blitz') {
+        if (q.type === 'standard' || q.type === 'estimate' || q.type === 'choice') {
+          const p = normCheck(q.prompt);
+          if (p) {
+            if (seenPrompts.has(p)) problems.push(`${where}: Doppelte Frage (schon in ${seenPrompts.get(p)}).`);
+            else seenPrompts.set(p, where);
+          }
+        } else if ((q.type === 'emoji' || q.type === 'reveal') && q.hints?.length) {
+          const hk = `${q.type}:${q.hints.map(normCheck).filter(Boolean).join('|')}`;
+          if (hk.length > q.type.length + 1) {
+            if (seenHints.has(hk)) problems.push(`${where}: Doppelte Hinweise (schon in ${seenHints.get(hk)}).`);
+            else seenHints.set(hk, where);
+          }
+        }
+        const a = normAnswerCheck(answerText(q));
+        if (a) {
+          if (seenAnswers.has(a)) problems.push(`${where}: Doppelte Antwort „${answerText(q)}“ (schon in ${seenAnswers.get(a)}).`);
+          else seenAnswers.set(a, where);
+        }
+
+        // Bibelstellen-Prüfung
+        const ownPassage = String(q.passage || '').trim();
+        if (ownPassage && ownPassage !== '-' && !hasPassage(ownPassage)) {
+          problems.push(`${where}: Bibelstelle „${ownPassage}“ konnte nicht erkannt werden.`);
+        }
+        if (/;\s*$/.test(String(q.reference || ''))) {
+          problems.push(`${where}: Bibelstelle endet mit einem überflüssigen Semikolon (;).`);
+        }
+
+        // Noten-Markierungen
+        const hasTextHints = (q.type === 'reveal' && (q.hints || []).some((h) => String(h).trim())) || q.type === 'choice';
+        if (hasTextHints && (q.sheetPages?.length || 0) > 0) {
+          const totalMarks = q.sheetPages.reduce((n, p) => n + (p?.marks?.length || 0), 0);
+          if (totalMarks === 0) {
+            problems.push(`${where}: Notenseiten sind vorhanden, aber noch keine Markierungen gesetzt.`);
+          }
+        }
+      }
+    }
   });
   return problems;
 }

@@ -97,13 +97,13 @@
           "label": "",
           "prompt": "Herodes fragte die Schriftgelehrten, wo der Christus geboren werden soll. Aus welchem Propheten zitierten sie?",
           "answer": "Micha („Und du, Bethlehem … aus dir soll mir kommen, der in Israel Herr sei“)",
-          "reference": "Micha 5,1;",
+          "reference": "Micha 5,1",
           "bonus": null,
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "In manchen Bibeln Micha 5,2 (andere Verszählung), z.B. alte Luther",
+          "notes": "In manchen Übersetzungen (z. B. Einheitsübersetzung, KJV) Micha 5,2 durch eine andere Verszählung.",
           "othersCanAnswer": true,
           "extraHints": [
             "Matthäus 2,4–6"
@@ -411,14 +411,14 @@
           "reference": "Hesekiel 4,4–11",
           "bonus": {
             "points": 100,
-            "question": "Welche Zutat steht in Hesekiel 4,9 NICHT im Brot: Gerste, Hirse, Roggen oder Spelt?",
-            "answer": "Roggen – im Vers stehen Weizen, Gerste, Bohnen, Linsen, Hirse und Spelt."
+            "question": "Welche Zutat steht in Hesekiel 4,9 NICHT im Brot: Gerste, Hirse, Roggen oder Spelt (Dinkel)?",
+            "answer": "Roggen – im Vers stehen Weizen, Gerste, Bohnen, Linsen, Hirse und Spelt (Luther 1912: „Spelt“, Schlachter 2000: „Dinkel“)."
           },
           "image": null,
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Zitat nach Schlachter 2000; im Overlay steht Luther 1912 („zwanzig Lot“ statt 20 Schekel, „das sechste Teil vom Hin“). Je Tag ein Jahr (V. 6). V. 12 (Schlachter): „in Form von Gerstenbrot“.",
+          "notes": "Zitat nach Schlachter 2000; im Overlay steht Luther 1912 („zwanzig Lot“ statt 20 Schekel, „das sechste Teil vom Hin“, „Spelt“ statt „Dinkel“). Je Tag ein Jahr (V. 6). V. 12 (Schlachter): „in Form von Gerstenbrot“.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
@@ -492,7 +492,7 @@
           "hints": [],
           "audio": null,
           "blitz": null,
-          "notes": "Falle A: Die Weisen kommen zuerst nach Jerusalem zu Herodes (V. 1–2) und ziehen dann auf einem anderen Weg heim (V. 12). Falle B: Die Weisen verraten den Ort nicht – darum lässt Herodes alle Jungen töten. Falle D: Gott befiehlt ihnen im Traum, nicht zu Herodes zurückzukehren.",
+          "notes": "Falle A: Die Weisen kommen zuerst nach Jerusalem zu Herodes (V. 1–2) und ziehen dann auf einem anderen Weg heim (V. 12). Falle B: Die Weisen verraten den Ort nicht – darum lässt Herodes alle Jungen töten. Falle C: Gott befiehlt ihnen im Traum, nicht zu Herodes zurückzukehren.",
           "othersCanAnswer": false,
           "extraHints": [],
           "song": null,
@@ -500,7 +500,7 @@
           "choice": {
             "options": [
               "Der Stern führt die Weisen direkt nach Bethlehem; erst auf dem Heimweg kommen sie bei Herodes in Jerusalem vorbei.",
-              "Herodes erfährt von den Weisen, wo das Kind ist, und schickt Soldaten genau zu diesem Haus.",
+              "Herodes erfährt von den Weisen, wo das Kind ist, und schickt Soldaten genau zu dem Ort, wo das Kind war.",
               "Die Weisen kehren auf dem Rückweg zu Herodes zurück, um ihm den Ort des Kindes zu melden.",
               "Herodes lässt in Bethlehem und Umgebung alle Jungen töten, die zwei Jahre und jünger sind – nach der Zeit, die er von den Weisen erfragt hatte."
             ],
@@ -736,8 +736,8 @@
                 "a": "David"
               },
               {
-                "q": "Wer wurde in die Löwengrube geworfen?",
-                "a": "Daniel"
+                "q": "Wer baute den ersten Tempel in Jerusalem?",
+                "a": "Salomo"
               },
               {
                 "q": "Wer wurde von einem großen Fisch verschluckt?",
@@ -768,8 +768,8 @@
                 "a": "Salomo"
               },
               {
-                "q": "Wer baute den ersten Tempel in Jerusalem?",
-                "a": "Salomo"
+                "q": "Wer wurde in die Löwengrube geworfen?",
+                "a": "Daniel"
               },
               {
                 "q": "Wer wurde von seinen Brüdern verkauft?",
@@ -812,16 +812,16 @@
                 "a": "40 Tage und 40 Nächte"
               },
               {
-                "q": "Was setzte Gott als Zeichen des Bundes in die Wolken?",
-                "a": "Den Regenbogen"
+                "q": "Welcher Prophet betete auf dem Karmel um Feuer vom Himmel?",
+                "a": "Elia"
               },
               {
                 "q": "Wer wurde entrückt, weil er mit Gott wandelte, und war nicht mehr gesehen?",
                 "a": "Henoch"
               },
               {
-                "q": "Welcher Prophet betete auf dem Karmel um Feuer vom Himmel?",
-                "a": "Elia"
+                "q": "Was setzte Gott als Zeichen des Bundes in die Wolken?",
+                "a": "Den Regenbogen"
               },
               {
                 "q": "Wer fuhr in einem feurigen Wagen zum Himmel?",
@@ -1002,16 +1002,16 @@
                 "a": "40"
               },
               {
-                "q": "Wie viele Tage fastete Jesus in der Wüste?",
-                "a": "40"
+                "q": "Wer war der erste christliche Märtyrer?",
+                "a": "Stephanus"
               },
               {
                 "q": "Wer wurde auf dem Weg nach Damaskus bekehrt?",
                 "a": "Saulus (Paulus)"
               },
               {
-                "q": "Wer war der erste christliche Märtyrer?",
-                "a": "Stephanus"
+                "q": "Wie viele Tage fastete Jesus in der Wüste?",
+                "a": "40"
               },
               {
                 "q": "Woher kam der Kämmerer, den Philippus taufte?",
@@ -1472,8 +1472,8 @@
                 "a": "Jesus"
               },
               {
-                "q": "Wie viele Tage lag Lazarus im Grab?",
-                "a": "4"
+                "q": "Welcher Prophet sagte zu König David: „Du bist der Mann!“?",
+                "a": "Nathan"
               },
               {
                 "q": "Welche zwei erschienen bei der Verklärung mit Jesus?",
@@ -1512,16 +1512,16 @@
                 "a": "Johannes 3,16"
               },
               {
-                "q": "Wie viele Bücher hat die Bibel insgesamt?",
-                "a": "66"
-              },
-              {
-                "q": "Welcher Jünger war Zöllner, bevor Jesus ihn berief?",
-                "a": "Matthäus (Levi)"
-              },
-              {
                 "q": "Wer wurde vom Engel aus dem Gefängnis befreit, während die Gemeinde betete?",
                 "a": "Petrus"
+              },
+              {
+                "q": "In welchem Buch stehen die Worte: „Ein jegliches hat seine Zeit“?",
+                "a": "Prediger"
+              },
+              {
+                "q": "Wie viele Bücher hat die Bibel insgesamt?",
+                "a": "66"
               },
               {
                 "q": "Wer schnitt dem Knecht des Hohenpriesters ein Ohr ab?",
@@ -2667,5 +2667,5 @@
       ]
     }
   ],
-  "templateVersion": 16
+  "templateVersion": 17
 }

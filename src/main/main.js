@@ -9,6 +9,7 @@ import { GameStore } from './games.js';
 import QRCode from 'qrcode';
 import { PhoneServer, newModToken } from './phones.js';
 import { writeFileAtomic, readJsonSafe } from './atomic.js';
+import { ocrImageFile } from './ocr.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -268,6 +269,14 @@ function registerIpc() {
     return buf ? new Uint8Array(buf) : null;
   });
   ipcMain.handle('media:prune', (_e, id) => library.pruneMedia(id));
+  ipcMain.handle('ocr:image', async (_e, quizId, relPath) => {
+    try {
+      const file = library.mediaPath(quizId, relPath);
+      return await ocrImageFile(file);
+    } catch {
+      return [];
+    }
+  });
 
   // Datei speichern (Export): Dialog merkt sich den zuletzt benutzten Ordner (z. B. Dropbox)
   ipcMain.handle('file:save', async (e, fileName, bytes) => {
