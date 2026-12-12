@@ -312,12 +312,12 @@ export function halfPoints(points) {
   return Math.round((Number(points) || 0) / 10) * 5;
 }
 
-/** Zahl aus Text lesen: „31.100“ → 31100, „1,5“ → 1.5, „ca. 400 Jahre“ → 400. */
+/** Zahl aus Text lesen: „31.100“ → 31100, „Etwa 31.100.“ → 31100, „1,5“ → 1.5, „ca. 400 Jahre“ → 400. */
 export function parseNumber(text) {
   if (typeof text === 'number') return text;
   const m = String(text ?? '').replace(/\s/g, '').match(/-?\d[\d.,]*/);
   if (!m) return NaN;
-  let t = m[0];
+  let t = m[0].replace(/[.,]+$/, '');
   if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
   else t = t.replace(/,(?=\d{3}$)/, '').replace(',', '.');
   return Number(t);
@@ -347,10 +347,12 @@ export function songClip(q) {
 /** Sekunden als „1:05“ (bzw. „0:07,5“ mit Zehnteln). */
 export function formatTime(sec) {
   const t = Math.max(0, Number(sec) || 0);
-  const m = Math.floor(t / 60);
-  const rest = Math.round((t - m * 60) * 10) / 10;
-  const [whole, tenth] = String(rest).split('.');
-  return `${m}:${whole.padStart(2, '0')}${tenth ? `,${tenth}` : ''}`;
+  const totalTenths = Math.round(t * 10);
+  const m = Math.floor(totalTenths / 600);
+  const remTenths = totalTenths - m * 600;
+  const whole = Math.floor(remTenths / 10);
+  const tenth = remTenths % 10;
+  return `${m}:${String(whole).padStart(2, '0')}${tenth ? `,${tenth}` : ''}`;
 }
 
 /** Audiodatei für „Lied abspielen“ nach der Auflösung (eigene Datei, sonst die Ohrwurm-Datei). */

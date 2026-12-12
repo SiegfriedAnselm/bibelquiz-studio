@@ -4,25 +4,42 @@ import { renderStage, stageKey, startCountdownTicker, swapStage } from '../game/
 import { keyInfo } from '../game/keys.js';
 import { loadBible } from '../../shared/bible.js';
 
+/** Erzeugt die Render-Funktion für das Beamer-Fenster (exportiert zum Testen). */
+export function createBeamerRenderer(root, studio) {
+  let quiz = null;
+  let quizVersion = null;
+  let lastKey = null;
+  let renderSeq = 0;
+
+  return async function render(payload) {
+    const seq = ++renderSeq;
+    if (!payload) {
+      lastKey = null;
+      quiz = null;
+      quizVersion = null;
+      root.replaceChildren(h('div', { class: 'beamer-wait' }, 'Bibelquiz'));
+      return;
+    }
+    const version = payload.quizVersion ?? '';
+    const key = `${payload.quizId}\0${version}\0${stageKey(payload.game, null, payload.phone)}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    if (!quiz || quiz.id !== payload.quizId || quizVersion !== version) {
+      const loaded = await studio.loadQuiz(payload.quizId);
+      if (seq !== renderSeq) return;
+      quiz = loaded;
+      quizVersion = version;
+    }
+    const mediaUrl = (rel) => studio.mediaUrl(quiz.id, rel);
+    swapStage(root, renderStage({ quiz, game: payload.game, mediaUrl, phone: payload.phone }));
+  };
+}
+
 export async function showBeamer(root) {
   document.body.classList.add('beamer-body');
   startCountdownTicker();
   loadBible();
-  let quiz = null;
-  let lastKey = null;
-
-  async function render(payload) {
-    if (!payload) {
-      root.replaceChildren(h('div', { class: 'beamer-wait' }, 'Bibelquiz'));
-      return;
-    }
-    const key = payload.quizId + stageKey(payload.game, null, payload.phone);
-    if (key === lastKey) return;
-    lastKey = key;
-    if (!quiz || quiz.id !== payload.quizId) quiz = await window.studio.loadQuiz(payload.quizId);
-    const mediaUrl = (rel) => window.studio.mediaUrl(quiz.id, rel);
-    swapStage(root, renderStage({ quiz, game: payload.game, mediaUrl, phone: payload.phone }));
-  }
+  const render = createBeamerRenderer(root, window.studio);
 
   window.studio.onGameState(render);
   window.addEventListener('keydown', (e) => {

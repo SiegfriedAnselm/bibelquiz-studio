@@ -76,11 +76,15 @@ export function stageKey(game, selected = null, phone = null) {
   let current = j && !j.done ? { ...game.current, judge: { ...j, others: null } } : game.current;
   const p = current?.phone;
   if (p && !p.done) current = { ...current, phone: { ...p, marked: null } };
+  const awards = game.current?.phase === 'answer'
+    ? game.log.filter((e) => e.qid === game.current.qid && e.auto).map((e) => [e.teamId, e.delta])
+    : null;
   return JSON.stringify([
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
     game.phones, game.showJoin, game.phones ? phone : null,
     game.current ? game.extraHints?.[game.current.qid] : null,
+    awards,
   ]);
 }
 
@@ -138,20 +142,26 @@ export function swapStage(container, next) {
 }
 
 /** Zahl in `el` von `from` auf data-count hochzählen (ohne die Bühne neu zu zeichnen). */
-function countUp(el, from) {
+export function countUp(el, from) {
   const to = Number(el.dataset.count);
   if (from === to || typeof requestAnimationFrame !== 'function') return;
-  const start = performance.now();
+  const delay = Math.max(0, Number(el.dataset.countDelay) || 0);
   const ms = 900;
   el.textContent = String(from);
-  const step = (now) => {
+  const run = () => {
     if (!el.isConnected) return;
-    const t = Math.min(1, (now - start) / ms);
-    const eased = 1 - Math.pow(1 - t, 3);
-    el.textContent = String(Math.round(from + (to - from) * eased));
-    if (t < 1) requestAnimationFrame(step);
+    const start = performance.now();
+    const step = (now) => {
+      if (!el.isConnected) return;
+      const t = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(from + (to - from) * eased));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  if (delay > 0) setTimeout(run, delay);
+  else run();
 }
 
 // ---------------------------------------------------------------- Brett
@@ -605,36 +615,186 @@ function renderGuessCount(game, cur) {
   );
 }
 
+/** Hilfsfunktion: Schilder auf einer Seite kollisionsfrei verteilen (inkl. Abstand zu festen Hindernissen wie der Lösungspille). */
+function spreadLabels(group, obstacles, minGap, obsGap, minX, maxX) {
+  // Anfangs nahe Hindernisse auf die freiere Seite schieben
+  for (const it of group) {
+    for (const obs of obstacles) {
+      if (Math.abs(it.labelPct - obs) < obsGap) {
+        const goLeft = it.axisPct < obs ? obs - obsGap >= minX : obs + obsGap > maxX;
+        it.labelPct = goLeft ? Math.max(minX, obs - obsGap) : Math.min(maxX, obs + obsGap);
+      }
+    }
+  }
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    group.sort((a, b) => a.labelPct - b.labelPct);
+    for (let i = 0; i < group.length - 1; i++) {
+      const a = group[i];
+      const b = group[i + 1];
+      const gap = b.labelPct - a.labelPct;
+      if (gap < minGap) {
+        const shift = (minGap - gap) / 2;
+        a.labelPct = Math.max(minX, a.labelPct - shift);
+        b.labelPct = Math.min(maxX, b.labelPct + shift);
+        moved = true;
+      }
+    }
+    for (const it of group) {
+      for (const obs of obstacles) {
+        const diff = it.labelPct - obs;
+        if (Math.abs(diff) < obsGap) {
+          const goLeft = diff < 0 || (diff === 0 && it.axisPct < obs);
+          const target = goLeft ? obs - obsGap : obs + obsGap;
+          if (target >= minX && target <= maxX) it.labelPct = target;
+          else it.labelPct = goLeft ? Math.min(maxX, obs + obsGap) : Math.max(minX, obs - obsGap);
+          moved = true;
+        }
+      }
+      it.labelPct = Math.max(minX, Math.min(maxX, it.labelPct));
+    }
+    if (!moved) break;
+  }
+}
+
+/**
+ * Berechnet Achsen- und Schild-Positionen (0–100 %) für den Zahlenstrahl.
+ * Schützt gegen extreme Ausreißer (gedämpfte Skala) und verhindert Überlappungen
+ * zwischen Team-Schildern und der gelben Lösungslinie.
+ */
+export function numberLineLayout(target, tips) {
+  const sorted = [...tips].sort((a, b) => a.value - b.value);
+  const unique = [...new Set([target, ...sorted.map((t) => t.value)])].sort((a, b) => a - b);
+  const MARGIN = 7;
+  const WIDTH = 100 - MARGIN * 2;
+  let compressed = false;
+
+  let mapValue;
+  if (unique.length === 1) {
+    mapValue = () => 50;
+  } else {
+    const gaps = [];
+    for (let i = 0; i < unique.length - 1; i++) gaps.push(unique[i + 1] - unique[i]);
+    const sortedGaps = [...gaps].sort((a, b) => a - b);
+    const refGap = sortedGaps[Math.floor((sortedGaps.length - 1) / 2)];
+    const maxGap = sortedGaps[sortedGaps.length - 1];
+    if (unique.length >= 3 && refGap > 0 && maxGap > refGap * 8) {
+      compressed = true;
+      const visGaps = gaps.map((g) => (g <= refGap * 2 ? g : refGap * (2 + 0.2 * Math.log1p((g - refGap * 2) / refGap))));
+      const totalVis = visGaps.reduce((s, g) => s + g, 0);
+      const coords = new Map();
+      let acc = 0;
+      unique.forEach((v, i) => {
+        coords.set(v, MARGIN + (acc / totalVis) * WIDTH);
+        if (i < visGaps.length) acc += visGaps[i];
+      });
+      mapValue = (v) => coords.get(v);
+    } else {
+      const lo = unique[0];
+      const hi = unique[unique.length - 1];
+      mapValue = (v) => MARGIN + ((v - lo) / (hi - lo)) * WIDTH;
+    }
+  }
+
+  const targetPct = mapValue(target);
+  const MIN_GAP = 14;
+  const TARGET_GUARD = 13;
+
+  // Seiten zuweisen: nahe der Lösung bevorzugt unter die Achse (weg von der gelben Pille oben)
+  const placed = { above: [{ pct: targetPct, fixed: true }], below: [] };
+  const items = sorted.map((t) => {
+    const axisPct = mapValue(t.value);
+    const distAbove = placed.above.length ? Math.min(...placed.above.map((p) => Math.abs(axisPct - p.pct))) : Infinity;
+    const distBelow = placed.below.length ? Math.min(...placed.below.map((p) => Math.abs(axisPct - p.pct))) : Infinity;
+    let side;
+    if (Math.abs(axisPct - targetPct) < TARGET_GUARD && distBelow >= MIN_GAP) {
+      side = 'below';
+    } else if (distAbove === distBelow) {
+      side = placed.below.length < placed.above.length - 1 ? 'below' : 'above';
+    } else {
+      side = distBelow > distAbove ? 'below' : 'above';
+    }
+    const item = { ...t, axisPct, labelPct: axisPct, side, tier: 0 };
+    placed[side].push({ pct: axisPct, item });
+    return item;
+  });
+
+  // Kollisionsfreie horizontale Positionen je Seite; bei Platzmangel auf Ebene 1 staffeln
+  for (const side of ['above', 'below']) {
+    const sideItems = items.filter((it) => it.side === side);
+    if (!sideItems.length) continue;
+    const obstacles = side === 'above' ? [targetPct] : [];
+    const maxPerTier = Math.floor(88 / MIN_GAP);
+    if (sideItems.length + obstacles.length > maxPerTier) {
+      sideItems.forEach((it, idx) => { it.tier = idx % 2; });
+    }
+    for (const tier of [0, 1]) {
+      const group = sideItems.filter((it) => it.tier === tier);
+      if (!group.length) continue;
+      const tierObstacles = side === 'above' && tier === 0 ? obstacles : [];
+      spreadLabels(group, tierObstacles, MIN_GAP, TARGET_GUARD, 5, 95);
+    }
+    // Restkollision auf Ebene 0 (z. B. ganz am Rand nahe Lösung): auf Ebene 1 ausweichen
+    const t0 = sideItems.filter((it) => it.tier === 0).sort((a, b) => a.labelPct - b.labelPct);
+    let escalated = false;
+    for (let i = 0; i < t0.length; i++) {
+      const hitsObs = side === 'above' && Math.abs(t0[i].labelPct - targetPct) < TARGET_GUARD - 0.5;
+      const hitsPrev = i > 0 && t0[i].labelPct - t0[i - 1].labelPct < MIN_GAP - 0.5;
+      if (hitsObs || hitsPrev) {
+        t0[i].tier = 1;
+        t0[i].labelPct = t0[i].axisPct;
+        escalated = true;
+      }
+    }
+    if (escalated) {
+      for (const tier of [0, 1]) {
+        const group = sideItems.filter((it) => it.tier === tier);
+        if (!group.length) continue;
+        spreadLabels(group, side === 'above' && tier === 0 ? obstacles : [], MIN_GAP, TARGET_GUARD, 5, 95);
+      }
+    }
+  }
+
+  return { targetPct, items, compressed };
+}
+
+function svgEl(tag, attrs = {}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = typeof document.createElementNS === 'function' ? document.createElementNS(ns, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
 /** Nach der Auflösung: Zahlenstrahl mit allen Tipps; die Lösung fährt ein, der nächste Tipp leuchtet. */
 function renderNumberLine(game, q, cur) {
   const target = estimateValue(q);
   const g = cur.guesses || {};
   const tips = game.teams.filter((t) => Number.isFinite(g[t.id])).map((t) => ({ team: t, value: g[t.id] }));
   if (target == null || !tips.length) return null;
-  const values = [target, ...tips.map((t) => t.value)];
-  let lo = Math.min(...values);
-  let hi = Math.max(...values);
-  const pad = (hi - lo) * 0.08 || Math.max(1, Math.abs(hi) * 0.1);
-  lo -= pad;
-  hi += pad;
-  const pos = (v) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const { targetPct, items, compressed } = numberLineLayout(target, tips);
   const fmt = (v) => v.toLocaleString('de-DE');
   const best = new Set(closestTeams(q, g));
-  // Gleiche/nahe Tipps abwechselnd über und unter den Strahl setzen, damit sie sich nicht verdecken
-  const sorted = [...tips].sort((a, b) => a.value - b.value);
-  return h('div', { class: 'numline', 'data-flip': `${cur.qid}:numline` },
+  const hasTier1 = items.some((it) => it.tier > 0);
+  const links = svgEl('svg', { class: 'numline-links', viewBox: '0 0 100 100', preserveAspectRatio: 'none' });
+  items.forEach((it) => {
+    const endY = it.side === 'above' ? (it.tier ? 4 : 32) : (it.tier ? 96 : 68);
+    links.append(svgEl('line', { x1: it.axisPct.toFixed(2), y1: 50, x2: it.labelPct.toFixed(2), y2: endY, stroke: it.team.color }));
+  });
+  return h('div', { class: `numline${compressed ? ' compressed' : ''}${hasTier1 ? ' multi-tier' : ''}`, 'data-flip': `${cur.qid}:numline` },
     h('div', { class: 'numline-axis' },
-      sorted.map((t, i) =>
+      links,
+      items.map((t) => h('span', { class: 'numline-dot', style: { left: `${t.axisPct}%`, '--team': t.team.color } })),
+      items.map((t, i) =>
         h('div', {
-          class: `numline-tip ${i % 2 ? 'below' : 'above'}${best.has(t.team.id) ? ' best' : ''}`,
-          style: { left: pos(t.value), '--team': t.team.color, '--d': `${i * 0.12}s` },
+          class: `numline-tip ${t.side}${t.tier ? ` tier-${t.tier}` : ''}${best.has(t.team.id) ? ' best' : ''}`,
+          style: { left: `${t.labelPct}%`, '--team': t.team.color, '--d': `${i * 0.12}s` },
         },
           h('span', { class: 'tip-name' }, t.team.name),
           h('span', { class: 'tip-value' }, fmt(t.value)),
           best.has(t.team.id) ? h('span', { class: 'tip-diff' }, `${t.value === target ? '🎯 genau!' : `${fmt(Math.abs(t.value - target))} daneben`}`) : null,
         ),
       ),
-      h('div', { class: 'numline-target', style: { left: pos(target) } }, h('span', {}, fmt(target))),
+      h('div', { class: 'numline-target', style: { left: `${targetPct}%` } }, h('span', {}, fmt(target))),
     ),
   );
 }
@@ -729,15 +889,21 @@ function renderFinale(game) {
     if (!e) return h('div', { class: `podium-slot ${cls} empty` });
     const open = shown(i);
     const isNew = open && i === n - step;
+    const tierCls = open ? (e.rank === 1 ? 'first' : e.rank === 2 ? 'second' : 'third') : cls;
     return h('div', {
-      class: `podium-slot ${cls}${open ? ' open' : ''}${isNew ? ' new' : ''}${e.rank === 1 && open ? ' winner' : ''}`,
+      class: `podium-slot ${tierCls}${open ? ' open' : ''}${isNew ? ' new' : ''}${e.rank === 1 && open ? ' winner' : ''}`,
       style: { '--team': e.team.color }, 'data-flip': `pod:${e.team.id}:${open}`,
     },
       h('div', { class: 'podium-team' },
         open ? [
           e.rank === 1 ? h('div', { class: 'podium-crown' }, '👑') : null,
           h('div', { class: 'podium-name' }, e.team.name),
-          h('div', { class: 'podium-score', 'data-count': e.score, 'data-count-key': `fin:${e.team.id}` }, String(e.score)),
+          h('div', {
+            class: 'podium-score',
+            'data-count': e.score,
+            'data-count-key': `fin:${e.team.id}`,
+            'data-count-delay': e.rank === 1 && isNew ? '1600' : null,
+          }, String(e.score)),
         ] : h('div', { class: 'podium-q' }, '?'),
       ),
       h('div', { class: 'podium-block' }, h('span', {}, open ? `${e.rank}.` : '')),
@@ -799,8 +965,9 @@ function renderBlitz(quiz, game, q) {
       h('div', { class: 'blitz-sub' }, `${b.seconds} Sekunden`));
   }
   if (cur.phase === 'running') {
+    const left = b.endsAt ? Math.max(0, Math.ceil((b.endsAt - Date.now()) / 1000)) : b.seconds;
     return h('div', { class: 'blitz running' }, teamTag,
-      h('div', { class: 'countdown blitz-count', 'data-ends-at': b.endsAt }, String(b.seconds)),
+      h('div', { class: `countdown blitz-count${left <= 5 ? ' low' : ''}`, 'data-ends-at': b.endsAt }, String(left)),
       h('div', { class: 'blitz-sub' }, `✔ ${b.correct} richtig`),
     );
   }
@@ -814,8 +981,9 @@ function renderBlitz(quiz, game, q) {
 // ---------------------------------------------------------------- Timer & Punkte
 
 function renderTimer(timer) {
+  const left = timer.done ? 0 : (timer.endsAt ? Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000)) : timer.seconds);
   return h('div', { class: `timer-badge${timer.done ? ' done' : ''}` },
-    h('span', { class: 'countdown', 'data-ends-at': timer.endsAt }, timer.done ? '0' : String(timer.seconds)),
+    h('span', { class: `countdown${left <= 5 ? ' low' : ''}`, 'data-ends-at': timer.endsAt }, String(left)),
   );
 }
 

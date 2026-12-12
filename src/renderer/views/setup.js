@@ -1,5 +1,5 @@
 // Spiel einrichten: Teams, Kindermodus, Bildschirm-Modus – oder gespeichertes Spiel fortsetzen.
-import { h } from '../dom.js';
+import { h, choose } from '../dom.js';
 import { createGame, teamScores, TEAM_COLORS } from '../game/engine.js';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -165,8 +165,14 @@ export async function showSetup(root, quizId) {
         h('div', { class: 'actions end' },
           h('button', {
             class: 'primary big',
-            onclick: () => {
-              if (savedInfo && !confirm('Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?')) return;
+            onclick: async () => {
+              if (savedInfo) {
+                const ok = await choose('Neues Spiel starten?', 'Das gespeicherte Spiel wird dabei überschrieben. Wirklich neu starten?', [
+                  { label: 'Abbrechen', value: false },
+                  { label: 'Neu starten', value: true, danger: true },
+                ]);
+                if (!ok) return;
+              }
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
               const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
               start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop' }));

@@ -525,9 +525,10 @@ export class GameEngine {
     if (!cur) return;
     const found = this.currentQuestion;
     const done = cur.phase === 'answer' || (found?.q.type === 'blitz' && cur.phase !== 'intro' && cur.phase !== 'ready');
+    const wasPlayed = Boolean(this.game.played[cur.qid]);
     if (done) {
       this.game.played[cur.qid] = true;
-      this.advanceTurn();
+      if (!wasPlayed) this.advanceTurn();
     }
     this.sound.stop();
     this.game.current = null;
@@ -952,8 +953,31 @@ export class GameEngine {
   undo() {
     if (!this.game.log.length) return;
     const e = this.game.log.pop();
-    const j = this.game.current?.judge;
-    if (e.auto && j && e.qid === this.game.current.qid) j.others = j.others.filter((id) => id !== e.teamId);
+    const cur = this.game.current;
+    if (e.auto && cur && e.qid === cur.qid) {
+      const remainingAuto = this.game.log.filter((x) => x.qid === cur.qid && x.auto);
+      const teamStillHasAuto = remainingAuto.some((x) => x.teamId === e.teamId);
+      const j = cur.judge;
+      if (j) {
+        if (!teamStillHasAuto) j.others = j.others.filter((id) => id !== e.teamId);
+        if (!remainingAuto.length) {
+          if (j.first === 'correct' || (j.first === 'wrong' && e.delta < 0)) {
+            cur.judge = null;
+          } else {
+            j.done = false;
+          }
+        }
+      }
+      const p = cur.phone;
+      if (p) {
+        if (!teamStillHasAuto) {
+          p.winners = p.winners.filter((id) => id !== e.teamId);
+          if (p.mode === 'buzzer' && e.delta < 0) p.wrong = p.wrong.filter((id) => id !== e.teamId);
+        }
+        if (!remainingAuto.length) p.done = false;
+      }
+      if (cur.blitz && !remainingAuto.length) cur.blitz.awarded = false;
+    }
     this.changed();
   }
 
@@ -1139,7 +1163,8 @@ export class GameEngine {
     if (!q || !this.extraChanged(q)) return;
     q.extraHints = [...this.game.extraHints[q.id]];
     // Der Eintrag im Spielstand bleibt: ein offenes Beamer-Fenster kennt noch das alte Quiz.
-    await window.studio.saveQuiz(this.quiz);
+    const saved = await window.studio.saveQuiz(this.quiz);
+    if (saved?.updatedAt) this.quiz.updatedAt = saved.updatedAt;
     this.changed();
   }
 

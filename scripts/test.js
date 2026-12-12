@@ -179,6 +179,7 @@ await test('Profi-Quiz: Handy-Modus gesetzt, nichts doppelt, Lieder verraten den
 
 await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zurück', async () => {
   const { Library } = await import('../src/main/library.js');
+  fs.mkdirSync(path.join(root, 'out'), { recursive: true });
   const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));
   try {
     const dirs = ['beispielquiz', 'weihnachtsquiz'].map((n) => path.join(root, 'templates', n));
@@ -201,6 +202,7 @@ await test('Neue Vorlagen kommen in bestehende Bibliotheken, gelöschte nicht zu
 
 await test('Neue Vorlagen-Version ersetzt unbearbeitete Quizze, bearbeitete bleiben erhalten', async () => {
   const { Library } = await import('../src/main/library.js');
+  fs.mkdirSync(path.join(root, 'out'), { recursive: true });
   const tmp = fs.mkdtempSync(path.join(root, 'out', 'lib-'));
   const tplDir = path.join(tmp, 'vorlagen', 'testvorlage');
   const writeTpl = (version, title) => {
@@ -1809,6 +1811,466 @@ await test('Bug 8 – Editor Typwechsel: behält Noten (sheet/sheetPages), Bibel
   assert.deepEqual(converted.sheetPages, []);
   assert.equal(converted.passage, '');
   assert.deepEqual(converted.marks, []);
+});
+
+// ---------- Phase-2A-Regressionstests (12 Punkte) ----------
+
+/** Minimaler DOM-Stub für Stage-/Beamer-Tests in Node (ohne Browser). */
+function withFakeDom(fn) {
+  const prevDoc = globalThis.document;
+  function makeEl(tag) {
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      attrs: {},
+      dataset: {},
+      style: {
+        _props: {},
+        setProperty(k, v) { this._props[k] = String(v); },
+        getPropertyValue(k) { return this._props[k] || ''; },
+      },
+      children: [],
+      _text: '',
+      isConnected: true,
+      classList: {
+        add(...cs) {
+          const set = new Set((el.attrs.class || '').split(/\s+/).filter(Boolean));
+          cs.forEach((c) => set.add(c));
+          el.attrs.class = [...set].join(' ');
+        },
+        contains(c) { return (el.attrs.class || '').split(/\s+/).includes(c); },
+      },
+      setAttribute(k, v) {
+        el.attrs[k] = String(v);
+        if (k.startsWith('data-')) {
+          const dk = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+          el.dataset[dk] = String(v);
+        }
+      },
+      getAttribute(k) { return el.attrs[k] ?? null; },
+      getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0 }; },
+      addEventListener() {},
+      append(...nodes) {
+        for (const n of nodes) {
+          if (typeof n === 'string' || typeof n === 'number') el.children.push({ text: String(n) });
+          else if (n) el.children.push(n);
+        }
+      },
+      replaceChildren(...nodes) {
+        el.children = [];
+        el.append(...nodes);
+      },
+      get textContent() {
+        if (el._text) return el._text;
+        return el.children.map((c) => (c.text !== undefined ? c.text : c.textContent)).join('');
+      },
+      set textContent(v) {
+        el._text = String(v);
+        el.children = [];
+      },
+      querySelectorAll(sel) {
+        const res = [];
+        const match = (node) => {
+          if (!node || node.text !== undefined) return false;
+          if (sel.startsWith('.')) return node.classList.contains(sel.slice(1));
+          if (sel.startsWith('[') && sel.endsWith(']')) return Object.hasOwn(node.attrs, sel.slice(1, -1));
+          return node.tagName.toLowerCase() === sel.toLowerCase();
+        };
+        const walk = (node) => {
+          for (const c of node.children || []) {
+            if (match(c)) res.push(c);
+            walk(c);
+          }
+        };
+        walk(el);
+        return res;
+      },
+      querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
+    };
+    return el;
+  }
+  globalThis.document = {
+    createElement: makeEl,
+    createElementNS: (_ns, tag) => makeEl(tag),
+  };
+  return Promise.resolve().then(() => fn(makeEl)).finally(() => {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  });
+}
+
+await test('Phase 2A.1 – Blitz-Countdown rendert aktuelle Restzeit (kein Flackern auf 30) & Liste behält Scroll', async () => {
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  await withFakeDom(() => {
+    const quiz = normalizeQuiz({
+      format: 'bibelquiz',
+      categories: [{ name: 'Blitz', questions: [{ id: 'bl1', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [{ q: 'A', a: '1' }] } }] }],
+    });
+    const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+    const endsAt = Date.now() + 12300;
+    game.current = { qid: 'bl1', phase: 'running', blitz: { teamId: game.teams[0].id, correct: 3, index: 3, results: [], seconds: 30, endsAt } };
+    const stage = renderStage({ quiz, game, mediaUrl: (p) => p });
+    const countEl = stage.querySelector('.blitz-count');
+    assert.ok(countEl);
+    const displayed = Number(countEl.textContent);
+    assert.ok(displayed >= 12 && displayed <= 13, `erwartet ~13 s statt 30, bekam ${displayed}`);
+    assert.equal(countEl.classList.contains('low'), false);
+
+    // Unter 5 Sekunden: low-Klasse sofort gesetzt
+    game.current.blitz.endsAt = Date.now() + 3400;
+    const stageLow = renderStage({ quiz, game, mediaUrl: (p) => p });
+    const lowEl = stageLow.querySelector('.blitz-count');
+    assert.ok(Number(lowEl.textContent) <= 4);
+    assert.equal(lowEl.classList.contains('low'), true);
+  });
+  // Blitz-Listen-Scroll wird in play.js über update() erhalten
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /prevBlitzScroll/);
+  assert.match(playSrc, /nextBlitzList\.scrollTop/);
+});
+
+await test('Phase 2A.2 – Schätz-Eingaben: Drafts & Fokus bleiben über update() erhalten', () => {
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /guessDrafts/);
+  assert.match(playSrc, /data-guess-team/);
+  assert.match(playSrc, /selectionStart/);
+  assert.match(playSrc, /setSelectionRange/);
+});
+
+await test('Phase 2A.3 – undo() räumt cur.judge / cur.phone auf und aktualisiert stageKey()', () => {
+  // Fall A: normale team-Bewertung
+  const { engine, game, blau, done } = engineFor();
+  engine.openQuestion('q1');
+  engine.next();
+  engine.judge(true);
+  assert.equal(game.current.judge.done, true);
+  assert.equal(teamScores(game)[blau], 100);
+  const keyWithAward = stageKey(game);
+  engine.undo();
+  assert.equal(teamScores(game)[blau], 0);
+  assert.equal(game.current.judge, null);
+  assert.equal(engine.needsJudging(), true);
+  assert.notEqual(stageKey(game), keyWithAward, 'stageKey muss sich nach undo() ändern, damit die +100-Pille verschwindet');
+  done();
+
+  // Fall B: Alle-Teams-Modus mit zwei Teams → 1. undo entfernt 2. Team, 2. undo setzt done zurück
+  const all = engineFor('all');
+  all.engine.openQuestion('q1');
+  all.engine.next();
+  all.engine.toggleTeamCorrect(all.rot);
+  all.engine.toggleTeamCorrect(all.gruen);
+  all.engine.finishJudging();
+  const keyTwo = stageKey(all.game);
+  all.engine.undo();
+  assert.deepEqual(all.game.current.judge.others, [all.rot]);
+  assert.notEqual(stageKey(all.game), keyTwo);
+  all.engine.undo();
+  assert.deepEqual(all.game.current.judge.others, []);
+  assert.equal(all.game.current.judge.done, false);
+  all.done();
+
+  // Fall C: Handy-Buzzer + Handy-Eingabe
+  const ph = phoneEngine([
+    { id: 'q1', points: 200, answer: 'x' },
+    { id: 'q2', type: 'reveal', points: 200, answer: 'Mose', hints: ['a'], phoneMode: 'inputAll' },
+  ]);
+  ph.engine.openQuestion('q1');
+  ph.engine.next();
+  ph.engine.phoneBuzz(ph.rot);
+  ph.engine.phoneJudge(true);
+  assert.equal(ph.game.current.phone.done, true);
+  assert.deepEqual(ph.game.current.phone.winners, [ph.rot]);
+  const keyBuzz = stageKey(ph.game);
+  ph.engine.undo();
+  assert.equal(ph.game.current.phone.done, false);
+  assert.deepEqual(ph.game.current.phone.winners, []);
+  assert.notEqual(stageKey(ph.game), keyBuzz);
+
+  ph.engine.closeQuestion();
+  ph.engine.openQuestion('q2');
+  ph.engine.next();
+  ph.engine.phoneAnswer(ph.rot, 'Mose');
+  ph.engine.phoneAnswer(ph.blau, 'Mose');
+  ph.engine.phoneFinish();
+  assert.deepEqual(ph.game.current.phone.winners, [ph.rot, ph.blau]);
+  ph.engine.undo();
+  assert.deepEqual(ph.game.current.phone.winners, [ph.rot]);
+  assert.equal(ph.game.current.phone.done, true);
+  ph.engine.undo();
+  assert.deepEqual(ph.game.current.phone.winners, []);
+  assert.equal(ph.game.current.phone.done, false);
+  ph.done();
+});
+
+await test('Phase 2A.4 – Beamer: Reset bei payload=null und Neuladen bei geändertem quizVersion', async () => {
+  const { createBeamerRenderer } = await import('../src/renderer/views/beamer.js');
+  await withFakeDom(async (makeEl) => {
+    const root = makeEl('div');
+    let title = 'Version 1';
+    let loads = 0;
+    const studio = {
+      async loadQuiz(id) {
+        loads++;
+        return normalizeQuiz({ format: 'bibelquiz', id, title, categories: [{ name: 'A', questions: [{ id: 'q1', points: 100, answer: 'x' }] }] });
+      },
+      mediaUrl: (_id, rel) => rel,
+    };
+    const render = createBeamerRenderer(root, studio);
+    const quiz = await studio.loadQuiz('qz1');
+    loads = 0;
+    const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false, intro: true });
+
+    await render({ quizId: 'qz1', quizVersion: '2026-01-01T00:00:00Z', game, phone: null });
+    assert.equal(loads, 1);
+    assert.match(root.textContent, /Version 1/);
+
+    // Identischer Stand → kein unnötiges Neuladen
+    await render({ quizId: 'qz1', quizVersion: '2026-01-01T00:00:00Z', game, phone: null });
+    assert.equal(loads, 1);
+
+    // Spielende (payload = null) setzt lastKey und quiz zurück
+    await render(null);
+    assert.equal(root.textContent, 'Bibelquiz');
+
+    // Derselbe Stand erneut → muss wieder neu laden & rendern (nicht bei „Bibelquiz“ hängen bleiben)
+    await render({ quizId: 'qz1', quizVersion: '2026-01-01T00:00:00Z', game, phone: null });
+    assert.equal(loads, 2);
+    assert.match(root.textContent, /Version 1/);
+
+    // Editor-Änderung bei gleicher quizId, aber neuem updatedAt/quizVersion → Quiz neu laden
+    title = 'Version 2 (bearbeitet)';
+    await render({ quizId: 'qz1', quizVersion: '2026-01-01T00:05:00Z', game, phone: null });
+    assert.equal(loads, 3);
+    assert.match(root.textContent, /Version 2 \(bearbeitet\)/);
+  });
+});
+
+await test('Phase 2A.5 – Entweder-Oder: stabile Buchstaben & Korrektheit im Moderator-Panel', async () => {
+  const { choiceAnswerItems } = await import('../src/renderer/views/play.js');
+  // Leere Option dazwischen und doppelter Text dürfen Index/Buchstabe/Korrektheit nicht verfälschen
+  const items = choiceAnswerItems({ options: ['Alpha', '', 'Gamma', 'Alpha'], correct: 3 });
+  assert.deepEqual(items, [
+    { text: 'Alpha', idx: 0, letter: 'A', correct: false },
+    { text: 'Gamma', idx: 2, letter: 'C', correct: false },
+    { text: 'Alpha', idx: 3, letter: 'D', correct: true },
+  ]);
+});
+
+await test('Phase 2A.6 – Keine blockierenden confirm()/alert()-Aufrufe in play.js und setup.js', () => {
+  for (const rel of ['src/renderer/views/play.js', 'src/renderer/views/setup.js']) {
+    const src = fs.readFileSync(path.join(root, rel), 'utf8');
+    assert.ok(!/\b(?:confirm|alert)\s*\(/.test(src), `${rel} enthält noch confirm() oder alert()`);
+    assert.match(src, /\bchoose\(/, `${rel} nutzt choose()`);
+  }
+});
+
+await test('Phase 2A.7 – Wiederöffnen bereits gespielter Felder überspringt kein Team', () => {
+  const { engine, game, rot, blau, gruen, done } = engineFor();
+  assert.equal(game.turnTeamId, blau);
+  // 1. Mal q1 spielen → Wechsel zu Grün
+  engine.openQuestion('q1'); engine.next(); engine.judge(true); engine.closeQuestion();
+  assert.equal(game.played.q1, true);
+  assert.equal(game.turnTeamId, gruen);
+  // q1 erneut öffnen und wieder schließen → Grün bleibt dran (kein Team übersprungen!)
+  engine.openQuestion('q1'); engine.next(); engine.next();
+  assert.equal(game.current.phase, 'answer');
+  engine.closeQuestion();
+  assert.equal(game.turnTeamId, gruen);
+  // Noch ungespieltes q2 spielen → regulärer Wechsel zu Rot
+  engine.openQuestion('q2'); engine.next(); engine.judge(true); engine.closeQuestion();
+  assert.equal(game.turnTeamId, rot);
+  done();
+});
+
+await test('Phase 2A.8 – Finale: countUp()-Delay und gleich hohe Podeste bei Gleichstand', async () => {
+  const { renderStage, countUp } = await import('../src/renderer/game/stage.js');
+  // 1) Gleichstand auf Platz 1 → beide 1. Plätze bekommen Klasse 'first' und data-count-delay bei Sieger-Enthüllung
+  await withFakeDom(() => {
+    const { engine, game, rot, blau, gruen, done } = engineFor();
+    engine.award(rot, 300);
+    engine.award(blau, 300);
+    engine.award(gruen, 100);
+    engine.toggleFinale(true);
+    engine.finaleStep(1); // 3. Platz
+    engine.finaleStep(1); // geteilter 1. Platz (Slot links)
+    engine.finaleStep(1); // geteilter 1. Platz (Slot Mitte, isNew!)
+    const stage = renderStage({ quiz: engine.quiz, game, mediaUrl: (p) => p });
+    const slots = stage.querySelectorAll('.podium-slot');
+    assert.equal(slots.length, 3);
+    assert.equal(slots[0].classList.contains('first'), true, 'zweiter 1. Platz steht genauso hoch wie erster (first)');
+    assert.equal(slots[1].classList.contains('first'), true, 'erster 1. Platz hat Klasse first');
+    assert.equal(slots[2].classList.contains('third'), true, 'dritter Platz hat Klasse third');
+    const newWinnerScore = slots[1].querySelector('.podium-score');
+    assert.equal(newWinnerScore.dataset.countDelay, '1600');
+    done();
+  });
+
+  // 2) countUp() wartet data-count-delay ab, bevor hochgezählt wird
+  const prevRaf = globalThis.requestAnimationFrame;
+  let rafCalls = 0;
+  globalThis.requestAnimationFrame = (cb) => {
+    rafCalls++;
+    return setTimeout(() => cb(performance.now() + 1000), 5);
+  };
+  try {
+    const el = { dataset: { count: '300', countDelay: '50' }, textContent: '300', isConnected: true };
+    countUp(el, 0);
+    assert.equal(el.textContent, '0');
+    assert.equal(rafCalls, 0, 'darf vor Ablauf von data-count-delay noch nicht hochzählen');
+    await new Promise((r) => setTimeout(r, 90));
+    assert.ok(rafCalls >= 1);
+    assert.equal(el.textContent, '300');
+  } finally {
+    if (prevRaf === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = prevRaf;
+  }
+});
+
+await test('Phase 2A.9 – Zahlenstrahl: Kollisionsschutz (150 vs 151) & Ausreißer-Schutz', async () => {
+  const { numberLineLayout } = await import('../src/renderer/game/stage.js');
+  const t = (id, value) => ({ team: { id, name: id, color: '#f00' }, value });
+
+  // Fall A: Tipp 151 direkt neben Lösung 150 überlappt nicht mit der gelben Lösungspille oben
+  const near = numberLineLayout(150, [t('a', 100), t('b', 151), t('c', 200)]);
+  assert.equal(near.compressed, false);
+  const tip151 = near.items.find((it) => it.value === 151);
+  assert.ok(tip151.side === 'below' || tip151.tier > 0 || Math.abs(tip151.labelPct - near.targetPct) >= 12);
+
+  // Fall B: Viele nahe Tipps um die Lösung → keine Überlappungen auf derselben Seite/Ebene
+  const crowded = numberLineLayout(150, [t('a', 148), t('b', 149), t('c', 150), t('d', 151), t('e', 152)]);
+  for (const side of ['above', 'below']) {
+    for (const tier of [0, 1]) {
+      const grp = crowded.items.filter((it) => it.side === side && it.tier === tier).sort((a, b) => a.labelPct - b.labelPct);
+      for (let i = 1; i < grp.length; i++) {
+        assert.ok(grp[i].labelPct - grp[i - 1].labelPct >= 12.5, `Überlappung ${side}/tier${tier}`);
+      }
+      if (side === 'above' && tier === 0) {
+        for (const it of grp) assert.ok(Math.abs(it.labelPct - crowded.targetPct) >= 12, 'Überlappung mit Lösungspille');
+      }
+    }
+  }
+
+  // Fall C: Extremer Ausreißer (1.000.000) quetscht normale Tipps (120..180) nicht zusammen
+  const outlier = numberLineLayout(150, [t('a', 120), t('b', 160), t('c', 180), t('d', 1000000)]);
+  assert.equal(outlier.compressed, true);
+  const p120 = outlier.items.find((it) => it.value === 120).axisPct;
+  const p160 = outlier.items.find((it) => it.value === 160).axisPct;
+  const p180 = outlier.items.find((it) => it.value === 180).axisPct;
+  const pMil = outlier.items.find((it) => it.value === 1000000).axisPct;
+  assert.ok(p120 < outlier.targetPct && outlier.targetPct < p160 && p160 < p180 && p180 < pMil, 'streng monoton');
+  assert.ok(p180 - p120 >= 25, `Kernbereich zu gequetscht: ${(p180 - p120).toFixed(1)} %`);
+});
+
+await test('Phase 2A.10 – Antwortabgleich: Füllwort „auch“, Zahlwörter, Pnuël, 276 Menschen, keine Falsch-Positive', () => {
+  // True positives
+  assert.equal(answerMatches('Elymas (auch Bar-Jesus); der Statthalter Sergius Paulus', 'Bar-Jesus'), true);
+  assert.equal(answerMatches('Elymas (auch Bar-Jesus); der Statthalter Sergius Paulus', 'Elymas'), true);
+  assert.equal(answerMatches('Zwei', '2'), true);
+  assert.equal(answerMatches('2', 'Zwei'), true);
+  assert.equal(answerMatches('Zwölf Stämme', '12'), true);
+  assert.equal(answerMatches('Vierzig Tage', '40 Tage'), true);
+  assert.equal(answerMatches('Hundert', '100'), true);
+  assert.equal(answerMatches('Pnuël (Peniël) am Jabbok', 'Pnuël'), true);
+  assert.equal(answerMatches('Pnuël (Peniël) am Jabbok', 'Pnuel'), true);
+  assert.equal(answerMatches('Pnuël (Peniël) am Jabbok', 'Peniël'), true);
+  assert.equal(answerMatches('276', '276 Menschen'), true);
+  assert.equal(answerMatches('Jedidja („Geliebter des Herrn“)', 'Jedidja'), true);
+  assert.equal(answerMatches('Hiskia; der Schatten an der Sonnenuhr (Treppe des Ahas) ging zehn Stufen zurück', 'Hiskia'), true);
+
+  // False positives sauber ausgeschlossen
+  assert.equal(answerMatches('Hiskia; der Schatten an der Sonnenuhr (Treppe des Ahas) ging zehn Stufen zurück', 'Ahas'), false);
+  assert.equal(answerMatches('Jedidja („Geliebter des Herrn“)', 'Herrn'), false);
+  assert.equal(answerMatches('Michael', 'Michal'), false);
+  assert.equal(answerMatches('Michal', 'Michael'), false);
+  assert.equal(answerMatches('Simon', 'Simeon'), false);
+  assert.equal(answerMatches('Simeon', 'Simon'), false);
+  assert.equal(answerMatches('Gibeon', 'Gideon'), false);
+  assert.equal(answerMatches('Gideon', 'Gibeon'), false);
+  assert.equal(answerMatches('276', '267 Menschen'), false);
+  assert.equal(answerMatches('Die eherne (bronzene) Schlange in der Wüste', 'eherne'), false);
+});
+
+await test('Phase 2A.11 – Lutherbibel 1912 bereinigt & Bibelstellen-Parser erweitert', async () => {
+  const b = await import('../src/shared/bible.js');
+  const bible = await b.loadBible();
+
+  // 1) Lutherbibel 1912: keine SoftProjector-Artefakte und keine null-Verse
+  assert.equal(bible.books.length, 66);
+  let badCount = 0;
+  for (const [, chapters] of bible.books) {
+    for (const ch of chapters) {
+      for (let i = 0; i < ch.length; i++) {
+        const v = ch[i];
+        if (typeof v !== 'string' || /\{~?\}|\(-\)/.test(v)) badCount++;
+      }
+    }
+  }
+  assert.equal(badCount, 0, 'luther1912.js darf keine {~}, (-), {} oder null-Verse enthalten');
+  // Die ehemals 2 null-Verse sind jetzt Strings
+  const k1 = bible.books[b.findBook(bible, '1. Könige')][1][21][42];
+  const hiob = bible.books[b.findBook(bible, 'Hiob')][1][40][0];
+  assert.equal(typeof k1, 'string');
+  assert.equal(typeof hiob, 'string');
+  // make-bibel.mjs nutzt Array.from gegen Sparse-Array-Lücken
+  const makeSrc = fs.readFileSync(path.join(root, 'scripts', 'make-bibel.mjs'), 'utf8');
+  assert.match(makeSrc, /Array\.from\(/);
+
+  // 2) Punkt-Trennung mehrerer Verse
+  assert.deepEqual(b.parseReference('1. Samuel 17,2.19'), [
+    { book: '1. Samuel', chapter: 17, from: 2, to: 2 },
+    { book: '1. Samuel', chapter: 17, from: 19, to: 19 },
+  ]);
+  assert.deepEqual(b.parseReference('1. Samuel 17,2.19-21'), [
+    { book: '1. Samuel', chapter: 17, from: 2, to: 2 },
+    { book: '1. Samuel', chapter: 17, from: 19, to: 21 },
+  ]);
+  const sam = b.passageText(bible, '1. Samuel 17,2.19');
+  assert.equal(sam.length, 2);
+  assert.equal(sam[0].verses[0].n, 2);
+  assert.equal(sam[1].verses[0].n, 19);
+
+  // 3) f. und ff.
+  assert.deepEqual(b.parseReference('Lukas 2,1f.'), [{ book: 'Lukas', chapter: 2, from: 1, to: 2 }]);
+  assert.equal(b.passageText(bible, 'Lukas 2,1f.')[0].verses.length, 2);
+  assert.deepEqual(b.parseReference('Lukas 2,1ff.'), [{ book: 'Lukas', chapter: 2, from: 1, to: null }]);
+  const lkFf = b.passageText(bible, 'Lukas 2,1ff.');
+  assert.equal(lkFf[0].verses.length, b.MAX_VERSES);
+  assert.equal(lkFf[0].cut, true);
+
+  // 4) Kapitelübergreifende Stellen
+  assert.deepEqual(b.parseReference('2. Mose 7,26–8,11'), [
+    { book: '2. Mose', chapter: 7, from: 26, to: null },
+    { book: '2. Mose', chapter: 8, from: 1, to: 11 },
+  ]);
+  const exCross = b.passageText(bible, '2. Mose 7,26–8,11', 20);
+  assert.equal(exCross.length, 2);
+  assert.equal(exCross[0].verses[0].n, 26);
+  assert.equal(exCross[1].verses[0].n, 1);
+  assert.equal(exCross[1].verses.at(-1).n, 11);
+
+  // 5) Deutsche Abkürzungen
+  const abbrs = [
+    '1. Kön 18,21', '2. Kön 2,11', 'Spr. 3,5', '1. Sam 17,4', '2. Sam 12,24',
+    '1. Mos 1,1', '5. Mos 6,4', '1. Kor 13,1', '2. Kor 5,17', '1. Chr 16,8', '2. Chr 7,14',
+    '1. Thess 5,16', '2. Thess 3,3', '1. Tim 4,12', '2. Tim 3,16', '1. Petr 5,7', '2. Petr 1,19',
+    '1. Joh 4,8', '2. Joh 1,6', '3. Joh 1,4', 'Jes. 53,5', 'Jer. 29,11', 'Klgl. 3,22',
+    'Dan. 6,17', 'Hos. 6,6', 'Ri. 6,12', 'Jos. 1,9', 'Neh. 8,10', 'Pred. 3,1', 'Hhld. 2,1',
+    'Gal. 5,22', 'Eph. 2,8', 'Phil. 4,4', 'Kol. 3,12', 'Tit. 3,5', 'Phlm. 1,4', 'Jud. 1,24',
+  ];
+  for (const ref of abbrs) {
+    assert.equal(b.hasPassage(ref), true, `Abkürzung nicht erkannt: ${ref}`);
+    assert.ok(b.passageText(bible, ref).length > 0, `Kein Text für: ${ref}`);
+  }
+});
+
+await test('Phase 2A.12 – formatTime(59.96), parseNumber("Etwa 31.100.") & out/-Verzeichnis', () => {
+  assert.equal(formatTime(59.96), '1:00');
+  assert.equal(formatTime(119.99), '2:00');
+  assert.equal(formatTime(59.94), '0:59,9');
+  assert.equal(formatTime(0), '0:00');
+  assert.equal(parseNumber('Etwa 31.100.'), 31100);
+  assert.equal(parseNumber('ca. 1.000,'), 1000);
+  assert.equal(parseNumber('1,5.'), 1.5);
+  assert.equal(parseNumber('42.'), 42);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

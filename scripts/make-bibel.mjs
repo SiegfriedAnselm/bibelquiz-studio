@@ -13,7 +13,7 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   const f = line.split('\t');
   if (/^B\d{3}C\d{3}V\d{3}$/.test(f[0]) && f.length >= 5) {
     const [b, c, v] = f.slice(1, 4).map(Number);
-    let text = f.slice(4).join(' ').replace(/\s+/g, ' ').trim();
+    let text = f.slice(4).join(' ').replace(/\{~?\}|\(-\)/g, ' ').replace(/\s+/g, ' ').trim();
     const m = /^(\d+):(\d+) (.*)$/.exec(text);
     if (m) text = m[3];
     raw.push([b, c, v, text, m ? Number(m[1]) : null, m ? Number(m[2]) : null]);
@@ -37,6 +37,6 @@ for (const [b, c, v, text, lc, lv] of raw) {
   else put(b, c, v - (k.get(`${b}:${c}`) || 0) + (j.get(`${b}:${c}`) || 0), text, false);
 }
 if (books.length !== 66) throw new Error(`${books.length} Bücher statt 66`);
-const data = { name, books: books.map((b) => [b.name, b.chapters.map((c) => c.map((v) => v || ''))]) };
+const data = { name, books: books.map((b) => [b.name, b.chapters.map((c) => Array.from(c, (v) => v || ''))]) };
 fs.writeFileSync(out, `// Erzeugt mit scripts/make-bibel.mjs – nicht von Hand ändern. Gemeinfrei.\nexport default ${JSON.stringify(data)};\n`);
 console.log(out, (fs.statSync(out).size / 1e6).toFixed(1), 'MB');

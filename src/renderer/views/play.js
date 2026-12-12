@@ -1,5 +1,5 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
-import { h, multiline } from '../dom.js';
+import { h, multiline, choose, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
@@ -10,6 +10,14 @@ import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 import { loadBible } from '../../shared/bible.js';
 
 let active = null; // aktuell laufende Ansicht (zum Aufräumen beim Verlassen)
+
+/** Entweder-Oder-Möglichkeiten fürs Moderator-Panel mit stabilen Buchstaben (Originalindex vor dem Filtern). */
+export function choiceAnswerItems(choice) {
+  return (choice?.options || [])
+    .map((t, idx) => ({ t: String(t ?? ''), idx }))
+    .filter(({ t }) => t.trim())
+    .map(({ t, idx }) => ({ text: t, idx, letter: choiceLetter(idx), correct: idx === choice.correct }));
+}
 
 export function leavePlay() {
   active?.dispose();
@@ -43,6 +51,11 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   // Live-Tipp: Eingabefelder bleiben über das Neuzeichnen hinweg erhalten (Text und Fokus)
   const tip = { qid: null, editing: -1, input: null, edit: null };
   const tipInput = () => h('input', { type: 'text', class: 'grow', placeholder: 'Live-Tipp eintippen …' });
+  // Schätz-Eingaben: laufende Eingaben (Drafts) je Team über update() hinweg erhalten
+  const guessDrafts = { qid: null, values: new Map() };
+  // Blitz-Fragenliste: letzte aktive Frage merken, damit die Liste beim Weiterklicken im Sichtbereich bleibt
+  let lastBlitz = { qid: null, index: -1 };
+  let rendering = false;
   let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
 
   const engine = remote ? remoteEngine(quiz, game, remote.call) : new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
@@ -146,6 +159,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       offModClients();
       window.studio.phoneState(null);
       window.studio.modState('state', null);
+      if (!remote) window.studio.broadcast(null);
       engine.dispose();
       if (!solo) window.studio.closeBeamer();
     },
@@ -164,21 +178,43 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       // Markierung auf ein offenes Feld setzen
       selected = firstOpenCell();
     }
+    if (!game.current || game.current.qid !== guessDrafts.qid) {
+      guessDrafts.qid = game.current?.qid || null;
+      guessDrafts.values.clear();
+    }
     if (!remote) {
-      window.studio.broadcast({ quizId: quiz.id, game, phone: stagePhone() });
+      window.studio.broadcast({ quizId: quiz.id, quizVersion: quiz.updatedAt || '', game, phone: stagePhone() });
       if (phone) window.studio.phoneState(phoneView(quiz, game));
       // Moderator-Tablet: erst das Quiz, dann der Spielstand (der Server schickt nur Änderungen weiter)
       window.studio.modState('quiz', quiz);
       window.studio.modState('state', { quizId: quiz.id, game, phone: stagePhone(), beamerOpen, solo, selected });
     }
-    // Beim Neuzeichnen wandern die Tipp-Felder mit; Fokus und Cursor bleiben, wo sie waren.
+    // Beim Neuzeichnen wandern Tipp- und Schätz-Felder mit; Fokus und Cursor bleiben, wo sie waren.
     const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
     const sel = focused ? [focused.selectionStart, focused.selectionEnd] : null;
-    if (solo) renderSolo();
-    else renderModerator();
+    const activeGuessEl = document.activeElement?.dataset?.guessTeam ? document.activeElement : null;
+    const activeGuessTeam = activeGuessEl?.dataset?.guessTeam || null;
+    const guessSel = activeGuessEl ? [activeGuessEl.selectionStart, activeGuessEl.selectionEnd] : null;
+    if (activeGuessTeam && game.current?.qid) {
+      guessDrafts.qid = game.current.qid;
+      guessDrafts.values.set(activeGuessTeam, activeGuessEl.value);
+    }
+    rendering = true;
+    try {
+      if (solo) renderSolo();
+      else renderModerator();
+    } finally {
+      rendering = false;
+    }
     if (focused?.isConnected && document.activeElement !== focused) {
       focused.focus();
       focused.setSelectionRange(...sel);
+    } else if (activeGuessTeam) {
+      const nextGuess = [...root.querySelectorAll('input[data-guess-team]')].find((el) => el.dataset.guessTeam === activeGuessTeam);
+      if (nextGuess?.isConnected && document.activeElement !== nextGuess) {
+        nextGuess.focus();
+        if (guessSel && guessSel[0] != null) nextGuess.setSelectionRange(guessSel[0], guessSel[1]);
+      }
     }
   }
 
@@ -223,7 +259,13 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     const { q } = found;
     const toBoard = h('button', {
       class: 'small-btn', title: 'Esc',
-      onclick: () => { if (confirm('Ohne Punkte zurück zum Brett?')) engine.closeQuestion(); },
+      onclick: async () => {
+        const ok = await choose('Zurück zum Brett?', 'Ohne Punkte zurück zum Brett?', [
+          { label: 'Abbrechen', value: false },
+          { label: 'Ohne Wertung zum Brett', value: true, primary: true },
+        ]);
+        if (ok) engine.closeQuestion();
+      },
     }, '↩ Ohne Wertung zum Brett');
     let box;
     if (cur.phone) {
@@ -310,6 +352,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       );
     }
     const scroll = shell.panel.scrollTop;
+    const prevBlitzList = shell.panel.querySelector('.blitz-items');
+    const prevBlitzScroll = prevBlitzList ? prevBlitzList.scrollTop : 0;
+    const prevBlitzQid = prevBlitzList?.dataset?.qid || null;
     shell.bar.replaceChildren(
           remote ? h('span', { class: 'remote-badge', title: 'Fernbedienung – das Spiel läuft am Laptop' }, '📲 Tablet') : h('button', { onclick: () => (location.hash = '') }, '← Beenden'),
           h('strong', { class: 'grow' }, quiz.title),
@@ -343,6 +388,28 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         : 'Beamer-Fenster ist geschlossen.';
     shell.panel.replaceChildren(...renderPanel().filter(Boolean));
     shell.panel.scrollTop = scroll;
+    const nextBlitzList = shell.panel.querySelector('.blitz-items');
+    if (nextBlitzList) {
+      const qid = nextBlitzList.dataset?.qid || null;
+      if (prevBlitzQid && qid === prevBlitzQid) nextBlitzList.scrollTop = prevBlitzScroll;
+      const curIndex = game.current?.phase === 'running' ? game.current.blitz?.index : -1;
+      if (curIndex >= 0 && (lastBlitz.qid !== qid || lastBlitz.index !== curIndex)) {
+        const curItem = nextBlitzList.querySelector('li.current');
+        if (curItem) {
+          const listRect = nextBlitzList.getBoundingClientRect();
+          const itemRect = curItem.getBoundingClientRect();
+          if (listRect.height > 0) {
+            if (itemRect.top < listRect.top) nextBlitzList.scrollTop += itemRect.top - listRect.top;
+            else if (itemRect.bottom > listRect.bottom) nextBlitzList.scrollTop += itemRect.bottom - listRect.bottom;
+          } else if (typeof curItem.scrollIntoView === 'function') {
+            curItem.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      }
+      lastBlitz = { qid, index: curIndex };
+    } else {
+      lastBlitz = { qid: null, index: -1 };
+    }
     shell.teams.replaceChildren(...renderTeams());
     shell.help.replaceChildren(showHelp ? helpOverlay() : showModQr ? modOverlay() : '');
   }
@@ -381,7 +448,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   async function openBeamer() {
     const res = await window.studio.openBeamer();
     if (res?.blocked) {
-      alert('Das Beamer-Fenster wurde vom Browser blockiert. Bitte Pop-ups für diese Seite erlauben und erneut klicken.');
+      notify('Das Beamer-Fenster wurde vom Browser blockiert. Bitte Pop-ups für diese Seite erlauben und erneut klicken.', 'error');
       return;
     }
     beamerOpen = true;
@@ -455,9 +522,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       h('div', { class: 'label' }, 'Antwort (nur für dich)'),
       q.type === 'choice'
         ? h('ul', { class: 'choice-list' },
-            q.choice.options.filter((t) => t.trim()).map((t, i) =>
-              h('li', { class: q.choice.options.indexOf(t) === q.choice.correct ? 'right' : 'muted' },
-                `${q.choice.options.indexOf(t) === q.choice.correct ? '✔' : '✘'} ${choiceLetter(i)}: ${t}`)))
+            choiceAnswerItems(q.choice).map((item) =>
+              h('li', { class: item.correct ? 'right' : 'muted' },
+                `${item.correct ? '✔' : '✘'} ${item.letter}: ${item.text}`)))
         : null,
       h('div', { class: 'answer-main' }, multiline(answerText(q) || '—')),
       q.reference ? h('div', { class: 'muted' }, q.reference) : null,
@@ -581,7 +648,15 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       h('div', { class: 'row' },
         h('button', { class: game.showJoin ? 'on' : 'primary', onclick: () => engine.toggleJoin() },
           game.showJoin ? 'QR-Code ausblenden (Q)' : '📱 QR-Code auf dem Beamer zeigen (Q)'),
-        h('button', { onclick: () => { if (confirm('Handys für die nächsten Fragen ausschalten?')) engine.setPhones(false); } }, 'Handys aus'),
+        h('button', {
+          onclick: async () => {
+            const ok = await choose('Handys ausschalten?', 'Handys für die nächsten Fragen ausschalten?', [
+              { label: 'Abbrechen', value: false },
+              { label: 'Handys aus', value: true, danger: true },
+            ]);
+            if (ok) engine.setPhones(false);
+          },
+        }, 'Handys aus'),
       ),
       h('p', { class: 'muted small' },
         'Laptop und Handys müssen im selben WLAN sein. Fragt der Mac beim ersten Mal nach eingehenden Verbindungen, auf „Erlauben“ klicken.'),
@@ -685,20 +760,38 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       h('div', { class: 'label' }, `🔢 Tipps der Teams${target == null ? '' : ` · Lösung: ${fmt(target)}`}`),
       target == null ? h('div', { class: 'warn' }, '⚠ Keine Lösung als Zahl – im Editor „Lösung als Zahl“ eintragen, sonst gibt es keinen Zahlenstrahl.') : null,
       h('div', { class: 'guess-grid' },
-        game.teams.map((t) =>
-          h('label', { class: `guess-row${best.has(t.id) ? ' best' : ''}`, style: { '--team': t.color } },
+        game.teams.map((t) => {
+          const val = guessDrafts.values.has(t.id) ? guessDrafts.values.get(t.id) : Number.isFinite(g[t.id]) ? String(g[t.id]) : '';
+          const commit = (el) => {
+            if (rendering) return;
+            const raw = el.value.trim();
+            guessDrafts.values.delete(t.id);
+            engine.setGuess(t.id, raw === '' ? null : raw);
+          };
+          return h('label', { class: `guess-row${best.has(t.id) ? ' best' : ''}`, style: { '--team': t.color } },
             h('span', { class: 'team-dot', style: { background: t.color } }),
             h('span', { class: 'guess-team' }, t.name),
             h('input', {
-              type: 'text', inputmode: 'decimal', placeholder: 'Tipp', value: Number.isFinite(g[t.id]) ? String(g[t.id]) : '',
-              onchange: (e) => engine.setGuess(t.id, e.target.value.trim() === '' ? null : e.target.value),
-              onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+              type: 'text', inputmode: 'decimal', placeholder: 'Tipp', value: val, 'data-guess-team': t.id,
+              oninput: (e) => {
+                guessDrafts.qid = cur.qid;
+                guessDrafts.values.set(t.id, e.target.value);
+              },
+              onchange: (e) => commit(e.target),
+              onblur: (e) => { if (!rendering && guessDrafts.values.has(t.id)) commit(e.target); },
+              onkeydown: (e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commit(e.target);
+                  e.target.blur();
+                }
+              },
             }),
             target != null && Number.isFinite(g[t.id])
               ? h('span', { class: 'muted small' }, best.has(t.id) ? '🎯 am nächsten' : `${fmt(Math.abs(g[t.id] - target))} daneben`)
               : null,
-          ),
-        ),
+          );
+        }),
       ),
       st?.picking && best.size
         ? h('button', { class: 'primary', onclick: () => engine.pickClosest() }, '🎯 Nächsten Tipp als richtig markieren')
@@ -845,7 +938,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       engine.extraChanged(q)
         ? h('div', { class: 'row' },
             h('span', { class: 'muted small grow' }, 'Live geändert – gilt für dieses Spiel.'),
-            h('button', { class: 'small-btn', onclick: () => engine.saveExtraToQuiz().catch((err) => alert(`Speichern fehlgeschlagen: ${err.message}`)) },
+            h('button', { class: 'small-btn', onclick: () => engine.saveExtraToQuiz().catch((err) => notify(`Speichern fehlgeschlagen: ${err.message}`, 'error')) },
               '💾 Auch im Quiz speichern'),
           )
         : null,
@@ -910,7 +1003,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           )
         : null,
       items.length
-        ? h('ol', { class: 'blitz-items' },
+        ? h('ol', { class: 'blitz-items', 'data-qid': q.id },
             items.map((it, i) =>
               h('li', {
                 class: [

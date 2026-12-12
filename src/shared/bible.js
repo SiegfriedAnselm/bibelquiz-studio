@@ -6,11 +6,48 @@ export const MAX_VERSES = 12;
 
 // Andere Schreibweisen → Name in der Bibeldatei (ohne Punkte und Leerzeichen, klein)
 const ALIASES = {
-  psalm: 'psalter', psalmen: 'psalter', ps: 'psalter', ester: 'esther', rut: 'ruth', zefanja: 'zephania',
-  kohelet: 'prediger', apg: 'apostelgeschichte', offb: 'offenbarung', mt: 'matthäus', mk: 'markus', lk: 'lukas',
-  joh: 'johannes', röm: 'römer', hebr: 'hebräer', jak: 'jakobus', genesis: '1mose', exodus: '2mose',
-  levitikus: '3mose', numeri: '4mose', deuteronomium: '5mose', hes: 'hesekiel', ezechiel: 'hesekiel',
-  matthaeus: 'matthäus', roemer: 'römer', hebraeer: 'hebräer',
+  // 1.–5. Mose
+  '1mos': '1mose', '1mo': '1mose', genesis: '1mose', gen: '1mose',
+  '2mos': '2mose', '2mo': '2mose', exodus: '2mose', ex: '2mose',
+  '3mos': '3mose', '3mo': '3mose', levitikus: '3mose', lev: '3mose',
+  '4mos': '4mose', '4mo': '4mose', numeri: '4mose', num: '4mose',
+  '5mos': '5mose', '5mo': '5mose', deuteronomium: '5mose', dtn: '5mose', deut: '5mose',
+  // Geschichtsbücher
+  jos: 'josua', ri: 'richter', richt: 'richter', rut: 'ruth',
+  '1sam': '1samuel', '2sam': '2samuel',
+  '1kön': '1könige', '1koen': '1könige', '1koenige': '1könige', '1kon': '1könige', '1konige': '1könige',
+  '2kön': '2könige', '2koen': '2könige', '2koenige': '2könige', '2kon': '2könige', '2konige': '2könige',
+  '1chr': '1chronik', '1chron': '1chronik', '2chr': '2chronik', '2chron': '2chronik',
+  esr: 'esra', neh: 'nehemia', ester: 'esther', est: 'esther', esth: 'esther',
+  // Poetische Bücher
+  hi: 'hiob', psalm: 'psalter', psalmen: 'psalter', ps: 'psalter',
+  spr: 'sprüche', sprueche: 'sprüche', spruche: 'sprüche',
+  pred: 'prediger', kohelet: 'prediger', koh: 'prediger',
+  hhld: 'hohelied', hld: 'hohelied', hoheslied: 'hohelied', hl: 'hohelied',
+  // Propheten
+  jes: 'jesaja', jer: 'jeremia', klgl: 'klagelieder', klg: 'klagelieder',
+  hes: 'hesekiel', ez: 'hesekiel', ezechiel: 'hesekiel', dan: 'daniel',
+  hos: 'hosea', jl: 'joel', am: 'amos', ob: 'obadja', obd: 'obadja',
+  jon: 'jona', mi: 'micha', nah: 'nahum', hab: 'habakuk',
+  zefanja: 'zephania', zef: 'zephania', zeph: 'zephania',
+  hag: 'haggai', sach: 'sacharja', mal: 'maleachi',
+  // Neues Testament
+  mt: 'matthäus', matt: 'matthäus', matth: 'matthäus', matthaeus: 'matthäus', matthaus: 'matthäus',
+  mk: 'markus', mark: 'markus', lk: 'lukas', luk: 'lukas', joh: 'johannes',
+  apg: 'apostelgeschichte',
+  röm: 'römer', roem: 'römer', roemer: 'römer', rom: 'römer', romer: 'römer',
+  '1kor': '1korinther', '2kor': '2korinther',
+  gal: 'galater', eph: 'epheser', phil: 'philipper', kol: 'kolosser',
+  '1thess': '1thessalonicher', '1thes': '1thessalonicher',
+  '2thess': '2thessalonicher', '2thes': '2thessalonicher',
+  '1tim': '1timotheus', '2tim': '2timotheus',
+  tit: 'titus', phlm: 'philemon', phm: 'philemon',
+  hebr: 'hebräer', hebraeer: 'hebräer', hebraer: 'hebräer',
+  jak: 'jakobus',
+  '1petr': '1petrus', '1pet': '1petrus', '1pt': '1petrus',
+  '2petr': '2petrus', '2pet': '2petrus', '2pt': '2petrus',
+  '1joh': '1johannes', '2joh': '2johannes', '3joh': '3johannes',
+  jud: 'judas', offb: 'offenbarung', off: 'offenbarung',
 };
 const key = (name) => {
   const k = String(name).toLowerCase().replace(/[.\s]/g, '');
@@ -34,7 +71,7 @@ export function hasPassage(ref) {
 /**
  * Bibelstelle(n) zerlegen. Liefert [{ book, chapter, from, to }] (Bücher als Name, wie geschrieben);
  * to = null bis Kapitelende. Unbekanntes (z. B. „ca. 430 v. Chr.“) wird übersprungen.
- * Beispiele: „Lukas 2,25–28; 2,36–38“ · „2. Mose 3,1; 2,18“ · „Jona 4,6“ · „Psalm 23“ · „1. Mose 11,1-9“
+ * Beispiele: „Lukas 2,25–28; 2,36–38“ · „1. Samuel 17,2.19-21“ · „Lukas 2,1f.“ · „2. Mose 7,26–8,11“
  */
 export function parseReference(ref) {
   const out = [];
@@ -42,18 +79,72 @@ export function parseReference(ref) {
   for (const raw of String(ref || '').split(/;/)) {
     const part = raw.trim().replace(/[–—]/g, '-');
     if (!part) continue;
-    const m = /^(?:((?:[1-5]\.?\s*)?[A-Za-zÄÖÜäöüß]+\.?)\s+)?(\d+)(?:\s*,\s*(\d+)(?:\s*-\s*(\d+))?)?(?:\s*-\s*(\d+))?\s*$/.exec(part);
-    if (!m) { book = null; continue; }
-    if (m[1]) book = m[1].replace(/\s+/g, ' ').trim();
-    if (!book) continue;
-    const chapter = Number(m[2]);
-    if (m[5] && !m[3]) {
-      // ganze Kapitel „Nehemia 1-6“: nur den Anfang des ersten Kapitels
+    // Buchname (optional, sonst vom vorigen Teil übernommen) + Kapitel + optionaler Rest
+    const head = /^(?:((?:[1-5]\.?\s*)?[A-Za-zÄÖÜäöüß]+\.?)\s+)?(\d+)(.*)$/.exec(part);
+    if (!head) { book = null; continue; }
+    const nextBook = head[1] ? head[1].replace(/\s+/g, ' ').trim() : book;
+    if (!nextBook) continue;
+    const chapter = Number(head[2]);
+    const rest = head[3].trim();
+
+    if (!rest) {
+      book = nextBook;
       out.push({ book, chapter, from: 1, to: null });
-    } else {
-      const from = m[3] ? Number(m[3]) : 1;
-      out.push({ book, chapter, from, to: m[3] ? Number(m[4] || from) : null });
+      continue;
     }
+
+    // Ganze Kapitel: „Nehemia 1-6“ oder „Jesaja 53f.“
+    const chOnly = /^(?:-\s*\d+|ff?\.?)$/.exec(rest);
+    if (chOnly) {
+      book = nextBook;
+      out.push({ book, chapter, from: 1, to: null });
+      continue;
+    }
+
+    // Kapitelübergreifend: „2. Mose 7,26-8,11“ (optional mit f./ff. am Ende)
+    const cross = /^,\s*(\d+)\s*-\s*(\d+)\s*,\s*(\d+)(?:\s*(ff?)\.?)?$/.exec(rest);
+    if (cross) {
+      book = nextBook;
+      const fromV = Number(cross[1]);
+      const toCh = Number(cross[2]);
+      const toV = Number(cross[3]);
+      const suf = cross[4] || '';
+      if (toCh < chapter) continue;
+      if (toCh === chapter) {
+        out.push({ book, chapter, from: fromV, to: suf === 'ff' ? null : suf === 'f' ? toV + 1 : toV });
+      } else {
+        out.push({ book, chapter, from: fromV, to: null });
+        const midEnd = Math.min(toCh - 1, chapter + 10);
+        for (let c = chapter + 1; c <= midEnd; c++) out.push({ book, chapter: c, from: 1, to: null });
+        out.push({ book, chapter: toCh, from: 1, to: suf === 'ff' ? null : suf === 'f' ? toV + 1 : toV });
+      }
+      continue;
+    }
+
+    // Verse im selben Kapitel, ggf. durch Punkt getrennt: „17,2.19-21“, „2,1f.“, „2,1ff.“
+    if (rest.startsWith(',')) {
+      const segs = rest.slice(1).split(/\s*\.\s*(?=\d)/);
+      const parsed = [];
+      let valid = segs.length > 0;
+      for (const seg of segs) {
+        const vm = /^\s*(\d+)(?:\s*-\s*(\d+)|\s*(ff?)\.?)?\s*$/.exec(seg);
+        if (!vm) { valid = false; break; }
+        const from = Number(vm[1]);
+        let to;
+        if (vm[2]) to = Number(vm[2]);
+        else if (vm[3] === 'f') to = from + 1;
+        else if (vm[3] === 'ff') to = null;
+        else to = from;
+        parsed.push({ book: nextBook, chapter, from, to });
+      }
+      if (valid) {
+        book = nextBook;
+        out.push(...parsed);
+        continue;
+      }
+    }
+
+    book = null;
   }
   return out;
 }

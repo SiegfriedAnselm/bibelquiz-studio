@@ -4,21 +4,70 @@
 const FILLER = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines',
   'etwa', 'ca', 'circa', 'ungefahr', 'rund', 'auch', 'genannt']);
 
-/** Text vereinfachen: klein, ohne Akzente/Umlaute/Satzzeichen, ohne Füllwörter. */
+const NUMBER_WORDS = {
+  null: 0, eins: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9,
+  zehn: 10, elf: 11, zwolf: 12, dreizehn: 13, vierzehn: 14, funfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19,
+  zwanzig: 20, dreissig: 30, vierzig: 40, funfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90,
+  hundert: 100, einhundert: 100, zweihundert: 200, dreihundert: 300, vierhundert: 400, funfhundert: 500,
+  sechshundert: 600, siebenhundert: 700, achthundert: 800, neunhundert: 900, tausend: 1000, eintausend: 1000,
+};
+const ONES = { ein: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+const TENS = { zwanzig: 20, dreissig: 30, vierzig: 40, funfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+
+function germanNumberWord(w) {
+  if (Object.hasOwn(NUMBER_WORDS, w)) return NUMBER_WORDS[w];
+  const m = /^(ein|zwei|zwo|drei|vier|funf|sechs|sieben|acht|neun)und(zwanzig|dreissig|vierzig|funfzig|sechzig|siebzig|achtzig|neunzig)$/.exec(w);
+  if (m) return ONES[m[1]] + TENS[m[2]];
+  return null;
+}
+
+const TITLES = new Set([
+  'konig', 'konigin', 'kaiser', 'profet', 'profetin', 'apostel', 'priester', 'hohepriester',
+  'richter', 'statthalter', 'hauptmann', 'engel', 'erzengel', 'junger', 'patriarch',
+  'buch', 'brief', 'evangelium', 'psalm', 'berg', 'fluss', 'stadt', 'insel',
+]);
+
+/** Text vereinfachen: klein, ohne Akzente/Umlaute/Satzzeichen, ohne Füllwörter, Zahlwörter als Ziffern. */
 export function simplify(text) {
   const words = String(text ?? '')
     .toLowerCase()
     .replace(/ß/g, 'ss')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
-    // Schreibweisen aus anderen Übersetzungen: Eliphas/Elifas, Jethro/Jetro, Caleb/Kaleb, Nehemiah/Nehemia
-    .replace(/ph/g, 'f').replace(/th/g, 't').replace(/ck/g, 'k').replace(/c(?=[aouklr])/g, 'k').replace(/y/g, 'i').replace(/h\b/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/ae(?!l\b)/g, 'a').replace(/oe(?!l\b)/g, 'o').replace(/ue(?!l\b)/g, 'u')
     .replace(/(\d)[.,'’](?=\d{3}\b)/g, '$1')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .split(' ')
-    .filter((w) => w && !FILLER.has(w));
+    .filter((w) => w && !FILLER.has(w))
+    .map((w) => {
+      const n = germanNumberWord(w);
+      if (n !== null) return String(n);
+      // Schreibweisen aus anderen Übersetzungen: Eliphas/Elifas, Jethro/Jetro, Caleb/Kaleb, Nehemiah/Nehemia
+      return w.replace(/ph/g, 'f').replace(/th/g, 't').replace(/ck/g, 'k').replace(/c(?=[aouklr])/g, 'k').replace(/y/g, 'i').replace(/h$/g, '');
+    })
+    .filter(Boolean);
   return words.join(' ');
+}
+
+/** Verwechselbare biblische Namen/Orte, die sich trotz kleinem Buchstabenabstand nie gegenseitig treffen dürfen. */
+const CONFUSABLE = new Set(
+  [
+    ['Michael', 'Michal'], ['Micha', 'Michal'], ['Micha', 'Michael'],
+    ['Simon', 'Simeon'], ['Gibeon', 'Gideon'],
+    ['Elia', 'Elisa'], ['Josua', 'Josia'], ['Saul', 'Paul'], ['Saulus', 'Paulus'],
+    ['Barnabas', 'Barabbas'], ['Hebron', 'Hermon'], ['Salomo', 'Salome'],
+    ['Matthäus', 'Matthias'], ['Herodes', 'Herodias'], ['Elimelech', 'Abimelech'],
+    ['Juda', 'Judas'], ['Hagar', 'Haggai'], ['Maria', 'Martha'], ['Maria', 'Mirjam'], ['Ahas', 'Ahab'],
+  ].map(([a, b]) => {
+    const sa = simplify(a).replace(/ /g, '');
+    const sb = simplify(b).replace(/ /g, '');
+    return sa < sb ? `${sa}|${sb}` : `${sb}|${sa}`;
+  }),
+);
+
+function isConfusable(a, b) {
+  if (!a || !b || a === b) return false;
+  return CONFUSABLE.has(a < b ? `${a}|${b}` : `${b}|${a}`);
 }
 
 /** Bearbeitungsabstand (Einfügen, Löschen, Ersetzen, Vertauschen zweier Nachbarn). */
@@ -57,24 +106,28 @@ const letters = (s) => s.replace(/\d+/g, ' ').replace(/\s+/g, '');
 function close(guess, cand) {
   if (!guess || !cand) return false;
   if (guess === cand) return true;
-  // Zahlen müssen genau stimmen, nur der Text drumherum darf abweichen („38“ passt zu „38 Jahre“)
+  // Zahlen müssen genau stimmen, nur der Text drumherum darf abweichen („38“ ↔ „38 Jahre“, „276 Menschen“ ↔ „276“)
   const dc = digits(cand);
   if (dc.length) {
     if (digits(guess).join(' ') !== dc.join(' ')) return false;
     const lg = letters(guess);
-    return !lg || editDistance(lg, letters(cand)) <= tolerance(letters(cand).length);
+    const lc = letters(cand);
+    if (!lg) return true;
+    if (!lc) return guess.split(' ').length <= dc.length + 2;
+    return editDistance(lg, lc) <= tolerance(lc.length);
   }
   if (digits(guess).length) return false;
   const g = guess.replace(/ /g, '');
   const c = cand.replace(/ /g, '');
+  if (isConfusable(g, c)) return false;
   if (editDistance(g, c) <= tolerance(c.length)) return true;
   // Lösung steckt als ganze Wörter in der Eingabe („Ich glaube Amos“)
   if (c.length >= 4 && ` ${guess} `.includes(` ${cand} `)) return true;
-  // Kurze Lösung aus zwei Wörtern, Eingabe trifft das Hauptwort („Josia“ für „König Josia“)
+  // Titel + Name: Eingabe trifft das Hauptwort („Josia“ für „König Josia“)
   const words = cand.split(' ');
-  if (words.length === 2 && !guess.includes(' ') && g.length >= 4) {
+  if (words.length === 2 && TITLES.has(words[0]) && !guess.includes(' ') && g.length >= 4) {
     const main = words[1];
-    if (main.length >= 4 && editDistance(g, main) <= tolerance(main.length)) return true;
+    if (!isConfusable(g, main) && main.length >= 4 && editDistance(g, main) <= tolerance(main.length)) return true;
   }
   return false;
 }
@@ -92,17 +145,41 @@ function listMatch(guessRaw, items) {
   return true;
 }
 
+/** Hauptteil vor „;“, Gedankenstrich oder „:“ außerhalb von Klammern (dahinter steht meist eine Erklärung). */
+function splitHead(raw) {
+  let depth = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    else if (depth === 0) {
+      if (ch === ';' || ch === ':') return raw.slice(0, i).trim();
+      if (/\s/.test(ch) && /^[–—-]\s/.test(raw.slice(i + 1))) return raw.slice(0, i).trim();
+    }
+  }
+  return raw.trim();
+}
+
 /** Varianten der Lösung, die als richtig durchgehen. */
 function variants(answer) {
   const raw = String(answer ?? '').replace(/[„“”"«»‚‘]/g, '').replace(/…|\.\.\./g, ' ');
   const out = new Set();
   const lists = [];
-  const parens = [...raw.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
+  const headRaw = splitHead(raw);
+  const parens = [...headRaw.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
   const main = raw.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   out.add(simplify(main));
-  // Hauptteil vor „;“ oder Gedankenstrich (dahinter steht meist eine Erklärung)
-  const head = main.split(/;|\s[–—-]\s|:/)[0];
+  const head = headRaw.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   out.add(simplify(head));
+  // Hauptwort vor einer Klammer, wenn danach nichts mehr oder nur eine Orts-/Zusatzangabe folgt („Pnuël (Peniël) am Jabbok“ → „Pnuël“)
+  const firstParen = /\([^)]*\)/.exec(headRaw);
+  if (firstParen && firstParen.index > 0) {
+    const before = headRaw.slice(0, firstParen.index).trim();
+    const after = headRaw.slice(firstParen.index + firstParen[0].length).trim();
+    if (before && (!after || /^(?:am|im|in|bei|auf|an|vor|zu|aus|mit|unter|über|uber|durch|von|neben|hinter|,)\b/i.test(after))) {
+      out.add(simplify(before));
+    }
+  }
   if (/\bund\b/i.test(head) && head.includes(',')) {
     lists.push(head.split(/,|\bund\b/i).map(simplify).filter(Boolean));
   } else if (/\bund\b/i.test(head)) {
@@ -113,7 +190,7 @@ function variants(answer) {
     out.add(simplify(head.split(',')[0]));
   }
   for (const alt of head.split(/\boder\b/i)) out.add(simplify(alt));
-  // Klammern mit kurzen Zweitnamen: „Jitro (auch Reguël genannt)“, „Pnuël (Peniël)“
+  // Klammern mit kurzen Zweitnamen im Hauptteil: „Jitro (auch Reguël genannt)“, „Pnuël (Peniël)“, „Elymas (auch Bar-Jesus)“
   for (const p of parens) {
     for (const part of p.split(/,|;|\/|\boder\b/i)) {
       const s = simplify(part);
