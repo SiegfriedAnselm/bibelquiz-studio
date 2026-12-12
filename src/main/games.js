@@ -1,6 +1,7 @@
 // Laufende Spielstände: ein JSON pro Quiz, damit nach einem Absturz weitergespielt werden kann.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { writeFileAtomic } from './atomic.js';
 
 export class GameStore {
   constructor(root) {
@@ -23,8 +24,7 @@ export class GameStore {
   async save(quizId, game) {
     await fs.mkdir(this.root, { recursive: true });
     const file = this.file(quizId);
-    await fs.writeFile(file + '.tmp', JSON.stringify(game), 'utf8');
-    await fs.rename(file + '.tmp', file);
+    await writeFileAtomic(file, JSON.stringify(game));
   }
 
   async remove(quizId) {

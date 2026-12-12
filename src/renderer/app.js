@@ -11,9 +11,11 @@ const root = document.getElementById('app');
 if (!window.studio) {
   const { installWebPlatform } = await import('./platform/web.js');
   await installWebPlatform();
-  // Offline-Fähigkeit: App-Dateien werden beim ersten Besuch zwischengespeichert.
+  // Offline-Fähigkeit: App-Dateien (inkl. Root-Weiterleitung index.html) werden beim ersten Besuch zwischengespeichert.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service Worker:', err));
+    navigator.serviceWorker.register('../../sw.js', { scope: '../../' })
+      .catch(() => navigator.serviceWorker.register('sw.js'))
+      .catch((err) => console.warn('Service Worker:', err));
   }
 }
 

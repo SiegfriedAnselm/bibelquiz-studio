@@ -2,7 +2,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeQuiz, collectMedia } from '../shared/model.js';
-import { mediaFileName, isSafeMediaPath } from '../shared/transfer.js';
+import { mediaFileName, isSafeMediaPath, sanitizeImportedQuiz } from '../shared/transfer.js';
+import { uniqueSuffix, writeFileAtomic } from './atomic.js';
 
 /** Vorlagen, die es schon vor .vorlagen.json gab (wurden bei bestehenden Bibliotheken installiert). */
 const LEGACY_TEMPLATES = ['beispielquiz'];
@@ -56,7 +57,7 @@ export class Library {
       const id = await this.installFromFolder(dir);
       state[name] = { version, id, stamp: (await this.load(id)).updatedAt };
     }
-    await fs.writeFile(marker, JSON.stringify(state, null, 2));
+    await writeFileAtomic(marker, JSON.stringify(state, null, 2));
   }
 
   quizDir(id) {
@@ -68,7 +69,7 @@ export class Library {
     const entries = await fs.readdir(this.root, { withFileTypes: true }).catch(() => []);
     const quizzes = [];
     for (const e of entries) {
-      if (!e.isDirectory()) continue;
+      if (!e.isDirectory() || e.name.startsWith('.')) continue;
       try {
         const quiz = await this.load(e.name);
         const questionCount = quiz.categories.reduce((n, c) => n + c.questions.length, 0);
@@ -100,9 +101,8 @@ export class Library {
     await fs.mkdir(path.join(dir, 'media'), { recursive: true });
     quiz.updatedAt = new Date().toISOString();
     const file = path.join(dir, 'quiz.json');
-    // Erst in Temp-Datei schreiben, dann umbenennen: kein halb geschriebenes Quiz bei Absturz.
-    await fs.writeFile(file + '.tmp', JSON.stringify(quiz, null, 2), 'utf8');
-    await fs.rename(file + '.tmp', file);
+    // Erst in eindeutige Temp-Datei schreiben, dann atomar umbenennen: kein halb geschriebenes Quiz und keine Kollision.
+    await writeFileAtomic(file, JSON.stringify(quiz, null, 2));
     return quiz;
   }
 
@@ -140,17 +140,40 @@ export class Library {
     }
   }
 
-  /** Legt ein importiertes Quiz an (überschreibt ein vorhandenes mit gleicher ID). */
-  async importQuiz(quiz, files) {
-    const q = normalizeQuiz(quiz);
+  /** Legt ein importiertes Quiz sicher & atomar an (bei Fehler bleibt ein bestehendes Quiz unverändert erhalten). */
+  async importQuiz(quiz, files = []) {
+    const q = sanitizeImportedQuiz(normalizeQuiz(quiz));
     const dir = this.quizDir(q.id);
-    await fs.rm(dir, { recursive: true, force: true });
-    await fs.mkdir(path.join(dir, 'media'), { recursive: true });
-    for (const f of files) {
-      if (isSafeMediaPath(f.path)) await fs.writeFile(this.mediaPath(q.id, f.path), Buffer.from(f.bytes));
+    await fs.mkdir(this.root, { recursive: true });
+    const tag = uniqueSuffix();
+    const stageDir = path.join(this.root, `.import-${q.id}-${tag}`);
+    const backupDir = path.join(this.root, `.backup-${q.id}-${tag}`);
+    let movedOld = false;
+    try {
+      await fs.mkdir(path.join(stageDir, 'media'), { recursive: true });
+      for (const f of files) {
+        if (!f || !isSafeMediaPath(f.path)) continue;
+        const target = path.resolve(stageDir, f.path);
+        if (!target.startsWith(stageDir + path.sep)) continue;
+        await fs.writeFile(target, Buffer.from(f.bytes));
+      }
+      q.updatedAt = new Date().toISOString();
+      await writeFileAtomic(path.join(stageDir, 'quiz.json'), JSON.stringify(q, null, 2));
+
+      if (await exists(dir)) {
+        await fs.rename(dir, backupDir);
+        movedOld = true;
+      }
+      await fs.rename(stageDir, dir);
+      if (movedOld) await fs.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+      return q.id;
+    } catch (err) {
+      if (movedOld && !(await exists(dir)) && (await exists(backupDir))) {
+        await fs.rename(backupDir, dir).catch(() => {});
+      }
+      await fs.rm(stageDir, { recursive: true, force: true }).catch(() => {});
+      throw err;
     }
-    await this.save(q);
-    return q.id;
   }
 
   /** Entfernt Mediendateien, die das Quiz nicht mehr benutzt. */

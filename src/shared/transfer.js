@@ -10,6 +10,34 @@ export function isSafeMediaPath(rel) {
   return typeof rel === 'string' && /^media\/[^/\\]+$/.test(rel) && !rel.includes('..');
 }
 
+/** Streng validierte Quiz-ID (nur Buchstaben, Ziffern, _ und -); sonst sichere neue ID. */
+export function sanitizeQuizId(id) {
+  const s = typeof id === 'string' ? id.trim() : '';
+  return /^[\w-]+$/.test(s) ? s : newId('quiz');
+}
+
+/** Bereinigt ID und entfernt alle unsicheren Medienpfade direkt im Quiz-Objekt. */
+export function sanitizeImportedQuiz(quiz) {
+  const safePath = (p) => (isSafeMediaPath(p) ? p : null);
+  quiz.id = sanitizeQuizId(quiz.id);
+  if (quiz.settings?.sounds) {
+    quiz.settings.sounds.start = safePath(quiz.settings.sounds.start);
+    quiz.settings.sounds.stop = safePath(quiz.settings.sounds.stop);
+  }
+  for (const cat of quiz.categories || []) {
+    for (const q of [...(cat.questions || []), ...(cat.kidsQuestions || [])]) {
+      q.image = safePath(q.image);
+      if (q.audio) q.audio.file = safePath(q.audio.file);
+      if (q.song) q.song.file = safePath(q.song.file);
+      q.sheet = safePath(q.sheet);
+      if (Array.isArray(q.sheetPages)) {
+        q.sheetPages = q.sheetPages.filter((p) => isSafeMediaPath(typeof p === 'string' ? p : p?.file));
+      }
+    }
+  }
+  return quiz;
+}
+
 /** Dateiname für den Medien-Ordner aus einem Original-Dateinamen. */
 export function mediaFileName(original, taken = []) {
   const dot = original.lastIndexOf('.');
@@ -56,7 +84,7 @@ export async function parseQuizFile(bytes) {
   } catch {
     throw new Error('Die Quiz-Daten in der Datei sind beschädigt.');
   }
-  const quiz = normalizeQuiz(raw);
+  const quiz = sanitizeImportedQuiz(normalizeQuiz(raw));
   const media = [];
   for (const rel of collectMedia(quiz)) {
     const data = files.get(prefix + rel);

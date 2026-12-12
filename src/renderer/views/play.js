@@ -134,6 +134,18 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     update();
   }
 
+  async function rotateModerator() {
+    try {
+      const r = await window.studio.rotateModerator();
+      if (r?.unsupported) return;
+      mod = { url: r.url, qr: r.qr, clients: r.clients || 0, error: r.url ? null : 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden.' };
+      notify('Neuer Moderator-Schlüssel erzeugt – bisherige Tablets wurden getrennt.', 'ok');
+    } catch (err) {
+      notify(`Neuer Schlüssel fehlgeschlagen: ${err.message}`, 'error');
+    }
+    update();
+  }
+
   async function startPhones() {
     try {
       const r = await window.studio.startPhones();
@@ -440,7 +452,24 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           '⚠ Dieser QR-Code ist nur für dich – nicht auf dem Beamer zeigen. Tablet und Laptop müssen im selben WLAN sein. ',
           'Ton und Beamer laufen weiter über den Laptop.'),
         h('p', {}, mod?.clients ? h('strong', { class: 'good' }, `✔ ${mod.clients === 1 ? 'Ein Tablet ist' : `${mod.clients} Tablets sind`} verbunden.`) : h('span', { class: 'muted' }, 'Noch kein Tablet verbunden.')),
-        h('button', { class: 'primary', onclick: close }, 'Schließen'),
+        h('div', { class: 'modal-buttons' },
+          mod?.url
+            ? h('button', {
+                onclick: async () => {
+                  const ok = await choose(
+                    'Neuen Schlüssel erzeugen?',
+                    'Der bisherige Moderator-QR-Code wird sofort ungültig und verbundene Tablets werden getrennt.',
+                    [
+                      { label: 'Abbrechen', value: false },
+                      { label: '🔄 Neuer Schlüssel', value: true, danger: true },
+                    ],
+                  );
+                  if (ok) await rotateModerator();
+                },
+              }, '🔄 Neuer Schlüssel')
+            : null,
+          h('button', { class: 'primary', onclick: close }, 'Schließen'),
+        ),
       ),
     );
   }

@@ -1282,8 +1282,13 @@ await test('Moderator-Tablet: Schlüssel, Spielstand, Aktionen, Medien und Progr
     assert.equal((await fetch(base + '/mod?k=falsch')).status, 403);
     assert.equal((await fetch(base + '/mod/api/events?k=geheim-123456789X')).status, 403);
     assert.equal((await fetch(base + '/mod/api/call', { method: 'POST', body: '{"method":"next"}' })).status, 403);
-    // mit Schlüssel: Seite, Programmdateien, Medien
-    const page = await fetch(base + '/mod' + k);
+    // mit Schlüssel: 302 + HttpOnly-Cookie → Seite, Programmdateien, Medien
+    const redir = await fetch(base + '/mod' + k, { redirect: 'manual' });
+    assert.equal(redir.status, 302);
+    assert.equal(redir.headers.get('location'), '/mod');
+    const cookie = (redir.headers.get('set-cookie') || '').split(';')[0];
+    assert.match(cookie, /^bibelquiz_mod=/);
+    const page = await fetch(base + '/mod', { headers: { Cookie: cookie } });
     assert.equal(page.status, 200);
     assert.match(await page.text(), /remote\.js/);
     const js = await fetch(base + '/app/renderer/remote.js');
@@ -2271,6 +2276,607 @@ await test('Phase 2A.12 – formatTime(59.96), parseNumber("Etwa 31.100.") & out
   assert.equal(parseNumber('ca. 1.000,'), 1000);
   assert.equal(parseNumber('1,5.'), 1.5);
   assert.equal(parseNumber('42.'), 42);
+});
+
+// ---------- Phase-2B-Regressionstests (9 Punkte) ----------
+
+await test('Phase 2B.1 – lanAddress() filtert VPN/Docker/WSL/VM-Adapter und bevorzugt echte LAN/WLAN-IPs', async () => {
+  const { lanAddress } = await import('../src/main/phones.js');
+  const v4 = (address, internal = false) => ({ address, family: 'IPv4', internal });
+  const v6 = (address) => ({ address, family: 'IPv6', internal: false });
+
+  // Typisches Entwickler-Setup mit VPN, Docker, WSL, VMware, AirDrop (awdl) + echtem WLAN (en0)
+  assert.equal(lanAddress({
+    lo0: [v4('127.0.0.1', true)],
+    utun0: [v4('10.8.0.2')],
+    tailscale0: [v4('100.64.12.34')],
+    docker0: [v4('172.17.0.1')],
+    'br-a1b2c3': [v4('172.18.0.1')],
+    veth1234: [v4('172.19.0.2')],
+    'vEthernet (WSL)': [v4('172.28.16.1')],
+    vmnet8: [v4('192.168.56.1')],
+    vboxnet0: [v4('192.168.99.1')],
+    awdl0: [v4('169.254.1.2')],
+    llw0: [v4('192.168.123.1')],
+    en0: [v6('fe80::1'), v4('192.168.178.42')],
+  }), '192.168.178.42');
+
+  // Echtes LAN mit 10.x gewinnt gegen VPN mit 192.168.x
+  assert.equal(lanAddress({
+    utun3: [v4('192.168.200.5')],
+    wg0: [v4('192.168.201.5')],
+    en0: [v4('10.0.1.25')],
+  }), '10.0.1.25');
+
+  // Windows-Adapter: Wi-Fi gewinnt gegen vEthernet (WSL) und ZeroTier
+  assert.equal(lanAddress({
+    'vEthernet (Default Switch)': [v4('172.20.10.1')],
+    'ZeroTier One [abc]': [v4('10.147.17.9')],
+    'Wi-Fi': [v4('192.168.1.77')],
+  }), '192.168.1.77');
+
+  // Link-Local (169.254.*) wird ignoriert
+  assert.equal(lanAddress({
+    en0: [v4('169.254.55.66')],
+    wlan0: [v4('172.16.4.10')],
+  }), '172.16.4.10');
+
+  // Allerletzter Fallback: nur VPN vorhanden → trotzdem nicht null
+  assert.equal(lanAddress({
+    lo0: [v4('127.0.0.1', true)],
+    utun0: [v4('10.8.0.9')],
+  }), '10.8.0.9');
+
+  // Gar keine externe IPv4 → null
+  assert.equal(lanAddress({ lo0: [v4('127.0.0.1', true)], en0: [v6('fe80::1')] }), null);
+});
+
+await test('Phase 2B.2 – Handy-Seite: Live-Zähler-Key, color-mix-Fallbacks, visibilitychange & WakeLock', () => {
+  const html = fs.readFileSync(path.join(root, 'src', 'phone', 'index.html'), 'utf8');
+
+  // 1) Live-Zähler: screen()-Key enthält Anzahl abgegebener Teams und Gesamtanzahl Teams
+  assert.match(html, /screen\(`answered:\$\{q\.id\}:[^`]*\$\{doneCount\}:\$\{totalTeams\}`/);
+  assert.match(html, /\$\{doneCount\} von \$\{totalTeams\} Teams haben eingeloggt\./);
+
+  // 2) Jede color-mix(...)-Deklaration im CSS hat direkt davor einen soliden Fallback derselben Eigenschaft
+  const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const rules = styleBlock.match(/[^{}]+\{[^}]*\}/g) || [];
+  let mixCount = 0;
+  for (const rule of rules) {
+    const body = rule.slice(rule.indexOf('{') + 1, rule.lastIndexOf('}'));
+    const decls = body.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+      const i = d.indexOf(':');
+      return { prop: d.slice(0, i).trim(), val: d.slice(i + 1).trim() };
+    });
+    for (let i = 0; i < decls.length; i++) {
+      if (!decls[i].val.includes('color-mix(')) continue;
+      mixCount++;
+      const prev = decls[i - 1];
+      assert.ok(
+        prev && prev.prop === decls[i].prop && !prev.val.includes('color-mix('),
+        `Fehlender Fallback vor ${decls[i].prop}: ${decls[i].val}`,
+      );
+    }
+  }
+  assert.ok(mixCount >= 4, `erwartet mindestens 4 color-mix-Stellen, fand ${mixCount}`);
+
+  // 3) visibilitychange-Reconnect und WakeLock mit try/catch
+  assert.match(html, /addEventListener\('visibilitychange'/);
+  assert.match(html, /document\.visibilityState\s*===\s*'visible'/);
+  assert.match(html, /navigator\.wakeLock\?\.request/);
+  assert.match(html, /wakeLock\.request\('screen'\)/);
+  assert.match(html, /source\?\.close\(\)/);
+});
+
+await test('Phase 2B.3 – Service Worker: Timeout, Captive-Portal-Schutz, Root-Scope & PWA-PNG-Icons', async () => {
+  const vm = await import('node:vm');
+  const swSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'sw.js'), 'utf8');
+
+  // Hilfsfunktion zum Ausführen von sw.js in einer isolierten Testumgebung
+  function runSw({ fetchImpl, cachedMap = new Map() }) {
+    const listeners = {};
+    const puts = [];
+    const cacheObj = {
+      async put(req, res) {
+        const key = typeof req === 'string' ? req : req.url;
+        puts.push(key);
+        cachedMap.set(key, res);
+      },
+    };
+    const sandbox = {
+      URL,
+      Request,
+      Response,
+      Headers,
+      AbortController,
+      setTimeout,
+      clearTimeout,
+      fetch: fetchImpl,
+      caches: {
+        async open() { return cacheObj; },
+        async keys() { return ['bibelquiz-studio-v2', 'bibelquiz-studio-v3']; },
+        async delete() { return true; },
+        async match(req) {
+          const key = typeof req === 'string' ? req : req.url;
+          return cachedMap.get(key) || null;
+        },
+      },
+      self: {
+        location: { origin: 'https://quiz.example' },
+        registration: { scope: 'https://quiz.example/' },
+        skipWaiting: async () => {},
+        clients: { claim: async () => {} },
+        addEventListener(type, fn) { listeners[type] = fn; },
+      },
+    };
+    vm.runInNewContext(swSrc, sandbox);
+    return {
+      puts,
+      cachedMap,
+      async triggerFetch(req) {
+        let promise;
+        listeners.fetch({ request: req, respondWith(p) { promise = p; } });
+        return promise;
+      },
+    };
+  }
+
+  const fakeRes = ({ ok = true, status = 200, type = 'basic', redirected = false, url = 'https://quiz.example/src/renderer/app.js', ct = 'text/javascript', body = 'console.log(1);' } = {}) => ({
+    ok,
+    status,
+    type,
+    redirected,
+    url,
+    headers: new Headers({ 'content-type': ct }),
+    clone() { return fakeRes({ ok, status, type, redirected, url, ct, body }); },
+    async text() { return body; },
+  });
+
+  // Fall A: Reguläre App-Antwort (JS) wird gecacht und ausgeliefert
+  const swOk = runSw({ fetchImpl: async () => fakeRes() });
+  const rOk = await swOk.triggerFetch(new Request('https://quiz.example/src/renderer/app.js'));
+  assert.equal(await rOk.text(), 'console.log(1);');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(swOk.puts.length, 1);
+
+  // Fall B: Captive-Portal liefert 200 OK text/html statt app.js → NICHT cachen, stattdessen Cache-Fallback
+  const cachedJs = fakeRes({ body: '// cached app.js' });
+  const swHtmlForJs = runSw({
+    fetchImpl: async () => fakeRes({ ct: 'text/html; charset=utf-8', body: '<html>Gäste-WLAN Login</html>' }),
+    cachedMap: new Map([['https://quiz.example/src/renderer/app.js', cachedJs]]),
+  });
+  const rJs = await swHtmlForJs.triggerFetch(new Request('https://quiz.example/src/renderer/app.js'));
+  assert.equal(await rJs.text(), '// cached app.js');
+  assert.equal(swHtmlForJs.puts.length, 0, 'Captive-Portal-HTML darf nicht statt JS gecacht werden');
+
+  // Fall C: Captive-Portal-Redirect auf fremde Origin → NICHT cachen, Cache-Fallback
+  const cachedPage = fakeRes({ ct: 'text/html', body: '<title>Bibelquiz-Studio</title>', url: 'https://quiz.example/src/renderer/' });
+  const swRedirect = runSw({
+    fetchImpl: async () => fakeRes({ redirected: true, url: 'http://portal.wifi.local/login', ct: 'text/html', body: '<title>Bibelquiz-Studio</title>' }),
+    cachedMap: new Map([['https://quiz.example/src/renderer/', cachedPage]]),
+  });
+  const rRedir = await swRedirect.triggerFetch({ method: 'GET', url: 'https://quiz.example/src/renderer/', mode: 'navigate' });
+  assert.equal(await rRedir.text(), '<title>Bibelquiz-Studio</title>');
+  assert.equal(swRedirect.puts.length, 0, 'Fremd-Redirect darf nicht gecacht werden');
+
+  // Fall D: Navigation mit fremdem HTML (kein Bibelquiz) oder type !== 'basic' → NICHT cachen, Cache-Fallback
+  const swForeignNav = runSw({
+    fetchImpl: async () => fakeRes({ type: 'basic', ct: 'text/html', url: 'https://quiz.example/src/renderer/', body: '<html>Willkommen im WLAN</html>' }),
+    cachedMap: new Map([['https://quiz.example/src/renderer/', cachedPage]]),
+  });
+  const rNav = await swForeignNav.triggerFetch({ method: 'GET', url: 'https://quiz.example/src/renderer/', mode: 'navigate' });
+  assert.equal(await rNav.text(), '<title>Bibelquiz-Studio</title>');
+  assert.equal(swForeignNav.puts.length, 0);
+
+  const swCorsNav = runSw({
+    fetchImpl: async () => fakeRes({ type: 'cors', ct: 'text/html', url: 'https://quiz.example/src/renderer/', body: '<title>Bibelquiz-Studio</title>' }),
+    cachedMap: new Map([['https://quiz.example/src/renderer/', cachedPage]]),
+  });
+  await swCorsNav.triggerFetch({ method: 'GET', url: 'https://quiz.example/src/renderer/', mode: 'navigate' });
+  assert.equal(swCorsNav.puts.length, 0);
+
+  // Fall E: Fetch-Timeout (AbortController) fällt auf Cache zurück
+  let sawSignal = false;
+  const swTimeout = runSw({
+    fetchImpl: (_req, opts) => {
+      sawSignal = Boolean(opts?.signal);
+      return Promise.reject(new DOMException('Aborted', 'AbortError'));
+    },
+    cachedMap: new Map([['https://quiz.example/src/renderer/app.js', cachedJs]]),
+  });
+  const rTimeout = await swTimeout.triggerFetch(new Request('https://quiz.example/src/renderer/app.js'));
+  assert.equal(sawSignal, true, 'fetch muss ein AbortController-Signal erhalten');
+  assert.equal(await rTimeout.text(), '// cached app.js');
+
+  // Root-SW deckt Root-index.html ab; app.js registriert ihn mit Fallback
+  const rootSw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(rootSw, /importScripts\(['"]src\/renderer\/sw\.js['"]\)/);
+  const appSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'app.js'), 'utf8');
+  assert.match(appSrc, /register\(['"]\.\.\/\.\.\/sw\.js['"]/);
+
+  // PWA-PNG-Icons existieren mit echten PNG-Headern und passenden Abmessungen + Links in Manifest & HTML
+  const expectedIcons = [
+    ['icon-192.png', 192, 192],
+    ['icon-512.png', 512, 512],
+    ['apple-touch-icon.png', 180, 180],
+  ];
+  for (const [name, w, h] of expectedIcons) {
+    const buf = fs.readFileSync(path.join(root, 'src', 'renderer', name));
+    assert.deepEqual([...buf.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], `${name} ist kein gültiges PNG`);
+    assert.equal(buf.readUInt32BE(16), w, `${name} Breite`);
+    assert.equal(buf.readUInt32BE(20), h, `${name} Höhe`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src', 'renderer', 'manifest.webmanifest'), 'utf8'));
+  assert.ok(manifest.icons.some((i) => i.src === 'icon-192.png' && i.sizes === '192x192'));
+  assert.ok(manifest.icons.some((i) => i.src === 'icon-512.png' && i.sizes === '512x512'));
+  const rendererHtml = fs.readFileSync(path.join(root, 'src', 'renderer', 'index.html'), 'utf8');
+  assert.match(rendererHtml, /apple-touch-icon\.png/);
+  assert.match(rendererHtml, /icon-192\.png/);
+  const rootHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(rootHtml, /src\/renderer\/apple-touch-icon\.png/);
+  assert.match(rootHtml, /src\/renderer\/icon-192\.png/);
+});
+
+await test('Phase 2B.4 – Tablet-Hochformat: .teams-bar überlappt nicht .step-buttons', () => {
+  const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'styles.css'), 'utf8');
+  const mediaMatch = css.match(/@media\s*\(max-width:\s*1100px\),\s*\(orientation:\s*portrait\)\s*\{([\s\S]*?)\n\}/);
+  assert.ok(mediaMatch, 'Tablet-Hochformat Media-Query fehlt');
+  const block = mediaMatch[1];
+  assert.match(block, /\.remote-body\s+\.step-buttons\s*\{[^}]*position:\s*static/);
+  assert.match(block, /\.remote-body\s+\.teams-bar\s*\{[^}]*position:\s*sticky/);
+  assert.match(block, /\.remote-body\s+\.panel\s*\{[^}]*padding-bottom:/);
+});
+
+await test('Phase 2B.5 – Noten-Editor: Multi-Touch/pointercancel, .se-del ohne multiply & Backspace nach Button-Fokus', async () => {
+  const { editSheetPage, sheetDelClasses } = await import('../src/renderer/views/sheet-edit.js');
+
+  // 1) Rand-Positionierung des ✕-Löschkreuzes
+  assert.equal(sheetDelClasses({ x: 0.4, y: 0.4, w: 0.2, h: 0.1 }), 'se-del');
+  assert.equal(sheetDelClasses({ x: 0.4, y: 0.01, w: 0.2, h: 0.1 }), 'se-del in-top');
+  assert.equal(sheetDelClasses({ x: 0.85, y: 0.4, w: 0.14, h: 0.1 }), 'se-del in-right');
+  assert.equal(sheetDelClasses({ x: 0.88, y: 0.01, w: 0.11, h: 0.1 }), 'se-del in-top in-right');
+  // Im gezoomten Ausschnitt relativ zum Ausschnitt-Rand
+  assert.equal(sheetDelClasses({ x: 0.45, y: 0.21, w: 0.04, h: 0.05 }, { x: 0.2, y: 0.2, w: 0.3, h: 0.4 }), 'se-del in-top in-right');
+
+  // 2) CSS: .se-mark nutzt ::before für mix-blend-mode: multiply (damit .se-del nicht abgedunkelt wird)
+  const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'styles.css'), 'utf8');
+  const seMarkRule = css.match(/\.se-mark\s*\{([^}]*)\}/);
+  assert.ok(seMarkRule && !/mix-blend-mode:\s*multiply/.test(seMarkRule[1]), '.se-mark selbst darf kein multiply haben');
+  assert.match(css, /\.se-mark::before\s*\{[^}]*mix-blend-mode:\s*multiply/);
+  assert.match(css, /\.se-del\.in-top/);
+  assert.match(css, /\.se-del\.in-right/);
+
+  // 3) Interaktiver Test von pointercancel, Multi-Touch und Backspace nach Toolbar-Button-Fokus
+  const prevWin = globalThis.window;
+  const prevRaf = globalThis.requestAnimationFrame;
+  await withFakeDom(async (makeEl) => {
+    const winListeners = {};
+    globalThis.window = {
+      addEventListener(type, fn) { (winListeners[type] ||= []).push(fn); },
+      removeEventListener(type, fn) { winListeners[type] = (winListeners[type] || []).filter((f) => f !== fn); },
+    };
+    globalThis.requestAnimationFrame = (cb) => { cb(); return 1; };
+    const body = makeEl('body');
+    globalThis.document.body = body;
+
+    // Erweitere Elemente um Event-Dispatch, remove, clientWidth/Height, getBoundingClientRect
+    const origCreate = globalThis.document.createElement;
+    globalThis.document.createElement = (tag) => {
+      const el = origCreate(tag);
+      const ev = {};
+      el._ev = ev;
+      el.clientWidth = 1000;
+      el.clientHeight = 1000;
+      el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 1000 });
+      el.setPointerCapture = () => {};
+      el.hasPointerCapture = () => false;
+      el.releasePointerCapture = () => {};
+      el.remove = () => { body.children = body.children.filter((c) => c !== el); };
+      el.closest = (sel) => (sel.split(',').some((s) => s.trim().toUpperCase() === el.tagName) ? el : null);
+      el.addEventListener = (type, fn) => { (ev[type] ||= []).push(fn); };
+      el.dispatch = (type, event) => { for (const fn of ev[type] || []) fn(event); };
+      const origToggle = el.classList.toggle;
+      el.classList.toggle = origToggle || ((c, on) => {
+        const set = new Set((el.attrs.class || '').split(/\s+/).filter(Boolean));
+        if (on) set.add(c); else set.delete(c);
+        el.attrs.class = [...set].join(' ');
+      });
+      return el;
+    };
+
+    const page = { file: 'media/noten.png', w: 1000, h: 1000, crop: { x: 0, y: 0, w: 0.9, h: 0.9 }, marks: [] };
+    const donePromise = editSheetPage(page, { mediaUrl: (f) => f });
+    const stage = body.querySelector('.se-stage');
+    assert.ok(stage);
+
+    // a) pointercancel bricht laufende Markierung sauber ab
+    stage.dispatch('pointerdown', { button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
+    stage.dispatch('pointermove', { pointerId: 1, clientX: 400, clientY: 200 });
+    assert.equal(stage.querySelectorAll('.drawing').length, 1);
+    stage.dispatch('pointercancel', { pointerId: 1 });
+    assert.equal(stage.querySelectorAll('.drawing').length, 0, 'pointercancel muss Vorschau-Rechteck entfernen');
+    assert.equal(stage.querySelectorAll('.se-mark').length, 0, 'pointercancel darf keine Markierung anlegen');
+
+    // b) Multi-Touch: zweiter Finger (pointerId 2) wird ignoriert, erster Finger (pointerId 1) legt Markierung an
+    stage.dispatch('pointerdown', { button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
+    stage.dispatch('pointermove', { pointerId: 1, clientX: 250, clientY: 180 });
+    stage.dispatch('pointerdown', { button: 0, pointerId: 2, clientX: 800, clientY: 800, preventDefault() {} });
+    stage.dispatch('pointermove', { pointerId: 2, clientX: 900, clientY: 900 });
+    stage.dispatch('pointerup', { pointerId: 2, clientX: 900, clientY: 900 });
+    assert.equal(stage.querySelectorAll('.drawing').length, 1, 'Finger 2 darf laufendes Aufziehen nicht beenden');
+    assert.equal(stage.querySelectorAll('.se-mark').length, 1, 'nur das laufende drawing-Element, kein fertiger Mark');
+    stage.dispatch('pointerup', { pointerId: 1, clientX: 350, clientY: 200 });
+    assert.equal(stage.querySelectorAll('.se-mark').length, 1);
+    assert.equal(stage.querySelectorAll('.drawing').length, 0);
+
+    // c) Backspace bei Fokus auf <input> löscht NICHT, bei Fokus auf <button> löscht letzte Markierung!
+    const inputTarget = globalThis.document.createElement('input');
+    let prevented = false;
+    for (const fn of winListeners.keydown || []) fn({ key: 'Backspace', target: inputTarget, preventDefault() { prevented = true; }, stopPropagation() {} });
+    assert.equal(stage.querySelectorAll('.se-mark').length, 1, 'Backspace im Input darf Markierung nicht löschen');
+
+    const btnTarget = globalThis.document.createElement('button');
+    for (const fn of winListeners.keydown || []) fn({ key: 'Backspace', target: btnTarget, preventDefault() { prevented = true; }, stopPropagation() {} });
+    assert.equal(prevented, true);
+    assert.equal(stage.querySelectorAll('.se-mark').length, 0, 'Backspace nach Klick auf Toolbar-Button muss letzte Markierung löschen');
+
+    // Dialog über Übernehmen schließen
+    const okBtn = body.querySelectorAll('button').find((b) => b.textContent === 'Übernehmen');
+    okBtn.dispatch('click', {});
+    assert.equal(await donePromise, true);
+    assert.deepEqual(page.marks, []);
+  }).finally(() => {
+    if (prevWin === undefined) delete globalThis.window;
+    else globalThis.window = prevWin;
+    if (prevRaf === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = prevRaf;
+  });
+});
+
+await test('Phase 2B.6 – Moderator HttpOnly-Cookie, 302-Redirect, Token-Rotation & SVG-CSP', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  let modClients = 0;
+  const server = new PhoneServer({
+    modToken: 'initial-secret-token-1234',
+    onModCall: async (msg) => ({ ok: true, echo: msg.method }),
+    onModClients: (n) => (modClients = n),
+    mediaFile: (_quizId, rel) => path.join(root, 'templates', 'beispielquiz', rel),
+  });
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // 1) /mod?k=<valid> setzt HttpOnly; SameSite=Strict; Path=/mod Cookie und leitet per 302 auf /mod weiter
+    const r1 = await fetch(`${base}/mod?k=initial-secret-token-1234`, { redirect: 'manual' });
+    assert.equal(r1.status, 302);
+    assert.equal(r1.headers.get('location'), '/mod');
+    const setCookie = r1.headers.get('set-cookie') || '';
+    assert.match(setCookie, /bibelquiz_mod=initial-secret-token-1234/);
+    assert.match(setCookie, /HttpOnly/i);
+    assert.match(setCookie, /SameSite=Strict/i);
+    assert.match(setCookie, /Path=\/mod/);
+    const oldCookie = setCookie.split(';')[0];
+
+    // 2) Mit Cookie funktionieren /mod, /mod/api/call, /mod/media (mit SVG-CSP) und /mod/api/events OHNE ?k=
+    const page = await fetch(`${base}/mod`, { headers: { Cookie: oldCookie } });
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /remote\.js/);
+
+    const callRes = await fetch(`${base}/mod/api/call`, {
+      method: 'POST',
+      headers: { Cookie: oldCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'next', args: [] }),
+    });
+    assert.equal(callRes.status, 200);
+    assert.deepEqual(await callRes.json(), { ok: true, echo: 'next' });
+
+    const svgRes = await fetch(`${base}/mod/media/quiz_x/media/arche.svg`, { headers: { Cookie: oldCookie } });
+    assert.equal(svgRes.status, 200);
+    assert.equal(svgRes.headers.get('content-security-policy'), 'sandbox');
+    assert.equal(svgRes.headers.get('x-content-type-options'), 'nosniff');
+
+    const ctrl = new AbortController();
+    const sse = await fetch(`${base}/mod/api/events`, { headers: { Cookie: oldCookie }, signal: ctrl.signal });
+    assert.equal(sse.status, 200);
+    const reader = sse.body.getReader();
+    await reader.read();
+    assert.equal(modClients, 1);
+
+    // 3) Token-Rotation: bestehende SSE-Clients werden getrennt, altes Cookie & alter ?k= sofort ungültig
+    const rotated = server.rotateModToken('rotated-secret-token-5678');
+    assert.equal(rotated, 'rotated-secret-token-5678');
+    assert.equal(server.modCount(), 0);
+    assert.equal(modClients, 0);
+    // SSE-Stream schließt nach Rotation
+    const endChunk = await reader.read();
+    assert.equal(endChunk.done, true, 'alter SSE-Stream muss durch rotateModToken geschlossen werden');
+
+    assert.equal((await fetch(`${base}/mod`, { headers: { Cookie: oldCookie } })).status, 403);
+    assert.equal((await fetch(`${base}/mod?k=initial-secret-token-1234`, { redirect: 'manual' })).status, 403);
+    assert.equal((await fetch(`${base}/mod/api/call`, {
+      method: 'POST',
+      headers: { Cookie: oldCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'next', args: [] }),
+    })).status, 403);
+
+    // Neuer Schlüssel funktioniert sofort
+    const r2 = await fetch(`${base}/mod?k=rotated-secret-token-5678`, { redirect: 'manual' });
+    assert.equal(r2.status, 302);
+    const newCookie = (r2.headers.get('set-cookie') || '').split(';')[0];
+    assert.equal((await fetch(`${base}/mod`, { headers: { Cookie: newCookie } })).status, 200);
+
+    // Verkabelung in play.js, preload.cjs, remote.js
+    const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+    assert.match(playSrc, /Neuer Schlüssel/);
+    assert.match(playSrc, /rotateModerator/);
+    const preloadSrc = fs.readFileSync(path.join(root, 'src', 'main', 'preload.cjs'), 'utf8');
+    assert.match(preloadSrc, /mod:rotate/);
+    const remoteSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'remote.js'), 'utf8');
+    assert.match(remoteSrc, /const qs = key \? `\?k=\$\{encodeURIComponent\(key\)\}` : ''/);
+  } finally {
+    await server.stop();
+  }
+});
+
+await test('Phase 2B.7 – Sicheres & atomares importQuiz, eindeutige .tmp-Dateien & defekte einstellungen.json', async () => {
+  const { Library } = await import('../src/main/library.js');
+  const { GameStore } = await import('../src/main/games.js');
+  const { readJsonSafe, writeFileAtomic } = await import('../src/main/atomic.js');
+  const { sanitizeImportedQuiz } = await import('../src/shared/transfer.js');
+
+  fs.mkdirSync(path.join(root, 'out'), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(root, 'out', 'p2b7-'));
+  try {
+    // 1) parseQuizFile und sanitizeImportedQuiz entfernen unsichere Medienpfade im JSON und sanitisieren quiz.id
+    const malicious = createQuiz('Böse Datei');
+    malicious.id = '../../etc/evil';
+    malicious.settings.sounds.start = '../outside.mp3';
+    malicious.settings.sounds.stop = 'media/ok.mp3';
+    const cat = createCategory('Test');
+    const q = createQuestion('reveal', 100);
+    q.image = '../../geheim.png';
+    q.song = { file: '/etc/passwd', url: '', start: null, seconds: null };
+    q.sheet = '..\\win.pdf';
+    q.sheetPages = [
+      { file: 'media/safe.png', w: 100, h: 100, crop: null, marks: [] },
+      { file: '../unsafe.png', w: 100, h: 100, crop: null, marks: [] },
+    ];
+    cat.questions.push(q);
+    malicious.categories.push(cat);
+    const bytes = createZip([
+      { name: 'quiz.json', data: new TextEncoder().encode(JSON.stringify(malicious)) },
+      { name: 'media/safe.png', data: new Uint8Array([1, 2, 3]) },
+      { name: 'media/ok.mp3', data: new Uint8Array([4, 5, 6]) },
+    ]);
+    const parsed = await parseQuizFile(bytes);
+    assert.match(parsed.quiz.id, /^[\w-]+$/);
+    assert.notEqual(parsed.quiz.id, '../../etc/evil');
+    assert.equal(parsed.quiz.settings.sounds.start, null);
+    assert.equal(parsed.quiz.settings.sounds.stop, 'media/ok.mp3');
+    const pq = parsed.quiz.categories[0].questions[0];
+    assert.equal(pq.image, null);
+    assert.equal(pq.song.file, null);
+    assert.equal(pq.sheet, null);
+    assert.deepEqual(pq.sheetPages.map((p) => p.file), ['media/safe.png']);
+
+    // 2) Atomares importQuiz: bei Fehler mitten im Import bleibt das bestehende Quiz vollständig erhalten
+    const lib = new Library(path.join(tmp, 'lib'));
+    const orig = createQuiz('Original-Quiz');
+    orig.id = 'quiz_atomic_test';
+    const origCat = createCategory('K');
+    const origQ = createQuestion('standard', 100);
+    origQ.image = 'media/alt.png';
+    origCat.questions.push(origQ);
+    orig.categories.push(origCat);
+    await lib.importQuiz(orig, [{ path: 'media/alt.png', bytes: new Uint8Array([9, 8, 7]) }]);
+
+    const brokenUpdate = createQuiz('Kaputtes Update');
+    brokenUpdate.id = 'quiz_atomic_test';
+    await assert.rejects(
+      () => lib.importQuiz(brokenUpdate, [
+        { path: 'media/ok.png', bytes: new Uint8Array([1, 2]) },
+        { path: 'media/crash.png', bytes: null }, // Buffer.from(null) wirft TypeError mitten im Import
+      ]),
+    );
+    const afterFail = await lib.load('quiz_atomic_test');
+    assert.equal(afterFail.title, 'Original-Quiz', 'Original-Quiz muss nach fehlgeschlagenem Import erhalten bleiben');
+    assert.deepEqual([...(await lib.readMedia('quiz_atomic_test', 'media/alt.png'))], [9, 8, 7]);
+    assert.equal((await lib.list()).length, 1, 'keine Staging- oder Backup-Ordner in list()');
+
+    // Auch direkter importQuiz-Aufruf sanitisiert unsichere IDs/Pfade
+    const directBad = sanitizeImportedQuiz(normalizeQuiz(malicious));
+    assert.match(directBad.id, /^[\w-]+$/);
+
+    // 3) Parallele save()-Aufrufe in Library und GameStore kollidieren nicht durch feste .tmp-Namen
+    const saves = Array.from({ length: 15 }, (_, i) => lib.save({ ...afterFail, title: `Save ${i}` }));
+    await Promise.all(saves);
+    const loaded = await lib.load('quiz_atomic_test');
+    assert.match(loaded.title, /^Save \d+$/);
+    const leftoverLibTmp = fs.readdirSync(path.join(tmp, 'lib', 'quiz_atomic_test')).filter((f) => f.endsWith('.tmp'));
+    assert.deepEqual(leftoverLibTmp, []);
+
+    const gs = new GameStore(path.join(tmp, 'games'));
+    await Promise.all(Array.from({ length: 15 }, (_, i) => gs.save('quiz_atomic_test', { step: i })));
+    const loadedGame = await gs.load('quiz_atomic_test');
+    assert.equal(typeof loadedGame.step, 'number');
+    const leftoverGameTmp = fs.readdirSync(path.join(tmp, 'games')).filter((f) => f.endsWith('.tmp'));
+    assert.deepEqual(leftoverGameTmp, []);
+
+    // 4) Defekte einstellungen.json fällt sauber auf {} zurück und lässt sich atomar überschreiben
+    const settingsFile = path.join(tmp, 'einstellungen.json');
+    fs.writeFileSync(settingsFile, '{kaputt-json', 'utf8');
+    assert.deepEqual(await readJsonSafe(settingsFile, {}), {});
+    await writeFileAtomic(settingsFile, JSON.stringify({ exportDir: '/tmp/test' }));
+    assert.deepEqual(await readJsonSafe(settingsFile, {}), { exportDir: '/tmp/test' });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+await test('Phase 2B.8 – Electron-Härtung: quiz:// SVG-CSP, nosniff, setWindowOpenHandler & einstellungen.json', () => {
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
+  // SVG-CSP und X-Content-Type-Options: nosniff in serveMedia
+  assert.match(mainSrc, /'X-Content-Type-Options':\s*'nosniff'/);
+  assert.match(mainSrc, /ext\s*===\s*'\.svg'[^}]*'Content-Security-Policy':\s*'sandbox'/);
+  // setWindowOpenHandler auf allen BrowserWindow-Instanzen (mainWin & beamerWin)
+  assert.match(mainSrc, /setWindowOpenHandler/);
+  assert.match(mainSrc, /return\s*\{\s*action:\s*'deny'\s*\}/);
+  assert.match(mainSrc, /hardenWindow\(mainWin\)/);
+  assert.match(mainSrc, /hardenWindow\(beamerWin\)/);
+  // einstellungen.json sicher gelesen und atomar geschrieben
+  assert.match(mainSrc, /readJsonSafe\(settingsFile/);
+  assert.match(mainSrc, /writeFileAtomic\(settingsFile/);
+});
+
+await test('Phase 2B.9 – ZIP-Prüfung: CRC32, uncompSize, Bounds, Local Header & Größenlimit', async () => {
+  const payload = new TextEncoder().encode('Hallo Bibelquiz-Studio!');
+  const validZip = createZip([{ name: 'quiz.json', data: payload }]);
+
+  // Basis: gültiges ZIP wird gelesen
+  const ok = await readZip(validZip);
+  assert.equal(new TextDecoder().decode(ok.get('quiz.json')), 'Hallo Bibelquiz-Studio!');
+
+  // Hilfsfunktion: Position des ersten Central-Directory-Eintrags finden
+  const findCd = (buf) => {
+    const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    for (let i = 0; i <= buf.length - 4; i++) if (v.getUint32(i, true) === 0x02014b50) return i;
+    throw new Error('CD nicht gefunden');
+  };
+
+  // 1) Manipulierte CRC32-Prüfsumme → wird verworfen
+  const badCrc = validZip.slice();
+  const cdPos = findCd(badCrc);
+  const crcView = new DataView(badCrc.buffer);
+  crcView.setUint32(cdPos + 16, crcView.getUint32(cdPos + 16, true) ^ 0xffffffff, true);
+  await assert.rejects(() => readZip(badCrc), /Prüfsumme/);
+
+  // 2) Manipulierte Daten bei gleicher Größe → CRC32 schlägt an
+  const badData = validZip.slice();
+  badData[30 + 'quiz.json'.length] ^= 0x01;
+  await assert.rejects(() => readZip(badData), /Prüfsumme/);
+
+  // 3) Falsche uncompSize im Central Directory → wird verworfen
+  const badSize = validZip.slice();
+  new DataView(badSize.buffer).setUint32(cdPos + 24, payload.length + 5, true);
+  await assert.rejects(() => readZip(badSize), /Größe stimmt nicht/);
+
+  // 4) Manipulierte Local-File-Header-Signatur → wird verworfen
+  const badLocalSig = validZip.slice();
+  badLocalSig[0] = 0x00;
+  await assert.rejects(() => readZip(badLocalSig), /beschädigt/);
+
+  // 5) Out-of-bounds localOffset im Central Directory → wird verworfen
+  const badLocalOff = validZip.slice();
+  new DataView(badLocalOff.buffer).setUint32(cdPos + 42, badLocalOff.length + 100, true);
+  await assert.rejects(() => readZip(badLocalOff), /beschädigt/);
+
+  // 6) Out-of-bounds Central-Directory-Name-Länge → wird verworfen
+  const badCdName = validZip.slice();
+  new DataView(badCdName.buffer).setUint16(cdPos + 28, 60000, true);
+  await assert.rejects(() => readZip(badCdName), /beschädigt/);
+
+  // 7) Größenlimit (ZIP-Bomben-Schutz) → wird verworfen
+  await assert.rejects(() => readZip(validZip, { maxEntrySize: 10 }), /zu groß/);
+  await assert.rejects(() => readZip(validZip, { maxTotalSize: 10 }), /zu groß/);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

@@ -16,6 +16,7 @@
   }
   header {
     display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    background: #221f2e;
     background: color-mix(in srgb, var(--team) 35%, #14121c); border-bottom: 3px solid var(--team);
   }
   header .name { font-weight: 800; font-size: 1.15rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -29,18 +30,26 @@
   .teams { display: grid; gap: 12px; width: 100%; max-width: 420px; }
   .teams button {
     font-size: 1.3rem; font-weight: 700; padding: 18px; border-radius: 14px; border: none; color: #fff;
-    background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000);
+    background: var(--c);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000);
   }
   .chip { display: inline-block; padding: 4px 12px; border-radius: 99px; background: var(--cat, #555); font-weight: 700; }
   .points { font-size: 2.4rem; font-weight: 900; }
   .buzzer {
     width: min(78vw, 340px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff3;
+    background: var(--team);
     background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--team) 60%, #fff), var(--team) 55%, color-mix(in srgb, var(--team) 60%, #000));
     color: #fff; font-size: 2.6rem; font-weight: 900; letter-spacing: .05em;
+    box-shadow: 0 12px 0 rgba(0, 0, 0, 0.45), 0 0 40px rgba(0, 0, 0, 0.35);
     box-shadow: 0 12px 0 color-mix(in srgb, var(--team) 45%, #000), 0 0 60px color-mix(in srgb, var(--team) 50%, transparent);
     transition: transform .06s;
   }
-  .buzzer:active { transform: translateY(8px); box-shadow: 0 4px 0 color-mix(in srgb, var(--team) 45%, #000); }
+  .buzzer:active {
+    transform: translateY(8px);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--team) 45%, #000);
+  }
   .big { font-size: 2rem; font-weight: 900; }
   .state-icon { font-size: 4rem; line-height: 1; }
   .turn { animation: pulse 1s infinite alternate; }
@@ -214,12 +223,14 @@ function render() {
     return screen(`choice2:${q.id}`, () => choiceScreen(q, head2, prompt, true));
   }
   if (mine) {
-    return screen(`answered:${q.id}`, () => [
+    const doneCount = Object.keys(q.answered).length;
+    const totalTeams = view.teams.length;
+    return screen(`answered:${q.id}:${Boolean(mine.second)}:${doneCount}:${totalTeams}`, () => [
       head2(),
       h('div', { class: 'state-icon' }, '🔒'),
       h('p', { class: 'big' }, 'Eingeloggt!'),
       ownAnswer(q),
-      h('p', { class: 'muted small' }, `${Object.keys(q.answered).length} von ${view.teams.length} Teams haben eingeloggt.`),
+      h('p', { class: 'muted small' }, `${doneCount} von ${totalTeams} Teams haben eingeloggt.`),
     ]);
   }
   if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
@@ -333,7 +344,35 @@ function screen(key, build) {
   main.replaceChildren(...build().filter(Boolean));
 }
 
+let wakeLock = null;
+let hiddenAt = 0;
+
+async function requestWakeLock() {
+  if (!navigator.wakeLock?.request || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener?.('release', () => { wakeLock = null; });
+  } catch {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    hiddenAt = Date.now();
+    return;
+  }
+  if (document.visibilityState === 'visible') {
+    const stale = !source || source.readyState !== EventSource.OPEN || $('offline').classList.contains('show') || (hiddenAt && Date.now() - hiddenAt > 2000);
+    hiddenAt = 0;
+    if (stale) connect();
+    requestWakeLock();
+  }
+});
+
+window.addEventListener('online', () => connect());
+window.addEventListener('pointerdown', () => { if (!wakeLock) requestWakeLock(); }, { passive: true });
+
 connect();
+requestWakeLock();
 </script>
 </body>
 </html>

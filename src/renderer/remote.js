@@ -90,7 +90,8 @@ export function createRemoteController({ mount, waiting, onError }) {
 
 if (typeof document !== 'undefined' && typeof EventSource !== 'undefined') {
   const key = new URLSearchParams(location.search).get('k') || '';
-  const q = `k=${encodeURIComponent(key)}`;
+  // Normalerweise authentifiziert der Browser über das HttpOnly-Cookie; ?k=… bleibt abwärtskompatibel.
+  const qs = key ? `?k=${encodeURIComponent(key)}` : '';
   const root = document.getElementById('app');
   const banner = document.getElementById('remote-offline');
 
@@ -106,11 +107,15 @@ if (typeof document !== 'undefined' && typeof EventSource !== 'undefined') {
   /** Aktion am Laptop ausführen. Fehler erscheinen kurz unten im Band. */
   async function call(method, args = []) {
     try {
-      const res = await fetch(`/mod/api/call?${q}`, {
+      const res = await fetch(`/mod/api/call${qs}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ method, args }),
       });
+      if (res.status === 403) {
+        showBanner('Sitzung abgelaufen – bitte neuen Moderator-QR-Code am Laptop scannen.');
+        return { ok: false, error: 'Nicht autorisiert.' };
+      }
       const result = await res.json();
       if (!result.ok) showBanner(result.error || 'Hat nicht geklappt.', 4000);
       return result;
@@ -149,7 +154,7 @@ if (typeof document !== 'undefined' && typeof EventSource !== 'undefined') {
     saveGame: async () => {},
     saveQuiz: async () => {},
     mediaUrl: (quizId, rel) =>
-      rel ? `/mod/media/${encodeURIComponent(quizId)}/${rel.split('/').map(encodeURIComponent).join('/')}?${q}` : null,
+      rel ? `/mod/media/${encodeURIComponent(quizId)}/${rel.split('/').map(encodeURIComponent).join('/')}${qs}` : null,
     openExternal: (url) => call('openExternal', [url]),
     appInfo: async () => ({ platform: 'remote', displays: 1 }),
     openBeamer: async () => ({}),
@@ -164,12 +169,13 @@ if (typeof document !== 'undefined' && typeof EventSource !== 'undefined') {
     onPhoneAction: off,
     onPhoneClients: off,
     startModerator: async () => ({ unsupported: true }),
+    rotateModerator: async () => ({ unsupported: true }),
     modState: noop,
     onModCall: off,
     onModClients: off,
   };
 
-  const source = new EventSource(`/mod/api/events?${q}`);
+  const source = new EventSource(`/mod/api/events${qs}`);
   source.addEventListener('quiz', (e) => {
     controller.setQuiz(JSON.parse(e.data));
   });

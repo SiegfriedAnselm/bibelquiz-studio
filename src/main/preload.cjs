@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('studio', {
 
   // Moderator-Tablet (Fernbedienung über das WLAN)
   startModerator: () => ipcRenderer.invoke('mod:start'),
+  rotateModerator: () => ipcRenderer.invoke('mod:rotate'),
   modState: (kind, value) => ipcRenderer.send('mod:state', kind, value),
   onModCall: (fn) => {
     const handler = async (_e, msg) => {

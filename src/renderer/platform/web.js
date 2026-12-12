@@ -2,7 +2,7 @@
 //   Speicher:  IndexedDB im Browser (Quizze, Medien als Blobs, Spielstände)
 //   Beamer:    zweites Browserfenster, Abgleich über BroadcastChannel
 import { normalizeQuiz, collectMedia } from '../../shared/model.js';
-import { mediaFileName, isSafeMediaPath } from '../../shared/transfer.js';
+import { mediaFileName, isSafeMediaPath, sanitizeImportedQuiz } from '../../shared/transfer.js';
 
 const VERSION = '0.3.0';
 const DB_NAME = 'bibelquiz-studio';
@@ -244,7 +244,7 @@ export async function installWebPlatform() {
       await idbDelete('games', id);
     },
     async importQuiz(quiz, files) {
-      const q = normalizeQuiz(quiz);
+      const q = sanitizeImportedQuiz(normalizeQuiz(quiz));
       for (const key of await idbKeys('media', `${q.id}/`)) {
         await idbDelete('media', key);
         dropUrl(key);
@@ -334,6 +334,7 @@ export async function installWebPlatform() {
     onPhoneAction: () => () => {},
     onPhoneClients: () => () => {},
     startModerator: async () => ({ unsupported: true }),
+    rotateModerator: async () => ({ unsupported: true }),
     modState: () => {},
     onModCall: () => () => {},
     onModClients: () => () => {},

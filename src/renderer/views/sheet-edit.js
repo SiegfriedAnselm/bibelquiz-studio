@@ -5,6 +5,21 @@ import { normalizeRect } from '../../shared/model.js';
 import { imageSize } from '../pdfpages.js';
 
 /**
+ * CSS-Klassen für das ✕-Löschkreuz einer Markierung: klappt am oberen/rechten Rand nach innen,
+ * damit es im beschnittenen Bereich nicht abgeschnitten wird.
+ */
+export function sheetDelClasses(mark, viewRect = { x: 0, y: 0, w: 1, h: 1 }) {
+  const cls = ['se-del'];
+  const vh = viewRect.h || 1;
+  const vw = viewRect.w || 1;
+  if ((mark.y - viewRect.y) / vh < 0.04) cls.push('in-top');
+  if ((viewRect.x + vw - (mark.x + mark.w)) / vw < 0.04) cls.push('in-right');
+  return cls.join(' ');
+}
+
+const isEditableTarget = (el) => Boolean(el?.closest?.('input, textarea, select') || el?.isContentEditable);
+
+/**
  * Öffnet den Dialog für page ({ file, w, h, crop, marks }). Änderungen landen erst bei „Übernehmen“ in page.
  * hint: Text, der zeigt, was markiert werden soll (Hinweise bzw. Lösung). Liefert true, wenn übernommen wurde.
  */
@@ -30,7 +45,12 @@ export async function editSheetPage(page, { mediaUrl, hint = '' } = {}) {
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); close(false); }
-      else if ((e.key === 'Backspace' || e.key === 'Delete') && marks.length && e.target === document.body) { marks.pop(); draw(); }
+      else if ((e.key === 'Backspace' || e.key === 'Delete') && marks.length && !isEditableTarget(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+        marks.pop();
+        draw();
+      }
     };
 
     // Sichtbarer Bereich der Seite (ganze Seite oder – beim Markieren – der Ausschnitt)
@@ -59,10 +79,11 @@ export async function editSheetPage(page, { mediaUrl, hint = '' } = {}) {
     const pct = (v) => `${v * 100}%`;
     const box = (r, cls, extra) => h('div', { class: cls, style: { left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) } }, extra);
     function draw(temp = null) {
+      const v = view();
       layer.replaceChildren(...[
         crop && !(temp && mode === 'crop') ? box(crop, 'se-crop') : null,
         marks.map((m, i) => box(m, 'se-mark', h('button', {
-          class: 'se-del', title: 'Markierung löschen',
+          class: sheetDelClasses(m, v), title: 'Markierung löschen',
           onpointerdown: (e) => e.stopPropagation(),
           onclick: () => { marks.splice(i, 1); draw(); },
         }, '✕'))),
@@ -76,24 +97,30 @@ export async function editSheetPage(page, { mediaUrl, hint = '' } = {}) {
         : `${marks.length} Markierung(en) – Rechteck über die Wörter ziehen.`;
     }
 
-    // Aufziehen mit Maus/Finger
+    // Aufziehen mit Maus/Finger (nur ein aktiver Zeiger gleichzeitig; Abbruch bei pointercancel/lostpointercapture)
     let start = null;
+    let activePointerId = null;
     const at = (e) => {
       const r = page$.getBoundingClientRect();
       return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
     };
     const rectOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
     stage.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || activePointerId !== null) return;
+      activePointerId = e.pointerId;
       start = at(e);
-      stage.setPointerCapture(e.pointerId);
+      stage.setPointerCapture?.(e.pointerId);
       e.preventDefault();
     });
-    stage.addEventListener('pointermove', (e) => { if (start) draw(rectOf(start, at(e))); });
+    stage.addEventListener('pointermove', (e) => {
+      if (start && e.pointerId === activePointerId) draw(rectOf(start, at(e)));
+    });
     stage.addEventListener('pointerup', (e) => {
-      if (!start) return;
+      if (!start || e.pointerId !== activePointerId) return;
       const r = normalizeRect(rectOf(start, at(e)));
       start = null;
+      activePointerId = null;
+      if (stage.hasPointerCapture?.(e.pointerId)) stage.releasePointerCapture?.(e.pointerId);
       if (r && mode === 'crop') {
         // Ausschnitt gewählt → gleich vergrößert markieren
         crop = r;
@@ -103,6 +130,14 @@ export async function editSheetPage(page, { mediaUrl, hint = '' } = {}) {
       } else if (r) marks.push(r);
       draw();
     });
+    const cancelDrag = (e) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      start = null;
+      activePointerId = null;
+      draw();
+    };
+    stage.addEventListener('pointercancel', cancelDrag);
+    stage.addEventListener('lostpointercapture', cancelDrag);
 
     const modeBtn = (m, label) => h('button', { 'data-mode': m, onclick: () => { mode = m; layout(); draw(); } }, label);
     const zoomBtn = h('button', { onclick: () => { zoomed = !zoomed; layout(); draw(); } });

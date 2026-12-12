@@ -34,16 +34,57 @@ const STATIC_TYPES = {
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.pdf': 'application/pdf',
 };
 const STATIC_DIRS = ['renderer', 'shared'];
+export const MOD_COOKIE = 'bibelquiz_mod';
+
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i < 1) continue;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch {
+      out[k] = v;
+    }
+  }
+  return out;
+}
 
 /** Zufälliger Schlüssel für das Moderator-Tablet. */
 export const newModToken = () => crypto.randomBytes(12).toString('base64url');
 
-/** IPv4-Adresse im lokalen Netz (WLAN/LAN), bevorzugt private Bereiche. */
+const VIRTUAL_IFACE = /^(utun|tun|tap|wg|tailscale|docker|br-|veth|vmnet|vboxnet|virbr|vethernet|wsl|zerotier|zt|ham|awdl|llw)/i;
+const VIRTUAL_KEYWORD = /\b(wsl|virtual|vmware|vbox|docker|tailscale|zerotier|vpn)\b/i;
+const PREFERRED_LAN_IFACE = /^(en\d|enp|eno|ens|eth|wl|wlan|wi-?fi|ethernet|lan)/i;
+
+/** IPv4-Adresse im lokalen Netz (WLAN/LAN), filtert virtuelle/VPN-Adapter und bevorzugt private Bereiche. */
 export function lanAddress(interfaces = os.networkInterfaces()) {
-  const all = Object.values(interfaces).flat().filter((a) => a && (a.family === 'IPv4' || a.family === 4) && !a.internal);
-  const usable = all.filter((a) => !a.address.startsWith('169.254.'));
-  const isPrivate = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
-  return (usable.find((a) => isPrivate(a.address)) || usable[0])?.address || null;
+  const candidates = [];
+  for (const [name, list] of Object.entries(interfaces || {})) {
+    for (const a of list || []) {
+      if (!a || (a.family !== 'IPv4' && a.family !== 4) || a.internal) continue;
+      if (typeof a.address !== 'string' || a.address.startsWith('169.254.')) continue;
+      const virtual = VIRTUAL_IFACE.test(name) || VIRTUAL_KEYWORD.test(name);
+      const preferred = !virtual && PREFERRED_LAN_IFACE.test(name);
+      const privateRank = /^192\.168\./.test(a.address) ? 3
+        : /^10\./.test(a.address) ? 2
+        : /^172\.(1[6-9]|2\d|3[01])\./.test(a.address) ? 1
+        : 0;
+      candidates.push({ address: a.address, virtual, preferred, privateRank });
+    }
+  }
+  if (!candidates.length) return null;
+  // Priorität: echte LAN/WLAN-Adapter vor sonstigen physischen Adaptern, virtuelle/VPN-Adapter nur als letzter Fallback;
+  // innerhalb jeder Gruppe private Bereiche (192.168.* > 10.* > 172.16–31.*) vor öffentlichen IPs.
+  candidates.sort((a, b) =>
+    Number(a.virtual) - Number(b.virtual)
+    || Number(b.privateRank > 0) - Number(a.privateRank > 0)
+    || Number(b.preferred) - Number(a.preferred)
+    || b.privateRank - a.privateRank,
+  );
+  return candidates[0].address;
 }
 
 export class PhoneServer {
@@ -157,11 +198,28 @@ export class PhoneServer {
     return this.modClients.size;
   }
 
-  /** Hat die Anfrage den richtigen Moderator-Schlüssel? */
-  modAllowed(url) {
-    const k = Buffer.from(String(url.searchParams.get('k') || ''));
-    const token = Buffer.from(this.modToken);
-    return k.length === token.length && crypto.timingSafeEqual(k, token);
+  /** Neuen Moderator-Schlüssel setzen und alle bisherigen Moderator-Tablets sofort trennen. */
+  rotateModToken(nextToken = newModToken()) {
+    this.modToken = nextToken;
+    for (const c of [...this.modClients]) c.res.end();
+    this.modClients.clear();
+    this.onModClients?.(0);
+    return this.modToken;
+  }
+
+  /** Konstantzeit-Vergleich mit dem aktuellen Moderator-Schlüssel. */
+  tokenMatches(candidate) {
+    const a = Buffer.from(String(candidate || ''));
+    const b = Buffer.from(String(this.modToken || ''));
+    return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  /** Hat die Anfrage den richtigen Moderator-Schlüssel (per HttpOnly-Cookie oder Query ?k=…)? */
+  modAllowed(url, req) {
+    const cookieToken = parseCookies(req?.headers?.cookie)[MOD_COOKIE];
+    if (cookieToken && this.tokenMatches(cookieToken)) return true;
+    const queryToken = url?.searchParams?.get('k');
+    return Boolean(queryToken && this.tokenMatches(queryToken));
   }
 
   counts() {
@@ -214,7 +272,21 @@ export class PhoneServer {
   }
 
   async handleMod(req, res, url, headers) {
-    if (!this.modAllowed(url)) {
+    // Aufruf per QR-Code (/mod?k=<gültig>): HttpOnly-Cookie setzen und per 302 auf /mod weiterleiten,
+    // damit der geheime Schlüssel nicht dauerhaft in URL, Verlauf oder Referrer steht.
+    if (req.method === 'GET' && url.pathname === '/mod' && url.searchParams.has('k')) {
+      const k = url.searchParams.get('k');
+      if (this.tokenMatches(k)) {
+        res.writeHead(302, {
+          ...headers,
+          Location: '/mod',
+          'Referrer-Policy': 'no-referrer',
+          'Set-Cookie': `${MOD_COOKIE}=${encodeURIComponent(this.modToken)}; HttpOnly; SameSite=Strict; Path=/mod`,
+        });
+        return res.end();
+      }
+    }
+    if (!this.modAllowed(url, req)) {
       res.writeHead(403, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
       return res.end('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<body style="font-family:sans-serif;background:#14121c;color:#f4f1fa;padding:2rem;text-align:center">' +
@@ -252,7 +324,7 @@ export class PhoneServer {
       } catch {
         file = null;
       }
-      return this.sendFile(res, file);
+      return this.sendFile(res, file, { sandboxSvg: true });
     }
 
     res.writeHead(404, headers);
@@ -268,16 +340,19 @@ export class PhoneServer {
     return this.sendFile(res, ok ? file : null);
   }
 
-  async sendFile(res, file) {
+  async sendFile(res, file, { sandboxSvg = false } = {}) {
     const data = file ? await fs.readFile(file).catch(() => null) : null;
     if (!data) {
       res.writeHead(404, { 'Cache-Control': 'no-store' });
       return res.end('Nicht gefunden');
     }
+    const ext = path.extname(file).toLowerCase();
     res.writeHead(200, {
       'Cache-Control': 'no-cache',
-      'Content-Type': STATIC_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Type': STATIC_TYPES[ext] || 'application/octet-stream',
       'Content-Length': String(data.length),
+      'X-Content-Type-Options': 'nosniff',
+      ...(sandboxSvg && ext === '.svg' ? { 'Content-Security-Policy': 'sandbox' } : {}),
     });
     res.end(data);
   }

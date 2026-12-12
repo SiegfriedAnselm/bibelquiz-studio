@@ -8,6 +8,7 @@ import { Library } from './library.js';
 import { GameStore } from './games.js';
 import QRCode from 'qrcode';
 import { PhoneServer, newModToken } from './phones.js';
+import { writeFileAtomic, readJsonSafe } from './atomic.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -63,7 +64,12 @@ async function serveMedia(request) {
   const file = library.mediaPath(quizId, rest.join('/'));
   const stat = await fs.stat(file).catch(() => null);
   if (!stat) return new Response('Nicht gefunden', { status: 404 });
-  const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  const ext = path.extname(file).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
+  const securityHeaders = {
+    'X-Content-Type-Options': 'nosniff',
+    ...(ext === '.svg' ? { 'Content-Security-Policy': 'sandbox' } : {}),
+  };
 
   // Range-Anfragen unterstützen, damit Audio an beliebige Stellen springen kann.
   const range = request.headers.get('range');
@@ -74,6 +80,7 @@ async function serveMedia(request) {
     return new Response(Readable.toWeb(createReadStream(file, { start, end })), {
       status: 206,
       headers: {
+        ...securityHeaders,
         'Content-Type': type,
         'Content-Length': String(end - start + 1),
         'Content-Range': `bytes ${start}-${end}/${stat.size}`,
@@ -82,11 +89,21 @@ async function serveMedia(request) {
     });
   }
   return new Response(Readable.toWeb(createReadStream(file)), {
-    headers: { 'Content-Type': type, 'Content-Length': String(stat.size), 'Accept-Ranges': 'bytes' },
+    headers: { ...securityHeaders, 'Content-Type': type, 'Content-Length': String(stat.size), 'Accept-Ranges': 'bytes' },
   });
 }
 
 // ---------------------------------------------------------------- Fenster
+
+/** Blockiert beliebige Electron-Popups; echte http(s)-Links werden im System-Browser geöffnet. */
+function hardenWindow(win) {
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(String(url || ''))) {
+      shell.openExternal(String(url)).catch(() => {});
+    }
+    return { action: 'deny' };
+  });
+}
 
 function createMainWindow() {
   mainWin = new BrowserWindow({
@@ -99,6 +116,7 @@ function createMainWindow() {
     show: !headless,
     webPreferences,
   });
+  hardenWindow(mainWin);
   mainWin.loadFile(INDEX, { hash: args.hash || '' });
   mainWin.on('closed', () => {
     mainWin = null;
@@ -145,6 +163,7 @@ function openBeamer() {
     show: false,
     webPreferences,
   });
+  hardenWindow(beamerWin);
   beamerWin.loadFile(INDEX, { hash: 'beamer' });
   beamerWin.once('ready-to-show', () => {
     if (!headless) beamerWin.show();
@@ -185,13 +204,24 @@ function askMain(channel, msg, ms = 4000) {
 }
 
 /** Schlüssel für das Moderator-Tablet – bleibt gespeichert, damit das Tablet nach einem Neustart nicht neu scannen muss. */
+const modTokenFile = () => path.join(app.getPath('userData'), 'moderator-schluessel.txt');
+
+async function saveModToken(token) {
+  await writeFileAtomic(modTokenFile(), token).catch(() => {});
+}
+
 async function modToken() {
-  const file = path.join(app.getPath('userData'), 'moderator-schluessel.txt');
-  const saved = (await fs.readFile(file, 'utf8').catch(() => '')).trim();
+  const saved = (await fs.readFile(modTokenFile(), 'utf8').catch(() => '')).trim();
   if (saved.length >= 16) return saved;
   const token = newModToken();
-  await fs.writeFile(file, token).catch(() => {});
+  await saveModToken(token);
   return token;
+}
+
+async function modInfo(server) {
+  const url = server.modUrl;
+  const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
+  return { url, qr, clients: server.modCount() };
 }
 
 /**
@@ -242,7 +272,7 @@ function registerIpc() {
   // Datei speichern (Export): Dialog merkt sich den zuletzt benutzten Ordner (z. B. Dropbox)
   ipcMain.handle('file:save', async (e, fileName, bytes) => {
     const settingsFile = path.join(app.getPath('userData'), 'einstellungen.json');
-    const settings = JSON.parse(await fs.readFile(settingsFile, 'utf8').catch(() => '{}'));
+    const settings = await readJsonSafe(settingsFile, {});
     if (args['export-dir'] && !app.isPackaged) {
       // Testabläufe: ohne Dialog direkt in einen Ordner schreiben
       const target = path.resolve(args['export-dir'], fileName);
@@ -259,7 +289,7 @@ function registerIpc() {
     if (canceled || !filePath) return null;
     await fs.writeFile(filePath, Buffer.from(bytes));
     settings.exportDir = path.dirname(filePath);
-    await fs.writeFile(settingsFile, JSON.stringify(settings, null, 2));
+    await writeFileAtomic(settingsFile, JSON.stringify(settings, null, 2));
     return filePath;
   });
   ipcMain.handle('app:info', () => ({
@@ -306,9 +336,14 @@ function registerIpc() {
   ipcMain.handle('mod:start', async () => {
     const server = await phoneServer();
     await server.start();
-    const url = server.modUrl;
-    const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
-    return { url, qr, clients: server.modCount() };
+    return modInfo(server);
+  });
+  ipcMain.handle('mod:rotate', async () => {
+    const server = await phoneServer();
+    await server.start();
+    const token = server.rotateModToken();
+    await saveModToken(token);
+    return modInfo(server);
   });
   ipcMain.on('mod:state', (_e, kind, value) => phones?.setMod(kind, value));
 
