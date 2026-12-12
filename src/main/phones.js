@@ -68,6 +68,7 @@ export class PhoneServer {
     this.modClients = new Set();
     this.modJson = { quiz: 'null', state: 'null' };
     this.server = null;
+    this.startPromise = null;
     this.port = null;
     this.state = null;
     this.stateJson = 'null';
@@ -89,28 +90,35 @@ export class PhoneServer {
   /** Startet den Server (falls noch nicht gestartet). Probiert ein paar Ports, falls einer belegt ist. */
   async start(port = DEFAULT_PORT, host = '0.0.0.0') {
     if (this.server) return { port: this.port, url: this.url };
-    for (let p = port; p < port + 20; p++) {
-      const server = http.createServer((req, res) => this.handle(req, res).catch((err) => {
-        console.error('Handy-Server', err);
-        if (!res.headersSent) res.writeHead(500);
-        res.end();
-      }));
-      const ok = await new Promise((resolve) => {
-        server.once('error', () => resolve(false));
-        server.listen(p, host, () => resolve(true));
+    if (!this.startPromise) {
+      this.startPromise = (async () => {
+        for (let p = port; p < port + 20; p++) {
+          const server = http.createServer((req, res) => this.handle(req, res).catch((err) => {
+            console.error('Handy-Server', err);
+            if (!res.headersSent) res.writeHead(500);
+            res.end();
+          }));
+          const ok = await new Promise((resolve) => {
+            server.once('error', () => resolve(false));
+            server.listen(p, host, () => resolve(true));
+          });
+          if (ok) {
+            this.server = server;
+            this.port = server.address().port;
+            this.heartbeat = setInterval(() => {
+              this.send(':\n\n');
+              for (const c of this.modClients) c.res.write(':\n\n');
+            }, 15000);
+            return { port: this.port, url: this.url };
+          }
+          if (port === 0) break;
+        }
+        throw new Error('Kein freier Port für die Handys gefunden.');
+      })().finally(() => {
+        this.startPromise = null;
       });
-      if (ok) {
-        this.server = server;
-        this.port = server.address().port;
-        this.heartbeat = setInterval(() => {
-          this.send(':\n\n');
-          for (const c of this.modClients) c.res.write(':\n\n');
-        }, 15000);
-        return { port: this.port, url: this.url };
-      }
-      if (port === 0) break;
     }
-    throw new Error('Kein freier Port für die Handys gefunden.');
+    return this.startPromise;
   }
 
   async stop() {
@@ -120,6 +128,7 @@ export class PhoneServer {
     this.modClients.clear();
     if (this.server) await new Promise((r) => this.server.close(r));
     this.server = null;
+    this.startPromise = null;
     this.port = null;
   }
 

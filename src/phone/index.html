@@ -209,7 +209,7 @@ function render() {
 
   // Eingabe
   const mine = q.answered[teamId];
-  if (mine && q.kind === 'choice' && q.options?.length && q.open && !mine.after && !mine.second) {
+  if (mine && q.kind === 'choice' && q.options?.length && q.open && mine.early && !mine.second) {
     // Entweder-Oder: schon vor den Möglichkeiten eingeloggt → zweiter Versuch (zählt nur, falls die erste Antwort falsch war)
     return screen(`choice2:${q.id}`, () => choiceScreen(q, head2, prompt, true));
   }
@@ -309,13 +309,20 @@ function ownAnswer(q) {
 }
 
 async function buzz(e) {
+  const btn = e.currentTarget;
   navigator.vibrate?.(80);
-  e.currentTarget.disabled = true;
-  const res = await post('/api/buzz', { teamId });
-  if (!res.ok) {
+  btn.disabled = true;
+  try {
+    const res = await post('/api/buzz', { teamId });
+    if (!res?.ok) {
+      const err = document.getElementById('err');
+      if (err) err.textContent = res?.error || 'Hat nicht geklappt.';
+      btn.disabled = false;
+    }
+  } catch {
     const err = document.getElementById('err');
-    if (err) err.textContent = res.error || 'Hat nicht geklappt.';
-    e.currentTarget.disabled = false;
+    if (err) err.textContent = 'Keine Verbindung zum Quiz.';
+    btn.disabled = false;
   }
 }
 

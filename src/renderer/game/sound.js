@@ -16,11 +16,12 @@ const JINGLES = {
 };
 
 export class SoundPlayer {
-  constructor(mediaUrl) {
+  constructor(mediaUrl, clip = new Audio()) {
     this.mediaUrl = mediaUrl; // (relPath) => URL
-    this.clip = new Audio();
+    this.clip = clip;
     this.clip.preload = 'auto';
     this.clipTimer = null;
+    this.pendingCleanup = null;
     this.effects = new Map();
     this.onClipEnded = null;
     this.clip.addEventListener('ended', () => this.onClipEnded?.());
@@ -101,12 +102,19 @@ export class SoundPlayer {
     // darf einen neueren Ausschnitt nicht mehr beeinflussen.
     const token = this.token;
     const url = this.mediaUrl(relPath);
-    if (this.clip.dataset.src !== url) {
+    const clipData = this.clip.dataset || (this.clip.dataset = {});
+    if (clipData.src !== url) {
       this.clip.src = url;
-      this.clip.dataset.src = url;
+      clipData.src = url;
     }
+    const watchEvent = (event, fn) => {
+      this.pendingCleanup?.();
+      this.clip.addEventListener(event, fn, { once: true });
+      this.pendingCleanup = () => this.clip.removeEventListener?.(event, fn);
+    };
     const begin = () => {
       if (token !== this.token) return;
+      this.pendingCleanup = null;
       clearInterval(this.clipTimer);
       this.clip.volume = 1;
       this.clip.currentTime = start;
@@ -116,27 +124,42 @@ export class SoundPlayer {
         // verkürzen den Ausschnitt so nicht.
         const end = start + seconds;
         const stopAt = end + Math.max(0, fade);
-        this.clipTimer = setInterval(() => {
-          if (token !== this.token) return clearInterval(this.clipTimer);
-          const t = this.clip.currentTime;
-          if (t >= stopAt || this.clip.ended) {
-            clearInterval(this.clipTimer);
-            this.clip.pause();
-            this.clip.volume = 1;
-            this.onClipEnded?.();
-          } else if (fade > 0 && t > end) {
-            const x = 1 - (t - end) / fade;
-            this.clip.volume = Math.max(0, Math.min(1, x * x));
-          }
-        }, 40);
+        const startWatcher = () => {
+          if (token !== this.token) return;
+          this.pendingCleanup = null;
+          clearInterval(this.clipTimer);
+          this.clipTimer = setInterval(() => {
+            if (token !== this.token) return clearInterval(this.clipTimer);
+            if (this.clip.seeking) return;
+            const t = this.clip.currentTime;
+            if (t >= stopAt || this.clip.ended) {
+              clearInterval(this.clipTimer);
+              this.clip.pause();
+              this.clip.volume = 1;
+              this.onClipEnded?.();
+            } else if (fade > 0 && t > end) {
+              const x = 1 - (t - end) / fade;
+              this.clip.volume = Math.max(0, Math.min(1, x * x));
+            }
+          }, 40);
+        };
+        // Nach Rücksprung oder Liedende seekt <audio> asynchron – erst danach überwachen,
+        // damit der erste Intervall-Takt nicht sofort an der alten Position abbricht.
+        if (this.clip.seeking || this.clip.ended || this.clip.currentTime >= stopAt) {
+          watchEvent('seeked', startWatcher);
+        } else {
+          startWatcher();
+        }
       }
     };
     if (this.clip.readyState >= 1) begin();
-    else this.clip.addEventListener('loadedmetadata', begin, { once: true });
+    else watchEvent('loadedmetadata', begin);
   }
 
   stop() {
     this.token = (this.token || 0) + 1;
+    this.pendingCleanup?.();
+    this.pendingCleanup = null;
     clearInterval(this.clipTimer);
     this.clip.pause();
     this.clip.volume = 1;

@@ -6,7 +6,7 @@ import { h, multiline } from '../dom.js';
 import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
 import { loadBible, passageText, hasPassage, markPassage } from '../../shared/bible.js';
 import {
-  SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, ranking, closestTeams, introSlides, extraLines,
+  SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, isEarlyChoiceAnswer, ranking, closestTeams, introSlides, extraLines,
   phoneState, hasBonus,
 } from './engine.js';
 
@@ -291,7 +291,7 @@ function renderPhoneAnswers(game, q, cur, ps) {
         h('span', { class: 'pa-team' }, t.name),
         h('span', { class: 'pa-text' }, a.text, a.second ? ` → ${a.second.text}` : ''),
         h('span', { class: 'pa-when' }, q.type === 'choice'
-          ? a.after ? 'mit Möglichkeiten' : a.second ? (right ? 'ohne Möglichkeiten' : '2. Versuch (75 %)') : 'ohne Möglichkeiten'
+          ? !isEarlyChoiceAnswer(q, a) ? 'mit Möglichkeiten' : a.second ? (right ? 'ohne Möglichkeiten' : '2. Versuch (75 %)') : 'ohne Möglichkeiten'
           : a.after ? `nach ${unit} ${a.after}` : 'sofort'),
         h('span', { class: 'pa-mark' }, win ? '🏆' : right ? '✔' : '✘'),
       );

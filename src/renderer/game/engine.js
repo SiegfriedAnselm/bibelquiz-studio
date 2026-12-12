@@ -117,6 +117,13 @@ export function choiceEarly(q, cur) {
   return q?.type === 'choice' && Boolean(cur) && cur.phase !== 'answer' && !choiceOptionsShown(q, cur);
 }
 
+/** Wurde diese Entweder-Oder-Antwort wirklich vor den Möglichkeiten abgegeben? */
+export function isEarlyChoiceAnswer(q, a) {
+  if (q?.type !== 'choice' || !a) return false;
+  if (typeof a.early === 'boolean') return a.early;
+  return !a.after && choiceEarlyAllowed(q);
+}
+
 /** Abzug bei falscher Antwort auf einem Jokerfeld (halbe Punkte), sonst 0. */
 export function jokerPenalty(game, q) {
   return isJoker(game, q.id) ? halfPoints(q.points) : 0;
@@ -277,7 +284,9 @@ export function phoneRule(found, mode, p = null) {
   if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
   if (found.q.type === 'choice') {
     const who = allCorrectCount(found, p) ? 'Jedes Team mit richtiger Antwort bekommt die Punkte' : 'Das erste Team mit richtiger Antwort bekommt die Punkte';
-    return `${who} – wer schon vor den Möglichkeiten antwortet, bekommt ${CHOICE_EARLY_BONUS} Extrapunkte.`;
+    return choiceEarlyAllowed(found.q)
+      ? `${who} – wer schon vor den Möglichkeiten antwortet, bekommt ${CHOICE_EARLY_BONUS} Extrapunkte.`
+      : `${who}.`;
   }
   if (allCorrectCount(found, p)) {
     return stepCount(found.q) > 1
@@ -306,7 +315,7 @@ export function phoneAnswerPoints(quiz, game, teamId) {
   if (found.q.type === 'choice') {
     const a = p.answers[teamId];
     if (!a) return pts;
-    if (p.marked.includes(teamId)) return pts + (a.after ? 0 : CHOICE_EARLY_BONUS);
+    if (p.marked.includes(teamId)) return pts + (isEarlyChoiceAnswer(found.q, a) ? CHOICE_EARLY_BONUS : 0);
     return a.second ? parentsPoints(pts) : pts; // zweiter Versuch: nur 75 %
   }
   if (p.mode !== 'input' || found.q.type === 'estimate' || !allCorrectCount(found, p)) return pts;
@@ -338,7 +347,9 @@ export function phoneView(quiz, game) {
   const st = phoneState(quiz, game);
   if (!cur || !st) return view;
   const { cat, q } = findQuestion(quiz, cur.qid);
-  const answered = Object.fromEntries(Object.entries(cur.phone.answers).map(([id, a]) => [id, { at: a.at, after: a.after, second: Boolean(a.second) }]));
+  const answered = Object.fromEntries(
+    Object.entries(cur.phone.answers).map(([id, a]) => [id, { at: a.at, after: a.after, early: isEarlyChoiceAnswer(q, a), second: Boolean(a.second) }]),
+  );
   view.question = {
     id: cur.qid,
     secondPoints: q.type === 'choice' ? parentsPoints(jokerPoints(game, q)) : 0,
@@ -758,7 +769,7 @@ export class GameEngine {
     const before = p.answers[teamId];
     if (before) {
       // Entweder-Oder: Wer schon vor den Möglichkeiten eingeloggt hat, darf noch eine Möglichkeit antippen (zählt nur, wenn die erste Antwort falsch war – 75 %)
-      if (found.q.type !== 'choice' || before.after || before.second || !choiceOptionsShown(found.q, cur)) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
+      if (found.q.type !== 'choice' || !isEarlyChoiceAnswer(found.q, before) || before.second || !choiceOptionsShown(found.q, cur)) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
       const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
       if (!found.q.choice.options.some((t) => t.trim() && norm(t) === clean)) return { ok: false, error: 'Bitte eine der Möglichkeiten antippen.' };
       before.second = { text: clean, at: Date.now(), auto: clean === norm(choiceCorrect(found.q)) };
@@ -781,7 +792,13 @@ export class GameEngine {
     const auto = found.q.type === 'choice'
       ? early ? answerMatches(choiceCorrect(found.q), clean) : clean === norm(choiceCorrect(found.q))
       : found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
-    p.answers[teamId] = { text: clean, at: Date.now(), after: questionProgress(found.q, cur), auto };
+    p.answers[teamId] = {
+      text: clean,
+      at: Date.now(),
+      after: questionProgress(found.q, cur),
+      auto,
+      ...(found.q.type === 'choice' ? { early: Boolean(early) } : {}),
+    };
     if (auto && !p.marked.includes(teamId)) p.marked.push(teamId);
     this.changed();
     return { ok: true };
@@ -1144,8 +1161,20 @@ export class GameEngine {
     if (cur.phase === 'intro') cur.phase = 'ready';
     else if (cur.phase === 'ready') return this.blitzStart();
     else if (cur.phase === 'running') return this.blitzCorrect();
-    else if (cur.phase === 'result') cur.phase = 'answer';
-    else if (cur.phase === 'answer') return this.closeQuestion();
+    else if (cur.phase === 'result') {
+      cur.phase = 'answer';
+      const b = cur.blitz;
+      if (b && !b.awarded && !this.awardsForCurrent().length) {
+        const teamId = b.teamId || this.game.turnTeamId;
+        const pts = currentPoints(this.quiz, this.game);
+        b.awarded = true;
+        if (teamId && pts && this.game.teams.some((t) => t.id === teamId)) {
+          this.flash('good');
+          this.award(teamId, pts, `Blitzrunde (${b.correct} richtig)`, true);
+          return;
+        }
+      }
+    } else if (cur.phase === 'answer') return this.closeQuestion();
     this.changed();
   }
 
@@ -1160,7 +1189,7 @@ export class GameEngine {
     const cur = this.game.current;
     const q = this.currentQuestion?.q;
     if (!cur?.blitz || q?.type !== 'blitz') return;
-    Object.assign(cur.blitz, { correct: 0, index: 0, results: [], endsAt: Date.now() + cur.blitz.seconds * 1000 });
+    Object.assign(cur.blitz, { correct: 0, index: 0, results: [], endsAt: Date.now() + cur.blitz.seconds * 1000, awarded: false });
     cur.phase = 'running';
     this.sound.playEffect(this.quiz.settings.sounds.start);
     this.changed();

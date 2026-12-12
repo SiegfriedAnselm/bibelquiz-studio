@@ -27,6 +27,7 @@ export async function showBeamer(root) {
   window.studio.onGameState(render);
   window.addEventListener('keydown', (e) => {
     e.preventDefault();
+    if (e.repeat) return;
     // Vollbild muss das Beamer-Fenster selbst auslösen (Browser-Regel)
     if (e.code === 'KeyF') return window.studio.toggleFullscreen();
     window.studio.sendKey(keyInfo(e));

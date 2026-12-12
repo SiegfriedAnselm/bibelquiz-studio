@@ -11,6 +11,29 @@ import { renderStage, fitStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
 
+const KEEP_ON_TYPE_CHANGE = [
+  'id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes',
+  'image', 'hints', 'othersCanAnswer', 'extraHints', 'song',
+  'sheet', 'sheetPages', 'passage', 'marks', 'phoneMode',
+];
+
+/** Wandelt eine Frage in einen anderen Typ um und behält gemeinsame Felder (inkl. Noten, Ausschnitte, Bibelstelle, Markierungen). */
+export function convertQuestionType(q, type) {
+  const fresh = createQuestion(type, q.points);
+  for (const k of KEEP_ON_TYPE_CHANGE) {
+    if (q[k] !== undefined) fresh[k] = q[k];
+  }
+  if (type === 'audio' && q.audio) fresh.audio = q.audio;
+  if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
+  if (type === 'estimate' && q.estimate) fresh.estimate = q.estimate;
+  if (type === 'choice') {
+    fresh.points = CHOICE_POINTS;
+    fresh.othersCanAnswer = false;
+    if (q.choice) fresh.choice = q.choice;
+  }
+  return fresh;
+}
+
 let active = null;
 
 export function leaveEditor() {
@@ -435,18 +458,7 @@ export async function showEditor(root, quizId) {
   }
 
   function changeType(arr, q, type) {
-    const fresh = createQuestion(type, q.points);
-    const keep = ['id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes', 'image', 'hints', 'othersCanAnswer', 'extraHints', 'song', 'phoneMode'];
-    for (const k of keep) fresh[k] = q[k];
-    if (type === 'audio' && q.audio) fresh.audio = q.audio;
-    if (type === 'blitz' && q.blitz) fresh.blitz = q.blitz;
-    if (type === 'estimate' && q.estimate) fresh.estimate = q.estimate;
-    if (type === 'choice') {
-      fresh.points = CHOICE_POINTS;
-      fresh.othersCanAnswer = false;
-      if (q.choice) fresh.choice = q.choice;
-    }
-    arr[arr.indexOf(q)] = fresh;
+    arr[arr.indexOf(q)] = convertQuestionType(q, type);
     touch();
     renderForm();
   }

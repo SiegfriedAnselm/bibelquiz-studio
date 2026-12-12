@@ -2,7 +2,7 @@
 import { h, multiline } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
 import {
-  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, closestTeams, ranking, phoneAnswerPoints,
+  GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
@@ -71,9 +71,15 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     openSelection: () => selected && engine.openQuestion(selected),
     fullscreen: () => (solo ? window.studio.toggleFullscreen() : window.studio.toggleBeamerFullscreen()),
     help: () => { showHelp = !showHelp; update(); },
+    closeOverlay: () => {
+      if (showHelp) { showHelp = false; update(); return true; }
+      if (showModQr) { showModQr = false; update(); return true; }
+      return false;
+    },
   };
 
   const onKey = (e) => {
+    if (e.repeat) return;
     if (e.target.closest?.('input, select, textarea')) return;
     if (handleKey(engine, keyInfo(e), hooks)) e.preventDefault();
   };
@@ -279,7 +285,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         h('table', {}, KEY_HELP.map(([k, d]) => h('tr', {}, h('th', {}, k), h('td', {}, d)))),
         h('h3', {}, 'Teams'),
         h('p', {}, game.teams.map((t, i) => `${i + 1} = ${t.name}`).join(' · ')),
-        h('p', { class: 'muted small' }, 'Klick oder H schließt die Hilfe.'),
+        h('p', { class: 'muted small' }, 'Klick, Esc oder H schließt die Hilfe.'),
       ),
     );
   }
@@ -647,7 +653,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
                 h('strong', {}, t.name),
                 h('span', { class: 'pa-a' }, a.text),
                 a.second ? h('span', { class: 'small' }, `2. Versuch: ${a.second.text} ${a.second.auto ? '✔' : '✘'}`) : null,
-                h('span', { class: 'muted small' }, `${q.type === 'choice' ? (a.after ? 'mit Möglichkeiten' : `ohne Möglichkeiten +${CHOICE_EARLY_BONUS}`) : a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
+                h('span', { class: 'muted small' }, `${q.type === 'choice' ? (isEarlyChoiceAnswer(q, a) ? `ohne Möglichkeiten +${CHOICE_EARLY_BONUS}` : 'mit Möglichkeiten') : a.after ? `nach ${unit} ${a.after}` : 'sofort'}${a.auto ? ' · erkannt' : ''}`),
                 on || win || a.second?.auto ? h('span', { class: 'small' }, `+${phoneAnswerPoints(quiz, game, id)}`) : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Einloggen geht, sobald die Frage gezeigt wird.' : '⏳ Noch keine Antworten …'),
@@ -881,7 +887,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     return h('div', { class: 'blitz-panel' },
       h('div', { class: 'row' },
         h('label', {}, 'Team: ',
-          h('select', { onchange: (e) => engine.blitzSetTeam(e.target.value || null) },
+          h('select', { disabled: cur.phase === 'answer', onchange: (e) => engine.blitzSetTeam(e.target.value || null) },
             h('option', { value: '' }, '– wählen –'),
             game.teams.map((t) => h('option', { value: t.id, selected: b.teamId === t.id }, t.name)),
           ),
@@ -898,8 +904,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       cur.phase === 'result' || cur.phase === 'answer'
         ? h('div', { class: 'row' },
             h('strong', {}, `${b.correct} richtig = ${currentPoints(quiz, game)} Punkte`),
-            h('button', { onclick: () => engine.blitzAdjust(-1) }, '−1'),
-            h('button', { onclick: () => engine.blitzAdjust(1) }, '+1'),
+            cur.phase === 'result' ? h('button', { onclick: () => engine.blitzAdjust(-1) }, '−1') : null,
+            cur.phase === 'result' ? h('button', { onclick: () => engine.blitzAdjust(1) }, '+1') : null,
+            cur.phase === 'answer' && engine.awardsForCurrent().length ? h('span', { class: 'muted small' }, '✔ Gebucht') : null,
           )
         : null,
       items.length

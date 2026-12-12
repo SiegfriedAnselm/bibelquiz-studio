@@ -16,7 +16,7 @@
   { "js": "new Promise(r=>setTimeout(r,3500)).then(()=>({paused: __engine.sound.clip.paused, t: __engine.sound.clip.currentTime.toFixed(2)}))", "log": "Audio nach Ausschnitt (4 s)" },
   { "js": "__engine.closeQuestion(); __engine.openQuestion('q_bl1'); __engine.blitzSetTeam(__engine.game.teams[1].id); __engine.next(); __engine.next(); __engine.blitzCorrect(); __engine.blitzSkip(); __engine.blitzCorrect()", "wait": 1200, "shot": "out/12-moderator-blitz.png" },
   { "target": "beamer", "shot": "out/13-beamer-blitz.png" },
-  { "js": "__engine.blitzStop(); __engine.next(); __engine.awardCurrent(1); __engine.closeQuestion(); __engine.toggleScores(true)", "wait": 900, "target": "beamer", "shot": "out/14-beamer-punkte.png" },
+  { "js": "__engine.blitzStop(); __engine.next(); __engine.closeQuestion(); __engine.toggleScores(true)", "wait": 900, "target": "beamer", "shot": "out/14-beamer-punkte.png" },
   { "js": "__engine.toggleScores(false); __engine.setKids(true); __engine.toggleTimer(30)", "wait": 900, "target": "beamer", "shot": "out/15-beamer-kinder-timer.png" },
   { "js": "({played: Object.keys(__engine.game.played), log: __engine.game.log.map(e=>e.delta)})", "log": "Spielstand" },
   { "js": "location.hash='solo/quiz_beispiel'", "wait": 1200, "shot": "out/16-solo.png" },

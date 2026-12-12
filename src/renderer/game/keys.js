@@ -31,16 +31,25 @@ export const KEY_HELP = [
 
 /** Wandelt ein KeyboardEvent in ein schlichtes Objekt (auch für die Übertragung vom Beamer). */
 export function keyInfo(e) {
-  return { code: e.code, key: e.key, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey };
+  return { code: e.code, key: e.key, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, repeat: Boolean(e.repeat) };
 }
 
 /**
  * Führt eine Taste aus. Liefert true, wenn sie verarbeitet wurde.
- * hooks: { moveSelection(dx, dy), openSelection(), fullscreen(), help() }
+ * hooks: { moveSelection(dx, dy), openSelection(), fullscreen(), help(), closeOverlay() }
  */
 export function handleKey(engine, k, hooks = {}) {
-  if (k.meta && k.code === 'KeyZ') return engine.undo(), true;
+  if (k.repeat) return false;
+  // Auf deutscher QWERTZ-Tastatur liegt „Z“ auf code === 'KeyY'; deshalb nach key prüfen.
+  const isUndoKey = k.key ? k.key.toLowerCase() === 'z' : k.code === 'KeyZ';
+  if ((k.meta || k.ctrl) && !k.alt && !k.shift && isUndoKey) return engine.undo(), true;
   if (k.ctrl || k.meta) return false;
+
+  if (k.code === 'Escape') {
+    if (hooks.closeOverlay?.()) return true;
+    if (engine.game.showJoin) return engine.toggleJoin(false), true;
+    if (engine.game.showScores) return engine.toggleScores(false), true;
+  }
 
   const cur = engine.game.current;
   const onBoard = !cur;
@@ -124,9 +133,6 @@ export function handleKey(engine, k, hooks = {}) {
     case 'KeyX':
       if (!onBoard) engine.toggleBonus();
       return true;
-    case 'KeyZ':
-      engine.undo();
-      return true;
     case 'KeyS':
       engine.toggleScores();
       return true;
@@ -152,5 +158,6 @@ export function handleKey(engine, k, hooks = {}) {
       hooks.help?.();
       return true;
   }
+  if (!k.alt && isUndoKey) return engine.undo(), true;
   return false;
 }

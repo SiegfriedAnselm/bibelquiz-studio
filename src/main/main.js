@@ -43,6 +43,7 @@ let mainWin = null;
 let beamerWin = null;
 let lastBroadcast = null;
 let phones = null;
+let phonesPromise = null;
 const phoneReplies = new Map();
 let phoneSeq = 0;
 
@@ -198,15 +199,26 @@ async function modToken() {
  * Derselbe Server bedient auch das Moderator-Tablet.
  */
 async function phoneServer() {
-  phones ||= new PhoneServer({
-    onAction: (msg) => askMain('phone:action', msg),
-    onClients: (counts) => mainWin?.webContents.send('phone:clients', counts),
-    modToken: await modToken(),
-    onModCall: (msg) => askMain('mod:call', msg, 15000),
-    onModClients: (n) => mainWin?.webContents.send('mod:clients', n),
-    mediaFile: (quizId, rel) => library.mediaPath(quizId, rel),
-  });
-  return phones;
+  if (phones) return phones;
+  if (!phonesPromise) {
+    phonesPromise = modToken()
+      .then((token) => {
+        phones = new PhoneServer({
+          onAction: (msg) => askMain('phone:action', msg),
+          onClients: (counts) => mainWin?.webContents.send('phone:clients', counts),
+          modToken: token,
+          onModCall: (msg) => askMain('mod:call', msg, 15000),
+          onModClients: (n) => mainWin?.webContents.send('mod:clients', n),
+          mediaFile: (quizId, rel) => library.mediaPath(quizId, rel),
+        });
+        return phones;
+      })
+      .catch((err) => {
+        phonesPromise = null;
+        throw err;
+      });
+  }
+  return phonesPromise;
 }
 
 // ---------------------------------------------------------------- IPC

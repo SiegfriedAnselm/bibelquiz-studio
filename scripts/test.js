@@ -1257,7 +1257,7 @@ await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () =>
   }
 });
 
-test('Moderator-Tablet: Schlüssel, Spielstand, Aktionen, Medien und Programmdateien', async () => {
+await test('Moderator-Tablet: Schlüssel, Spielstand, Aktionen, Medien und Programmdateien', async () => {
   const { PhoneServer } = await import('../src/main/phones.js');
   const calls = [];
   let modClients = null;
@@ -1321,7 +1321,7 @@ test('Moderator-Tablet: Schlüssel, Spielstand, Aktionen, Medien und Programmdat
   }
 });
 
-test('Moderator-Tablet: Fernbedienungs-Engine liest selbst und schickt Aktionen weiter', async () => {
+await test('Moderator-Tablet: Fernbedienungs-Engine liest selbst und schickt Aktionen weiter', async () => {
   const { remoteEngine, REMOTE_ACTIONS } = engineMod;
   const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ id: 'q1', points: 100, answer: 'x', extraHints: ['a'] }] }] });
   const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
@@ -1343,6 +1343,472 @@ test('Moderator-Tablet: Fernbedienungs-Engine liest selbst und schickt Aktionen 
   assert.ok(!REMOTE_ACTIONS.has('phoneAnswer'));
   for (const m of REMOTE_ACTIONS) assert.equal(typeof GameEngine.prototype[m], 'function', m);
   engine.dispose();
+});
+
+// ---------- Phase-1-Regressionstests (8 kritische Live-Abend-Bugs) ----------
+
+await test('Bug 1 – Blitzrunde: „Ergebnis übernehmen“ bucht Punkte einmalig (inkl. Fallback und 0 Punkte)', () => {
+  const { currentPoints } = engineMod;
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{
+      name: 'Blitz',
+      questions: [
+        { id: 'bl1', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [{ q: 'A', a: '1' }, { q: 'B', a: '2' }, { q: 'C', a: '3' }] } },
+        { id: 'bl2', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [{ q: 'A', a: '1' }] } },
+        { id: 'bl3', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [{ q: 'A', a: '1' }] } },
+      ],
+    }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.sound.playEffect = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau] = game.teams.map((t) => t.id);
+
+  // 1) Ausgewähltes Blitz-Team (Blau) bekommt beim Übergang result → answer exakt einmal 100 Punkte
+  engine.openQuestion('bl1');
+  engine.blitzSetTeam(blau);
+  engine.next(); // intro → ready
+  engine.next(); // ready → running
+  engine.blitzCorrect();
+  engine.blitzSkip();
+  engine.blitzCorrect();
+  assert.equal(game.current.phase, 'result');
+  assert.equal(currentPoints(quiz, game), 100);
+  engine.next(); // result → answer (= Ergebnis übernehmen)
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(teamScores(game)[blau], 100);
+  assert.equal(teamScores(game)[rot], 0);
+  assert.equal(game.log.length, 1);
+  // Nächstes Weiter schließt die Frage ohne Doppelbuchung
+  engine.next();
+  assert.equal(game.current, null);
+  assert.equal(game.played.bl1, true);
+  assert.equal(teamScores(game)[blau], 100);
+
+  // 2) Fallback auf aktives Team (jetzt Blau nach advanceTurn), wenn blitz.teamId leer ist
+  engine.openQuestion('bl2');
+  engine.blitzSetTeam(null);
+  engine.next();
+  engine.next();
+  engine.blitzCorrect(); // 1 von 1 → result
+  engine.next(); // result → answer
+  assert.equal(teamScores(game)[blau], 150);
+  // Manuelle Doppelbuchung verhindern: falls phase künstlich nochmal result wäre, darf nicht doppelt gebucht werden
+  game.current.phase = 'result';
+  engine.next();
+  assert.equal(teamScores(game)[blau], 150);
+  engine.next();
+
+  // 3) 0 richtige Antworten: sauber abschließen ohne Crash und ohne 0-Punkte-Buchung
+  const logBefore = game.log.length;
+  engine.openQuestion('bl3');
+  engine.next();
+  engine.next();
+  engine.blitzStop();
+  assert.equal(currentPoints(quiz, game), 0);
+  engine.next(); // result → answer
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(game.log.length, logBefore);
+  engine.next(); // answer → Brett
+  assert.equal(game.current, null);
+  assert.equal(game.played.bl3, true);
+  engine.dispose();
+});
+
+await test('Bug 2 – Handy-/Tablet-Server: paralleler Start serialisiert Port & phonesPromise in main.js', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const server = new PhoneServer();
+  try {
+    const [a, b] = await Promise.all([
+      server.start(0, '127.0.0.1'),
+      server.start(0, '127.0.0.1'),
+    ]);
+    assert.equal(a.port, b.port);
+    assert.ok(a.port > 0);
+    const httpServer = server.server;
+    const c = await server.start(0, '127.0.0.1');
+    assert.equal(c.port, a.port);
+    assert.equal(server.server, httpServer);
+  } finally {
+    await server.stop();
+  }
+  // Nach fehlgeschlagenem Start muss ein erneuter Start wieder möglich sein
+  const retryServer = new PhoneServer();
+  await assert.rejects(() => retryServer.start(0, '256.256.256.256'));
+  assert.equal(retryServer.startPromise, null);
+  try {
+    const ok = await retryServer.start(0, '127.0.0.1');
+    assert.ok(ok.port > 0);
+  } finally {
+    await retryServer.stop();
+  }
+  // main.js nutzt phonesPromise und setzt es im Fehlerfall zurück
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
+  assert.match(mainSrc, /let phonesPromise = null;/);
+  assert.match(mainSrc, /if \(!phonesPromise\)/);
+  assert.match(mainSrc, /phonesPromise = null;/);
+  assert.ok(!/phones \|\|= new PhoneServer/.test(mainSrc));
+});
+
+await test('Bug 3 – Handy-Buzzer: Button-Referenz wird vor await gesichert und bei Fehler wieder aktiviert', async () => {
+  const html = fs.readFileSync(path.join(root, 'src', 'phone', 'index.html'), 'utf8');
+  const m = html.match(/async function buzz\(e\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(m, 'buzz(e) in src/phone/index.html nicht gefunden');
+  const fnSrc = m[0];
+  assert.match(fnSrc, /const btn = e\.currentTarget;/);
+  assert.ok(!/e\.currentTarget\.disabled\s*=\s*false/.test(fnSrc), 'darf nach await nicht e.currentTarget nutzen');
+
+  // Ausführen mit realistischer Event-Attrappe, bei der e.currentTarget nach await null wird
+  const runBuzz = new Function('post', 'teamId', 'navigator', 'document', `${fnSrc}; return buzz;`);
+  const errEl = { textContent: '' };
+  const doc = { getElementById: (id) => (id === 'err' ? errEl : null) };
+  const nav = { vibrate: () => {} };
+
+  // Fall A: Server liefert { ok: false, error }
+  const btnA = { disabled: false };
+  const eventA = { currentTarget: btnA };
+  const buzzA = runBuzz(async () => {
+    eventA.currentTarget = null; // Browser setzt currentTarget nach Event-Dispatch auf null
+    return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
+  }, 't1', nav, doc);
+  await buzzA(eventA);
+  assert.equal(btnA.disabled, false);
+  assert.equal(errEl.textContent, 'Gerade ist kein Buzzer frei.');
+
+  // Fall B: Netzwerkfehler / geworfene Exception
+  const btnB = { disabled: false };
+  const eventB = { currentTarget: btnB };
+  const buzzB = runBuzz(async () => {
+    eventB.currentTarget = null;
+    throw new Error('NetworkError');
+  }, 't1', nav, doc);
+  await buzzB(eventB);
+  assert.equal(btnB.disabled, false);
+  assert.equal(errEl.textContent, 'Keine Verbindung zum Quiz.');
+});
+
+await test('Bug 4 – Entweder-Oder mit early: false: keine +100 Extrapunkte, kein 2. Versuch, richtiges Label', () => {
+  const { phoneAnswerPoints, phoneView, isEarlyChoiceAnswer, phoneRule, findQuestion } = engineMod;
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{
+      name: 'Entweder',
+      questions: [
+        { id: 'c_noearly', type: 'choice', points: 300, prompt: 'Welches Tier?', choice: { options: ['Fisch', 'Vogel', 'Hund', 'Katze'], correct: 0, early: false } },
+        { id: 'c_early', type: 'choice', points: 300, prompt: 'Welcher Prophet?', choice: { options: ['Jona', 'Elia', 'Mose', 'David'], correct: 0 } },
+      ],
+    }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false, phones: true });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  const [rot, blau] = game.teams.map((t) => t.id);
+
+  // 1) early: false – Möglichkeiten sind sofort sichtbar (step === 0, after === 0)
+  engine.openQuestion('c_noearly');
+  engine.next(); // intro → question
+  const qNoEarly = findQuestion(quiz, 'c_noearly').q;
+  assert.ok(!phoneRule(findQuestion(quiz, 'c_noearly'), 'input', game.current.phone).includes('Extrapunkte'));
+
+  // Rot wählt richtig → 300 Punkte (NICHT 400!), early === false
+  assert.equal(engine.phoneAnswer(rot, 'Fisch').ok, true);
+  assert.equal(game.current.phone.answers[rot].after, 0);
+  assert.equal(game.current.phone.answers[rot].early, false);
+  assert.equal(isEarlyChoiceAnswer(qNoEarly, game.current.phone.answers[rot]), false);
+  assert.equal(phoneAnswerPoints(quiz, game, rot), 300);
+
+  // Blau wählt falsch → KEIN zweiter Versuch erlaubt!
+  assert.equal(engine.phoneAnswer(blau, 'Vogel').ok, true);
+  assert.equal(game.current.phone.answers[blau].early, false);
+  const view = phoneView(quiz, game);
+  assert.equal(view.question.answered[blau].early, false);
+  assert.equal(engine.phoneAnswer(blau, 'Fisch').ok, false);
+  assert.equal(game.current.phone.answers[blau].second, undefined);
+
+  engine.phoneFinish();
+  assert.equal(teamScores(game)[rot], 300);
+  assert.equal(teamScores(game)[blau], 0);
+  assert.ok(!game.log.at(-1).reason.includes('ohne Möglichkeiten'));
+
+  // Abwärtskompatibilität für alte Spielstände ohne early-Feld
+  assert.equal(isEarlyChoiceAnswer(qNoEarly, { after: 0 }), false);
+  assert.equal(isEarlyChoiceAnswer(findQuestion(quiz, 'c_early').q, { after: 0 }), true);
+
+  // 2) early: true (Standard) bleibt voll funktionsfähig (+100 und 2. Versuch)
+  engine.closeQuestion();
+  engine.openQuestion('c_early');
+  engine.next(); // question (ohne Möglichkeiten)
+  assert.equal(engine.phoneAnswer(rot, 'Jona').ok, true);
+  assert.equal(game.current.phone.answers[rot].early, true);
+  assert.equal(engine.phoneAnswer(blau, 'Elia').ok, true);
+  engine.next(); // Möglichkeiten zeigen
+  assert.equal(phoneView(quiz, game).question.answered[blau].early, true);
+  assert.equal(engine.phoneAnswer(blau, 'Jona').ok, true); // 2. Versuch klappt
+  assert.equal(phoneAnswerPoints(quiz, game, rot), 400);
+  assert.equal(phoneAnswerPoints(quiz, game, blau), 225);
+  engine.phoneFinish();
+  assert.equal(teamScores(game)[rot], 700);
+  assert.equal(teamScores(game)[blau], 225);
+  engine.dispose();
+});
+
+await test('Bug 5 – Tastatur: QWERTZ Z / Ctrl+Z, repeat-Schutz und Escape-Overlay-Priorität', async () => {
+  const { handleKey, keyInfo } = await import('../src/renderer/game/keys.js');
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'A', questions: [{ id: 'q1', points: 100, answer: 'x' }] }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false, phones: true });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+
+  const info = keyInfo({ code: 'KeyY', key: 'z', shiftKey: false, altKey: false, ctrlKey: true, metaKey: false, repeat: true });
+  assert.deepEqual(info, { code: 'KeyY', key: 'z', shift: false, alt: false, ctrl: true, meta: false, repeat: true });
+
+  // QWERTZ: Taste Z liefert code: 'KeyY', key: 'z' → Undo; Taste Y liefert code: 'KeyZ', key: 'y' → KEIN Undo
+  engine.award(game.teams[0].id, 100, 'test');
+  engine.award(game.teams[0].id, 100, 'test');
+  engine.award(game.teams[0].id, 100, 'test');
+  assert.equal(game.log.length, 3);
+  assert.equal(handleKey(engine, { code: 'KeyZ', key: 'y' }), false); // Y auf QWERTZ darf nicht rückgängig machen
+  assert.equal(game.log.length, 3);
+  assert.equal(handleKey(engine, { code: 'KeyY', key: 'z' }), true); // Z auf QWERTZ
+  assert.equal(game.log.length, 2);
+  assert.equal(handleKey(engine, { code: 'KeyY', key: 'z', ctrl: true }), true); // Ctrl+Z auf Windows/QWERTZ
+  assert.equal(game.log.length, 1);
+  assert.equal(handleKey(engine, { code: 'KeyY', key: 'z', meta: true }), true); // Cmd+Z auf macOS/QWERTZ
+  assert.equal(game.log.length, 0);
+
+  // repeat-Schutz: gedrückt gehaltene Tasten werden ignoriert
+  engine.openQuestion('q1');
+  assert.equal(game.current.phase, 'intro');
+  assert.equal(handleKey(engine, { code: 'Space', key: ' ', repeat: true }), false);
+  assert.equal(game.current.phase, 'intro');
+  assert.equal(handleKey(engine, { code: 'Space', key: ' ', repeat: false }), true);
+  assert.equal(game.current.phase, 'question');
+
+  // Escape schließt zuerst Overlays (Hilfe, QR-Beitritt, Punktestand), bevor closeQuestion() ausgelöst wird
+  let helpOpen = true;
+  const hooks = { closeOverlay: () => (helpOpen ? ((helpOpen = false), true) : false) };
+  game.showJoin = true;
+  game.showScores = true;
+  assert.equal(handleKey(engine, { code: 'Escape', key: 'Escape' }, hooks), true);
+  assert.equal(helpOpen, false);
+  assert.ok(game.current, 'Frage bleibt offen nach Schließen der Hilfe');
+  assert.equal(handleKey(engine, { code: 'Escape', key: 'Escape' }, hooks), true);
+  assert.equal(game.showJoin, false);
+  assert.ok(game.current, 'Frage bleibt offen nach Schließen des QR-Overlays');
+  assert.equal(handleKey(engine, { code: 'Escape', key: 'Escape' }, hooks), true);
+  assert.equal(game.showScores, false);
+  assert.ok(game.current, 'Frage bleibt offen nach Schließen des Punktestands');
+  assert.equal(handleKey(engine, { code: 'Escape', key: 'Escape' }, hooks), true);
+  assert.equal(game.current, null, 'erst ohne offene Overlays schließt Escape die Frage');
+  engine.dispose();
+});
+
+await test('Bug 6 – Moderator-Tablet (remote.js): quiz-SSE löst apply aus, keine Endlosschleife', async () => {
+  const { createRemoteController } = await import('../src/renderer/remote.js');
+
+  // 1) state kommt vor quiz; danach quiz-Update im laufenden Spiel; während loading ankommendes state wird genau einmal nachgereicht
+  const mounts = [];
+  const updates = [];
+  const waits = [];
+  let releaseMount = null;
+  const ctrl = createRemoteController({
+    mount: async (qid, remoteSub) => {
+      mounts.push(qid);
+      await new Promise((r) => { releaseMount = r; });
+      remoteSub.subscribe((payload) => updates.push(payload));
+    },
+    waiting: (msg) => waits.push(msg),
+    onError: (err) => { throw err; },
+  });
+
+  await ctrl.setState({ quizId: 'q1', game: { step: 1 }, phone: null, beamerOpen: false, selected: 'a1' });
+  assert.equal(waits.length, 1);
+  assert.equal(mounts.length, 0);
+
+  // quiz-Event kommt an → mount startet
+  const mountPromise = ctrl.setQuiz({ id: 'q1', title: 'V1' });
+  assert.equal(mounts.length, 1);
+  // Während mount läuft kommt ein neuer Spielstand rein (pending = true)
+  await ctrl.setState({ quizId: 'q1', game: { step: 2 }, phone: { url: 'http://x' }, beamerOpen: true, selected: 'a2' });
+  assert.equal(mounts.length, 1);
+  releaseMount();
+  await mountPromise;
+  assert.equal(mounts.length, 1);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].game.step, 2);
+  assert.equal(updates[0].selected, 'a2');
+
+  // Weiteres quiz-Event während gemountet → erreicht listener sofort
+  await ctrl.setQuiz({ id: 'q1', title: 'V2' });
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1].quiz.title, 'V2');
+
+  // 2) showPlay beendet früh ohne subscribe() → KEINE Endlosschleife!
+  let emptyMounts = 0;
+  const ctrlEmpty = createRemoteController({
+    mount: async () => { emptyMounts++; },
+    waiting: () => {},
+    onError: () => {},
+  });
+  await ctrlEmpty.setQuiz({ id: 'q2', title: 'Test' });
+  await ctrlEmpty.setState({ quizId: 'q2', game: { id: 'g1' } });
+  assert.equal(emptyMounts, 1);
+
+  // 3) mount wirft Fehler → onError einmalig, KEINE Endlosschleife!
+  let errorCount = 0;
+  let throwMounts = 0;
+  const ctrlErr = createRemoteController({
+    mount: async () => { throwMounts++; throw new Error('kaputt'); },
+    waiting: () => {},
+    onError: () => { errorCount++; },
+  });
+  await ctrlErr.setQuiz({ id: 'q3', title: 'Test' });
+  await ctrlErr.setState({ quizId: 'q3', game: { id: 'g1' } });
+  assert.equal(throwMounts, 1);
+  assert.equal(errorCount, 1);
+});
+
+await test('Bug 7 – Audio (SoundPlayer.playClip): Async-Seek bricht nicht sofort ab und hängt nicht bei gleicher Position', async () => {
+  const { SoundPlayer } = await import('../src/renderer/game/sound.js');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function mockAudio() {
+    let time = 0;
+    const listeners = new Map();
+    const audio = {
+      src: '',
+      dataset: {},
+      readyState: 4,
+      volume: 1,
+      paused: true,
+      seeking: false,
+      ended: false,
+      playCalls: 0,
+      pauseCalls: 0,
+      pendingSeek: null,
+      addEventListener(ev, fn) {
+        if (!listeners.has(ev)) listeners.set(ev, new Set());
+        listeners.get(ev).add(fn);
+      },
+      removeEventListener(ev, fn) {
+        listeners.get(ev)?.delete(fn);
+      },
+      emit(ev) {
+        for (const fn of [...(listeners.get(ev) || [])]) {
+          listeners.get(ev).delete(fn);
+          fn();
+        }
+      },
+      get currentTime() { return time; },
+      set currentTime(target) {
+        if (target === time && !audio.ended) return; // schon exakt an dieser Position → kein seeked-Event
+        audio.seeking = true;
+        audio.pendingSeek = target;
+      },
+      completeSeek() {
+        time = audio.pendingSeek;
+        audio.seeking = false;
+        audio.ended = false;
+        audio.emit('seeked');
+      },
+      advance(t) { time = t; },
+      play() {
+        audio.paused = false;
+        audio.playCalls++;
+        return Promise.resolve();
+      },
+      pause() {
+        audio.paused = true;
+        audio.pauseCalls++;
+      },
+    };
+    return audio;
+  }
+
+  // Fall A: Wiederholen nach vorherigem Ausschnitt-Ende (currentTime = 14 >= stopAt = 10.2)
+  const clipA = mockAudio();
+  clipA.advance(14);
+  const playerA = new SoundPlayer((p) => p, clipA);
+  let endedCount = 0;
+  playerA.onClipEnded = () => { endedCount++; };
+  playerA.playClip('song.mp3', 10, 0.2);
+  await sleep(90); // Intervall wäre ohne Fix schon mehrfach gelaufen und hätte sofort pausiert
+  assert.equal(clipA.paused, false, 'darf während laufendem Async-Seek nicht sofort pausieren');
+  assert.equal(endedCount, 0);
+  clipA.completeSeek();
+  await sleep(60);
+  assert.equal(clipA.paused, false, 'läuft nach seeked weiter');
+  clipA.advance(10.25);
+  await sleep(70);
+  assert.equal(clipA.paused, true, 'pausiert sauber nach Ablauf der Ausschnittdauer');
+  assert.equal(endedCount, 1);
+  playerA.stop();
+
+  // Fall B: Abspielen ab früherer Position nach Liedende (ended === true, currentTime = 180)
+  const clipB = mockAudio();
+  clipB.advance(180);
+  clipB.ended = true;
+  const playerB = new SoundPlayer((p) => p, clipB);
+  playerB.playClip('song.mp3', 5, 0.2);
+  await sleep(90);
+  assert.equal(clipB.paused, false, 'darf nach Liedende während Seek nicht sofort abbrechen');
+  clipB.completeSeek();
+  clipB.advance(5.25);
+  await sleep(70);
+  assert.equal(clipB.paused, true);
+  playerB.stop();
+
+  // Fall C: currentTime ist bereits exakt start (0) → kein seeked-Event, darf trotzdem nicht hängen
+  const clipC = mockAudio();
+  const playerC = new SoundPlayer((p) => p, clipC);
+  playerC.playClip('song.mp3', 0, 0.2);
+  clipC.advance(0.25);
+  await sleep(80);
+  assert.equal(clipC.paused, true, 'muss auch ohne seeked-Event am Ausschnittende stoppen');
+  playerC.stop();
+});
+
+await test('Bug 8 – Editor Typwechsel: behält Noten (sheet/sheetPages), Bibelstelle (passage) und Markierungen (marks)', async () => {
+  const { convertQuestionType } = await import('../src/renderer/views/editor.js');
+  const q = createQuestion('standard', 200);
+  q.prompt = 'Welches Lied?';
+  q.answer = 'Stille Nacht';
+  q.reference = 'Lk 2,1-20';
+  q.sheet = 'media/noten.pdf';
+  q.sheetPages = [{ file: 'media/noten-1.png', w: 1200, h: 1600, crop: { x: 0.1, y: 0.2, w: 0.8, h: 0.5 }, marks: [{ x: 0.2, y: 0.3, w: 0.4, h: 0.1 }] }];
+  q.passage = 'Lk 2,8-14';
+  q.marks = ['Fürchtet euch nicht'];
+
+  const asAudio = convertQuestionType(q, 'audio');
+  assert.equal(asAudio.type, 'audio');
+  assert.equal(asAudio.sheet, 'media/noten.pdf');
+  assert.deepEqual(asAudio.sheetPages, q.sheetPages);
+  assert.equal(asAudio.passage, 'Lk 2,8-14');
+  assert.deepEqual(asAudio.marks, ['Fürchtet euch nicht']);
+
+  const asChoice = convertQuestionType(asAudio, 'choice');
+  assert.equal(asChoice.type, 'choice');
+  assert.equal(asChoice.points, 300);
+  assert.equal(asChoice.sheet, 'media/noten.pdf');
+  assert.deepEqual(asChoice.sheetPages, q.sheetPages);
+  assert.equal(asChoice.passage, 'Lk 2,8-14');
+  assert.deepEqual(asChoice.marks, ['Fürchtet euch nicht']);
+
+  // Teilweise/ältere Frage ohne sheet/sheetPages/passage/marks schreibt kein undefined
+  const partial = { id: 'q_old', type: 'standard', points: 100, prompt: 'Alt', answer: 'Ja' };
+  const converted = convertQuestionType(partial, 'reveal');
+  assert.equal(converted.sheet, null);
+  assert.deepEqual(converted.sheetPages, []);
+  assert.equal(converted.passage, '');
+  assert.deepEqual(converted.marks, []);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);
