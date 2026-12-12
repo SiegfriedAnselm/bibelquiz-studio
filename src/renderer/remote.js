@@ -94,7 +94,7 @@ async function apply() {
   if (loading) return; // nach dem Laden wird der neueste Stand nachgereicht
   if (!state || !quiz || quiz.id !== state.quizId) return waiting('Am Laptop ist gerade kein Spiel offen.');
   if (shownQuizId === state.quizId && listener) {
-    return listener({ quiz: clone(quiz), game: clone(state.game), phone: state.phone, beamerOpen: state.beamerOpen });
+    return listener({ quiz: clone(quiz), game: clone(state.game), phone: state.phone, beamerOpen: state.beamerOpen, selected: state.selected });
   }
   shownQuizId = state.quizId;
   listener = null;

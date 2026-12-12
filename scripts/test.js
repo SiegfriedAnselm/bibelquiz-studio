@@ -376,7 +376,7 @@ await test('Kategorie „Alle Teams“: jedes richtige Team bekommt volle Punkte
   done();
 });
 
-await test('Bonusfrage: erst nach der Antwort einblenden, dann auflösen, zum Brett erst nach Bewertung', () => {
+await test('Bonusfrage: nur per Knopf nach der Antwort einblenden, dann auflösen, zum Brett erst nach Bewertung', () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',
     categories: [{ name: 'A', questions: [
@@ -393,11 +393,14 @@ await test('Bonusfrage: erst nach der Antwort einblenden, dann auflösen, zum Br
   const engine = new GameEngine(quiz, game, {});
   engine.flushSave = () => {};
   engine.openQuestion('q1');
-  engine.next(); engine.next();
+  engine.next();
+  engine.toggleBonus();
+  assert.equal(game.current.bonusAsked, false); // vor der Auflösung keine Zusatzfrage
+  engine.next();
   assert.equal(game.current.phase, 'answer');
   assert.equal(game.current.bonusAsked, false); // Zusatzfrage noch nicht zu sehen
-  engine.next();
-  assert.equal(game.current.bonusAsked, true); // jetzt die Zusatzfrage …
+  engine.toggleBonus(); // erst der Knopf zeigt die Zusatzfrage …
+  assert.equal(game.current.bonusAsked, true);
   assert.equal(game.current.bonusShown, false);
   engine.next();
   assert.equal(game.current.bonusShown, true); // … und dann ihre Antwort
@@ -405,7 +408,7 @@ await test('Bonusfrage: erst nach der Antwort einblenden, dann auflösen, zum Br
   assert.equal(game.current.bonusShown, false);
   assert.equal(game.current.bonusAsked, true);
   assert.equal(game.current.phase, 'answer');
-  engine.next(); engine.next();
+  engine.next();
   assert.equal(game.current.qid, 'q1'); // ohne Richtig/Falsch nicht zurück zum Brett
   assert.equal(engine.needsJudging(), true);
   engine.judge(false);
@@ -417,9 +420,8 @@ await test('Bonusfrage: erst nach der Antwort einblenden, dann auflösen, zum Br
   assert.equal(game.current.phase, 'answer');
   engine.awardCurrent(0, 1); // von Hand gebuchte Punkte zählen als bewertet
   engine.next();
-  assert.equal(game.current.bonusAsked, true); // Zusatzfrage einblenden
-  engine.next();
-  assert.equal(game.current, null); // ohne Bonus-Antwort kein Auflöse-Schritt
+  assert.equal(game.current, null); // „Weiter“ blendet die Zusatzfrage nie von selbst ein
+  assert.equal(game.played.q2, true);
   engine.dispose();
 });
 

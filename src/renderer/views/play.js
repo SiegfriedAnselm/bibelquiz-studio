@@ -163,7 +163,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       if (phone) window.studio.phoneState(phoneView(quiz, game));
       // Moderator-Tablet: erst das Quiz, dann der Spielstand (der Server schickt nur Änderungen weiter)
       window.studio.modState('quiz', quiz);
-      window.studio.modState('state', { quizId: quiz.id, game, phone: stagePhone(), beamerOpen, solo });
+      window.studio.modState('state', { quizId: quiz.id, game, phone: stagePhone(), beamerOpen, solo, selected });
     }
     // Beim Neuzeichnen wandern die Tipp-Felder mit; Fokus und Cursor bleiben, wo sie waren.
     const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
@@ -923,8 +923,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     }
     if (cur.phase === 'intro') return 'Frage zeigen';
     if (cur.phase === 'answer') {
-      if (hasBonus(q) && !cur.bonusAsked) return '➕ Zusatzfrage zeigen';
-      if (hasBonus(q) && q.bonus.answer && !cur.bonusShown) return 'Zusatzfrage auflösen';
+      if (hasBonus(q) && cur.bonusAsked && q.bonus.answer && !cur.bonusShown) return 'Zusatzfrage auflösen';
       const src = questionSource(q);
       if (src.any && !cur.sourceSeen) return src.sheet ? '🎼 Noten zeigen' : '📖 Bibelstelle zeigen';
       if (cur.source && (cur.sourcePage || 0) < src.groups - 1) return '🎼 Nächste Notenseiten';
@@ -949,6 +948,10 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     return h('div', { class: 'step-buttons' },
       h('button', { onclick: () => engine.back(), disabled: q.type === 'blitz' || cur.phase === 'intro' }, '◀ Zurück'),
       h('button', { class: 'primary grow', onclick: () => engine.next() }, `${nextLabel(q, cur)}  ▶`),
+      cur.phase === 'answer' && hasBonus(q)
+        ? h('button', { class: cur.bonusAsked ? 'on' : '', onclick: () => engine.toggleBonus(), title: 'X – Zusatzfrage am Beamer zeigen/ausblenden' },
+            cur.bonusAsked ? '➕ Zusatzfrage ausblenden' : `➕ Zusatzfrage (+${q.bonus.points})`)
+        : null,
       cur.phase === 'answer' && questionSource(q).any && cur.sourceSeen
         ? h('button', { class: cur.source ? 'on' : '', onclick: () => engine.toggleSource(), title: 'B' },
             questionSource(q).sheet ? '🎼 Noten' : '📖 Bibelstelle')
@@ -1012,6 +1015,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       replaceContents(game, next.game);
       phone = next.phone || null;
       beamerOpen = Boolean(next.beamerOpen);
+      if (next.selected) selected = next.selected; // gleiche Brett-Markierung wie am Laptop
       update();
     });
     update();

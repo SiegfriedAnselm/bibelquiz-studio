@@ -102,7 +102,7 @@ export function basePoints(game, q) {
   return parentsHelp(game, q) ? parentsPoints(q.points) : q.points;
 }
 
-/** Hat die Frage eine Zusatzfrage? (erscheint erst nach der Auflösung der Hauptfrage) */
+/** Hat die Frage eine Zusatzfrage? (erscheint erst, wenn die Moderation sie nach der Auflösung zeigt) */
 export function hasBonus(q) {
   return Boolean(q?.bonus?.points && q.bonus.question && q.type !== 'blitz');
 }
@@ -467,8 +467,8 @@ export class GameEngine {
         cur.phase = 'answer';
       }
     } else if (cur.phase === 'answer') {
-      if (hasBonus(q) && !cur.bonusAsked) cur.bonusAsked = true; // dann erst die Zusatzfrage stellen …
-      else if (hasBonus(q) && q.bonus.answer && !cur.bonusShown) cur.bonusShown = true; // … und auflösen
+      // Zusatzfrage nur, wenn die Moderation sie per Knopf gezeigt hat – dann löst „Weiter“ sie auf
+      if (hasBonus(q) && cur.bonusAsked && q.bonus.answer && !cur.bonusShown) cur.bonusShown = true;
       else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
         cur.source = cur.sourceSeen = true;
         cur.sourcePage = 0;
@@ -493,6 +493,18 @@ export class GameEngine {
     else if (cur.phase === 'answer') cur.phase = 'question';
     else if (cur.phase === 'question' && cur.step > 0) cur.step -= 1;
     else if (cur.phase === 'question') cur.phase = 'intro';
+    this.changed();
+  }
+
+  /** Zusatzfrage am Beamer zeigen bzw. wieder ausblenden – nur nach der Auflösung der Hauptfrage. */
+  toggleBonus(on) {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    if (!cur || !hasBonus(q) || cur.phase !== 'answer') return;
+    const next = on ?? !cur.bonusAsked;
+    if (next === cur.bonusAsked) return;
+    cur.bonusAsked = next;
+    cur.bonusShown = false; // Antwort der Zusatzfrage erst mit dem nächsten „Weiter“
     this.changed();
   }
 
@@ -1200,7 +1212,7 @@ export class GameEngine {
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
   'setGuess', 'pickClosest', 'setPhones', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
-  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'awardCurrent', 'awardBonus', 'undo',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'awardCurrent', 'awardBonus', 'toggleBonus', 'undo',
   'toggleSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
   'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust',

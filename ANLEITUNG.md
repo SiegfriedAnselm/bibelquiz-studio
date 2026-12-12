@@ -108,8 +108,10 @@ Bei jeder Frage kannst du eintragen:
 - Punkte und optional einen eigenen **Text am Brett** (z. B. „Blitz“)
 - Antwort und Bibelstelle
 - Bild
-- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Die Zusatzfrage erscheint erst **nach der Auflösung**
-  als eigener Schritt groß unter der Antwort. Reihenfolge: Frage → Antwort → **Weiter** („➕ Zusatzfrage zeigen“) → **Weiter** („Zusatzfrage auflösen“).
+- **Bonusfrage** (Zusatzfrage), z. B. +50 für die Bibelstelle – mit eigener Frage und Antwort. Die Zusatzfrage ist **nie von selbst** zu sehen:
+  Erst nach der Auflösung erscheint in der Moderation der Knopf **„➕ Zusatzfrage“** (Taste **X**). Ein Klick zeigt sie groß unter der Antwort,
+  danach löst **Weiter** („Zusatzfrage auflösen“) sie auf. Ohne Klick geht **Weiter** wie gewohnt zur Bibelstelle bzw. zurück zum Brett.
+  Ein zweiter Klick („➕ Zusatzfrage ausblenden“) nimmt sie wieder weg.
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 - **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
@@ -284,7 +286,7 @@ leer bleibt dort einfach die richtige Möglichkeit stehen. Die Falle erklärst d
 
 ### 📖 Noten und Bibelstelle nach der Auflösung
 
-Nach der Auflösung (erst richtig/falsch, dann ggf. die Bonus-Antwort) zeigt ein weiteres **Weiter** die Quelle als Overlay über der Antwort:
+Nach der Auflösung (erst richtig/falsch, dann ggf. die Antwort der Zusatzfrage) zeigt ein weiteres **Weiter** die Quelle als Overlay über der Antwort:
 
 - **Lieder:** die **Noten**. Im Editor unter *📖 Nach der Auflösung zeigen → Noten zum Lied* eine PDF (oder ein Bild) wählen.
   Eine **PDF wird automatisch in Seitenbilder umgewandelt** (Knopf *Seiten aus PDF erzeugen* für ältere Quizze). Die Dateien stecken im Quiz und werden **mit exportiert**.
@@ -337,7 +339,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 
 | Taste | Wirkung |
 |---|---|
-| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, Bonus-Antwort, zurück zum Brett – erst nach der Bewertung) |
+| Leertaste / → / Bild↓ | Weiter (nächster Hinweis, nächster Ausschnitt, Antwort, Antwort der Zusatzfrage, zurück zum Brett – erst nach der Bewertung) |
 | ← / Bild↑ | Einen Schritt zurück |
 | Esc | Zurück zum Brett |
 | Pfeiltasten + Enter | Am Brett ein Feld auswählen und öffnen |
@@ -346,6 +348,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | 1 – 9 | Punkte der Frage an Team 1–9. Bei „Alle Teams“ oder wenn die anderen Teams antworten dürfen: Team 1–9 als richtig markieren (auch bei eingetippten Handy-Antworten) |
 | Umschalt + 1 – 9 | Punkte bei Team 1–9 abziehen |
 | Alt + 1 – 9 | Bonuspunkte an Team 1–9 |
+| X | Nach der Auflösung: Zusatzfrage am Beamer zeigen/ausblenden |
 | Z | Letzte Punktebuchung rückgängig machen |
 | S | Punktestand ein/aus |
 | K | Kategorien-Intro ein/aus (dort: Leertaste/→ = weiter, ← = zurück, Esc = Brett) |
