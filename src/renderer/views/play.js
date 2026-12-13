@@ -19,6 +19,52 @@ export function choiceAnswerItems(choice) {
     .map(({ t, idx }) => ({ text: t, idx, letter: choiceLetter(idx), correct: idx === choice.correct }));
 }
 
+/** Nächstes noch ungespieltes Feld am Brett in Richtung (dx, dy) – überspringt bereits gespielte Felder. */
+export function nextOpenCell(grid, played, selected, dx, dy) {
+  const rows = grid.length;
+  const cols = grid[0]?.length || 0;
+  if (!rows || !cols) return null;
+  const isOpen = (id) => Boolean(id && !played?.[id]);
+  let r = grid.findIndex((row) => row.includes(selected));
+  let c = r >= 0 ? grid[r].indexOf(selected) : 0;
+  if (r < 0) r = 0;
+
+  // 1) In derselben Zeile/Spalte nach dem nächsten ungespielten Feld suchen
+  const steps = Math.max(rows, cols);
+  let nr = r;
+  let nc = c;
+  for (let i = 0; i < steps; i++) {
+    nr = (nr + dy + rows) % rows;
+    nc = (nc + dx + cols) % cols;
+    if (nr === r && nc === c) break;
+    if (isOpen(grid[nr][nc])) return grid[nr][nc];
+  }
+
+  // 2) Kein anderes offenes Feld in dieser Zeile/Spalte → in Bewegungsrichtung weiter scannen
+  if (dx !== 0) {
+    for (let step = 1; step < cols; step++) {
+      const col = (c + step * dx + cols) % cols;
+      for (let off = 0; off < rows; off++) {
+        const row = (r + off) % rows;
+        if (isOpen(grid[row][col])) return grid[row][col];
+      }
+    }
+  } else if (dy !== 0) {
+    for (let step = 1; step < rows; step++) {
+      const row = (r + step * dy + rows) % rows;
+      for (let off = 0; off < cols; off++) {
+        const col = (c + off) % cols;
+        if (isOpen(grid[row][col])) return grid[row][col];
+      }
+    }
+  }
+
+  // 3) Nur noch das aktuelle oder ein einziges offenes Feld übrig (oder alle gespielt)
+  if (isOpen(selected)) return selected;
+  for (const row of grid) for (const id of row) if (isOpen(id)) return id;
+  return null;
+}
+
 export function leavePlay() {
   active?.dispose();
   active = null;
@@ -65,24 +111,16 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   function firstOpenCell() {
     const { grid } = boardLayout(quiz, game);
     for (const row of grid) for (const id of row) if (id && !game.played[id]) return id;
-    return grid[0]?.find(Boolean) || null;
+    return null;
   }
   function moveSelection(dx, dy) {
     const { grid } = boardLayout(quiz, game);
-    let r = grid.findIndex((row) => row.includes(selected));
-    let c = r >= 0 ? grid[r].indexOf(selected) : 0;
-    if (r < 0) r = 0;
-    for (let tries = 0; tries < 50; tries++) {
-      r = (r + dy + grid.length) % grid.length;
-      c = (c + dx + grid[0].length) % grid[0].length;
-      if (grid[r][c]) break;
-    }
-    selected = grid[r][c] || selected;
+    selected = nextOpenCell(grid, game.played, selected, dx, dy);
     update();
   }
   const hooks = {
     moveSelection,
-    openSelection: () => selected && engine.openQuestion(selected),
+    openSelection: () => selected && !game.played[selected] && engine.openQuestion(selected),
     fullscreen: () => (solo ? window.studio.toggleFullscreen() : window.studio.toggleBeamerFullscreen()),
     help: () => { showHelp = !showHelp; update(); },
     closeOverlay: () => {
@@ -230,13 +268,14 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   window.__engine = engine;
 
   const onCellClick = (qid) => {
+    if (game.played[qid]) return;
     selected = qid;
     engine.openQuestion(qid);
   };
 
   // ---------- Zeichnen ----------
   function update() {
-    if (!game.current && game.played[selected]) {
+    if (!game.current && (!selected || game.played[selected])) {
       // Markierung auf ein offenes Feld setzen
       selected = firstOpenCell();
     }
@@ -602,7 +641,33 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     ];
   }
 
+  function renderBonusControls(q, cur) {
+    if (!cur || !hasBonus(q)) return null;
+    if (cur.phase !== 'answer') {
+      return h('div', { class: 'row bonus-actions' },
+        h('button', { class: 'small-btn', disabled: true, title: 'Erst nach Auflösung der Hauptfrage verfügbar' },
+          '📺 Zusatzfrage am Beamer zeigen (erst nach Auflösung)'));
+    }
+    if (!cur.bonusAsked) {
+      return h('div', { class: 'row bonus-actions' },
+        h('button', { class: 'primary small-btn', onclick: () => engine.toggleBonus(true), title: 'X – Zusatzfrage am Beamer zeigen' },
+          '📺 Auf Beamer zeigen (X)'));
+    }
+    if (q.bonus.answer && !cur.bonusShown) {
+      return h('div', { class: 'row bonus-actions' },
+        h('button', { class: 'primary small-btn', onclick: () => engine.next(), title: 'Antwort der Zusatzfrage am Beamer zeigen' },
+          '✔ Antwort am Beamer zeigen'),
+        h('button', { class: 'small-btn', onclick: () => engine.toggleBonus(false), title: 'X – Zusatzfrage ausblenden' },
+          'Ausblenden'));
+    }
+    return h('div', { class: 'row bonus-actions' },
+      h('span', { class: 'bonus-status' }, '✔ Am Beamer sichtbar'),
+      h('button', { class: 'small-btn', onclick: () => engine.toggleBonus(false), title: 'X – Zusatzfrage ausblenden' },
+        'Ausblenden'));
+  }
+
   function renderAnswerBox(q) {
+    const cur = game.current;
     return h('div', { class: 'answer-box' },
       h('div', { class: 'label' }, 'Antwort (nur für dich)'),
       q.type === 'choice'
@@ -615,7 +680,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       q.reference ? h('div', { class: 'muted' }, q.reference) : null,
       q.bonus?.points
         ? h('div', { class: 'bonus' }, `Bonusfrage +${q.bonus.points}: `, multiline(q.bonus.question),
-            q.bonus.answer ? h('div', {}, '→ ', multiline(q.bonus.answer)) : null)
+            q.bonus.answer ? h('div', {}, '→ ', multiline(q.bonus.answer)) : null,
+            renderBonusControls(q, cur))
         : null,
     );
   }

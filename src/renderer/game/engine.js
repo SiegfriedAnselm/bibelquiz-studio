@@ -105,7 +105,7 @@ export function basePoints(game, q) {
 
 /** Hat die Frage eine Zusatzfrage? (erscheint erst, wenn die Moderation sie nach der Auflösung zeigt) */
 export function hasBonus(q) {
-  return Boolean(q?.bonus?.points && q.bonus.question && q.type !== 'blitz');
+  return Boolean(q?.bonus?.points && String(q.bonus.question || '').trim() && q.type !== 'blitz');
 }
 
 /** Entweder-Oder: sind die Möglichkeiten schon zu sehen? (vorher gibt es Extrapunkte) */
@@ -435,7 +435,7 @@ export class GameEngine {
 
   openQuestion(qid) {
     const found = findQuestion(this.quiz, qid);
-    if (!found) return;
+    if (!found || this.game.played[qid]) return;
     this.sound.stop();
     this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusAsked: false, bonusShown: false, source: false, sourceBefore: 0, sourceAfter: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
@@ -487,8 +487,10 @@ export class GameEngine {
       }
     } else if (cur.phase === 'answer') {
       // Zusatzfrage nur, wenn die Moderation sie per Knopf gezeigt hat – dann löst „Weiter“ sie auf
-      if (hasBonus(q) && cur.bonusAsked && q.bonus.answer && !cur.bonusShown) cur.bonusShown = true;
-      else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
+      if (hasBonus(q) && cur.bonusAsked && q.bonus.answer && !cur.bonusShown) {
+        cur.bonusShown = true;
+        cur.source = false;
+      } else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
         cur.source = cur.sourceSeen = true;
         cur.sourcePage = 0;
       } else if (cur.source && (cur.sourcePage || 0) < questionSource(q).groups - 1) cur.sourcePage = (cur.sourcePage || 0) + 1;
@@ -521,9 +523,24 @@ export class GameEngine {
     const q = this.currentQuestion?.q;
     if (!cur || !hasBonus(q) || cur.phase !== 'answer') return;
     const next = on ?? !cur.bonusAsked;
-    if (next === cur.bonusAsked) return;
-    cur.bonusAsked = next;
-    cur.bonusShown = false; // Antwort der Zusatzfrage erst mit dem nächsten „Weiter“
+    if (next === cur.bonusAsked && !(next && cur.source)) return;
+    if (next !== cur.bonusAsked) {
+      cur.bonusAsked = next;
+      cur.bonusShown = false; // Antwort der Zusatzfrage erst mit dem nächsten „Weiter“
+    }
+    if (next) cur.source = false; // offenes Quellen-Overlay schließen, damit die Zusatzfrage sofort sichtbar ist
+    this.changed();
+  }
+
+  /** Antwort der Zusatzfrage direkt am Beamer auflösen (schließt ein ggf. offenes Quellen-Overlay). */
+  revealBonus() {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    if (!cur || !hasBonus(q) || cur.phase !== 'answer' || !q.bonus.answer) return;
+    if (cur.bonusAsked && cur.bonusShown && !cur.source) return;
+    cur.bonusAsked = true;
+    cur.bonusShown = true;
+    cur.source = false;
     this.changed();
   }
 
@@ -1306,7 +1323,7 @@ export class GameEngine {
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
   'setGuess', 'pickClosest', 'setPhones', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
-  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'undo',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
   'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust',

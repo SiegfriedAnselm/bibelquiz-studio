@@ -99,7 +99,11 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 .answer-box .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #7a6f4d; font-weight: 700; }
 .answer-main { font-size: 1.3rem; font-weight: 750; margin: 0.15rem 0; }
 .answer-box .muted { color: #6b6658; }
-.bonus { margin-top: 0.35rem; color: #7a4d00; font-weight: 600; }
+.bonus { margin-top: 0.45rem; padding-top: 0.4rem; border-top: 1px solid rgb(122 77 0 / 0.22); color: #7a4d00; font-weight: 600; }
+.bonus-actions { margin-top: 0.45rem; gap: 0.4rem; }
+.bonus-actions .small-btn { margin-top: 0; white-space: normal; text-align: left; }
+.bonus-actions button.primary { border-color: #c79619; }
+.bonus-status { color: #1f7a45; font-size: 0.85rem; font-weight: 700; }
 .extra-box, .song-box {
   display: flex; flex-direction: column; gap: 0.45rem;
   background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem;

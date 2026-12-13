@@ -187,9 +187,10 @@ function renderBoard({ quiz, game, onCellClick, selected, phone }) {
     return h(
       onCellClick ? 'button' : 'div',
       {
-        class: ['cell', isKids && 'kids', played && 'played', selected === q.id && 'selected'].filter(Boolean).join(' '),
+        class: ['cell', isKids && 'kids', played && 'played', !played && selected === q.id && 'selected'].filter(Boolean).join(' '),
         style: { '--cat': cat.color },
-        onclick: onCellClick ? () => onCellClick(q.id) : null,
+        disabled: onCellClick && played ? true : null,
+        onclick: onCellClick && !played ? () => onCellClick(q.id) : null,
       },
       isKids ? h('span', { class: 'kids-badge' }, '🧒') : null,
       h('span', { class: 'cell-label' }, boardLabel(q)),

@@ -1157,6 +1157,7 @@ await test('Kinderfrage: Eltern raten mit → 75 % der Punkte', () => {
   engine.setParents(false); // Punkte schon gebucht → bleibt
   assert.equal(game.current.parents, true);
   engine.closeQuestion();
+  engine.setPlayed('k1', false);
   engine.openQuestion('k1');
   assert.ok(!game.current.parents); // gilt nur für diese Frage
   done();
@@ -1853,7 +1854,8 @@ function withFakeDom(fn) {
       },
       getAttribute(k) { return el.attrs[k] ?? null; },
       getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0 }; },
-      addEventListener() {},
+      _listeners: {},
+      addEventListener(type, fn) { (el._listeners[type] ||= []).push(fn); },
       append(...nodes) {
         for (const n of nodes) {
           if (typeof n === 'string' || typeof n === 'number') el.children.push({ text: String(n) });
@@ -2068,17 +2070,22 @@ await test('Phase 2A.6 – Keine blockierenden confirm()/alert()-Aufrufe in play
   }
 });
 
-await test('Phase 2A.7 – Wiederöffnen bereits gespielter Felder überspringt kein Team', () => {
+await test('Phase 2A.7 – Gespielte Felder bleiben gesperrt (und nach setPlayed(id, false) wieder spielbar)', () => {
   const { engine, game, rot, blau, gruen, done } = engineFor();
   assert.equal(game.turnTeamId, blau);
   // 1. Mal q1 spielen → Wechsel zu Grün
   engine.openQuestion('q1'); engine.next(); engine.judge(true); engine.closeQuestion();
   assert.equal(game.played.q1, true);
   assert.equal(game.turnTeamId, gruen);
-  // q1 erneut öffnen und wieder schließen → Grün bleibt dran (kein Team übersprungen!)
-  engine.openQuestion('q1'); engine.next(); engine.next();
-  assert.equal(game.current.phase, 'answer');
-  engine.closeQuestion();
+  // Gespieltes Feld q1 lässt sich nicht mehr öffnen und verändert weder current noch turnTeamId
+  engine.openQuestion('q1');
+  assert.equal(game.current, null);
+  assert.equal(game.turnTeamId, gruen);
+  // Erst nach explizitem Freigeben per setPlayed(qid, false) wieder spielbar
+  engine.setPlayed('q1', false);
+  engine.openQuestion('q1');
+  assert.equal(game.current.qid, 'q1');
+  engine.closeQuestion(); // im Intro geschlossen → nicht wieder als gespielt markiert, Grün bleibt dran
   assert.equal(game.turnTeamId, gruen);
   // Noch ungespieltes q2 spielen → regulärer Wechsel zu Rot
   engine.openQuestion('q2'); engine.next(); engine.judge(true); engine.closeQuestion();
@@ -3617,6 +3624,157 @@ await test('Phase 4.6 – Moderations-Spickzettel: Inhalt, Entweder-Oder, Blitzr
   assert.match(editorSrc, /Spickzettel drucken/);
   const webSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'platform', 'web.js'), 'utf8');
   assert.match(webSrc, /printCheatSheet/);
+});
+
+await test('Hotfix 1 – Bonusfrage: schließt Quellen-Overlay, hasBonus für q_001 & Direkt-Buttons in renderAnswerBox', async () => {
+  const { hasBonus, REMOTE_ACTIONS } = engineMod;
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+
+  assert.ok(REMOTE_ACTIONS.has('toggleBonus'));
+  assert.ok(REMOTE_ACTIONS.has('revealBonus'));
+
+  // q_001 (Weihnachten 100) & alle Bonusfragen der Vorlagen werden sauber erkannt
+  const wq = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const allWq = wq.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]);
+  const q001 = allWq.find((q) => q.id === 'q_001');
+  assert.ok(q001, 'q_001 im Weihnachtsquiz vorhanden');
+  assert.equal(hasBonus(q001), true, 'hasBonus erkennt q_001');
+  const bonusQuestions = allWq.filter((q) => q.bonus?.question);
+  assert.ok(bonusQuestions.length >= 3);
+  for (const bq of bonusQuestions) assert.equal(hasBonus(bq), true, `hasBonus erkennt ${bq.id}`);
+  assert.equal(hasBonus({ type: 'standard', bonus: { points: 50, question: '   ' } }), false);
+  assert.equal(hasBonus({ type: 'blitz', bonus: { points: 50, question: 'Frage?' } }), false);
+
+  // q_001 hat sowohl Bonusfrage als auch Bibelstelle (Lukas 2,1–3)
+  const game = createGame(wq, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(wq, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+
+  engine.openQuestion('q_001');
+  engine.next(); // question
+  engine.judge(true); // answer
+  assert.equal(game.current.phase, 'answer');
+
+  // Bibel-Overlay öffnen
+  engine.toggleSource(true);
+  assert.equal(game.current.source, true);
+
+  // Zusatzfrage auf Beamer geben → schließt automatisch das offene Quellen-Overlay
+  engine.toggleBonus(true);
+  assert.equal(game.current.bonusAsked, true);
+  assert.equal(game.current.bonusShown, false);
+  assert.equal(game.current.source, false, 'toggleBonus(true) muss cur.source auf false setzen');
+
+  await withFakeDom(() => {
+    const stage = renderStage({ quiz: wq, game, mediaUrl: (p) => p });
+    const bonusEl = stage.querySelector('.answer-bonus');
+    assert.ok(bonusEl, 'stage.js rendert .answer-bonus');
+    assert.match(bonusEl.textContent, /Statthalter in Syrien/);
+    assert.equal(bonusEl.querySelector('.bonus-a'), null, 'Bonus-Antwort noch verborgen');
+    assert.equal(stage.querySelector('.source-overlay'), null, 'Kein .source-overlay über der Zusatzfrage');
+  });
+
+  // Auch wenn das Quellen-Overlay danach wieder geöffnet wird: next() / revealBonus() löst Antwort auf und schließt Overlay
+  engine.toggleSource(true);
+  assert.equal(game.current.source, true);
+  engine.next();
+  assert.equal(game.current.bonusShown, true);
+  assert.equal(game.current.source, false);
+
+  await withFakeDom(() => {
+    const stage = renderStage({ quiz: wq, game, mediaUrl: (p) => p });
+    const bonusAns = stage.querySelector('.answer-bonus')?.querySelector('.bonus-a');
+    assert.ok(bonusAns, 'Bonus-Antwort am Beamer sichtbar');
+    assert.match(bonusAns.textContent, /Quirinius/);
+    assert.equal(stage.querySelector('.source-overlay'), null);
+  });
+
+  // Direktauflösung per revealBonus()
+  engine.toggleBonus(false);
+  assert.equal(game.current.bonusAsked, false);
+  engine.toggleSource(true);
+  engine.revealBonus();
+  assert.equal(game.current.bonusAsked, true);
+  assert.equal(game.current.bonusShown, true);
+  assert.equal(game.current.source, false);
+
+  engine.dispose();
+
+  // Direkt-Buttons in renderAnswerBox (play.js) vorhanden
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /📺 Zusatzfrage am Beamer zeigen \(erst nach Auflösung\)/);
+  assert.match(playSrc, /📺 Auf Beamer zeigen \(X\)/);
+  assert.match(playSrc, /✔ Antwort am Beamer zeigen/);
+  assert.match(playSrc, /✔ Am Beamer sichtbar/);
+  assert.match(playSrc, /renderBonusControls\(q, cur\)/);
+});
+
+await test('Hotfix 2 – Abgeschlossene Felder komplett sperren: Engine, renderBoard, CSS & moveSelection', async () => {
+  const { renderStage, boardLayout } = await import('../src/renderer/game/stage.js');
+  const { nextOpenCell } = await import('../src/renderer/views/play.js');
+
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [
+      { name: 'Kat A', questions: [{ id: 'a1', points: 100, answer: '1' }, { id: 'a2', points: 200, answer: '2' }] },
+      { name: 'Kat B', questions: [{ id: 'b1', points: 100, answer: '3' }, { id: 'b2', points: 200, answer: '4' }] },
+      { name: 'Kat C', questions: [{ id: 'c1', points: 100, answer: '5' }, { id: 'c2', points: 200, answer: '6' }] },
+    ],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+
+  // b1 und a2 als gespielt abschließen
+  engine.openQuestion('b1'); engine.next(); engine.judge(true); engine.closeQuestion();
+  engine.openQuestion('a2'); engine.next(); engine.judge(true); engine.closeQuestion();
+  assert.equal(game.played.b1, true);
+  assert.equal(game.played.a2, true);
+
+  // 1) Engine sperrt bereits gespielte Felder
+  engine.openQuestion('b1');
+  assert.equal(game.current, null, 'openQuestion darf gespieltes Feld nicht mehr öffnen');
+
+  // 2) renderBoard: gespielte Zellen sind disabled, ohne Click-Handler und ohne selected-Rahmen
+  await withFakeDom(() => {
+    const clicked = [];
+    const stage = renderStage({ quiz, game, mediaUrl: (p) => p, onCellClick: (id) => clicked.push(id), selected: 'b1' });
+    const buttons = stage.querySelectorAll('button');
+    assert.equal(buttons.length, 6);
+    const playedBtns = buttons.filter((b) => b.classList.contains('played'));
+    const openBtns = buttons.filter((b) => !b.classList.contains('played'));
+    assert.equal(playedBtns.length, 2);
+    assert.equal(openBtns.length, 4);
+    for (const btn of playedBtns) {
+      assert.equal(btn.disabled, true, 'gespielte Zelle muss disabled sein');
+      assert.equal(btn.classList.contains('selected'), false, 'gespielte Zelle darf keinen selected-Rahmen bekommen');
+      assert.equal(btn._listeners.click, undefined, 'gespielte Zelle darf keinen onclick-Handler haben');
+    }
+    for (const btn of openBtns) {
+      assert.ok(!btn.disabled, 'offene Zelle darf nicht disabled sein');
+      assert.equal(btn._listeners.click?.length, 1, 'offene Zelle hat Click-Handler');
+    }
+    openBtns[0]._listeners.click[0]();
+    assert.deepEqual(clicked, ['a1']);
+  });
+
+  // 3) moveSelection / nextOpenCell überspringt bereits gespielte Felder
+  const { grid } = boardLayout(quiz, game);
+  assert.equal(nextOpenCell(grid, game.played, 'a1', 1, 0), 'c1', 'rechts überspringt gespieltes b1');
+  assert.equal(nextOpenCell(grid, game.played, 'a1', 0, 1), 'b2', 'unten überspringt gespieltes a2 und springt zum nächsten offenen Feld');
+  assert.equal(nextOpenCell(grid, game.played, 'c1', -1, 0), 'a1', 'links überspringt gespieltes b1');
+  assert.equal(nextOpenCell(grid, { a1: true, a2: true, b1: true, b2: true, c1: true, c2: true }, 'a1', 1, 0), null, 'wenn alle gespielt sind → null');
+
+  // 4) stage.css & play.js Absicherung
+  const stageCss = fs.readFileSync(path.join(root, 'src', 'renderer', 'stage.css'), 'utf8');
+  assert.match(stageCss, /\.cell\.played\s*\{[^}]*cursor:\s*default/);
+  assert.match(stageCss, /\.cell\.played\s*\{[^}]*pointer-events:\s*none/);
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /openSelection:\s*\(\)\s*=>\s*selected\s*&&\s*!game\.played\[selected\]\s*&&\s*engine\.openQuestion\(selected\)/);
+
+  engine.dispose();
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);
