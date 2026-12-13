@@ -545,7 +545,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),
     );
-    if (cur.source) wrap.append(renderSource(q, mediaUrl, cur.sourcePage || 0, cur.sourceBefore || 0, cur.sourceAfter || 0));
+    if (cur.source) wrap.append(renderSource(q, mediaUrl, cur.sourcePage || 0, cur.sourceBefore || 0, cur.sourceAfter || 0, !cur.bonusAsked || Boolean(cur.bonusShown)));
   }
   return wrap;
 }
@@ -555,7 +555,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
 let bible = null; // geladene Bibel (einmal je Fenster)
 
 /** Nach der Auflösung: Noten des Liedes und/oder der Bibeltext als Overlay über der Antwort. */
-function renderSource(q, mediaUrl, group = 0, before = 0, after = 0) {
+function renderSource(q, mediaUrl, group = 0, before = 0, after = 0, includeBonus = true) {
   const ref = hasPassage(passageRef(q)) ? passageRef(q) : '';
   const all = q.sheetPages || [];
   const groups = sheetGroups(all, SHEET_PAGES_PER_VIEW);
@@ -567,7 +567,7 @@ function renderSource(q, mediaUrl, group = 0, before = 0, after = 0) {
     : q.sheet && isPdf(q.sheet)
       ? h('div', { class: 'src-sheet pdf' }, h('iframe', { src: `${mediaUrl(q.sheet)}#toolbar=0&navpanes=0&view=FitV`, title: 'Noten' }))
       : null;
-  const phrases = markPhrases(q);
+  const phrases = markPhrases(q, { includeBonus });
   const passage = ref
     ? h('div', {
         class: 'src-passage',
@@ -584,7 +584,7 @@ function renderSource(q, mediaUrl, group = 0, before = 0, after = 0) {
       loadBible().then((b) => {
         bible = b;
         // Die Bühne kann inzwischen neu gezeichnet sein – alle offenen Platzhalter füllen
-        for (const el of document.querySelectorAll('.src-passage[data-passage]')) {
+        for (const el of globalThis.document?.querySelectorAll?.('.src-passage[data-passage]') || []) {
           fillPassage(el, el.dataset.passage, JSON.parse(el.dataset.marks || '[]'), {
             before: Number(el.dataset.before) || 0,
             after: Number(el.dataset.after) || 0,

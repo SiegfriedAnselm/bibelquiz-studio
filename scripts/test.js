@@ -448,7 +448,7 @@ await test('Bibeltext: ohne eigene Markierung wird die Antwort markiert', () => 
   assert.deepEqual(answerPhrases('Augustus'), ['Augustus']);
   assert.deepEqual(answerPhrases('Simeon und Hanna'), ['Simeon', 'Hanna']);
   assert.deepEqual(answerPhrases('In ein Haus („gingen in das Haus und fanden das Kindlein“)'), ['gingen in das Haus und fanden das Kindlein']);
-  assert.deepEqual(answerPhrases('Eine Staude (Rizinus)'), ['Eine Staude']);
+  assert.deepEqual(answerPhrases('Eine Staude (Rizinus)'), ['Eine Staude', 'Rizinus']);
   assert.deepEqual(markPhrases({ type: 'standard', answer: 'Augustus', marks: [] }), ['Augustus']);
   assert.deepEqual(markPhrases({ type: 'standard', answer: 'Augustus', marks: ['-'] }), []);
 });
@@ -1898,6 +1898,7 @@ function withFakeDom(fn) {
   globalThis.document = {
     createElement: makeEl,
     createElementNS: (_ns, tag) => makeEl(tag),
+    querySelectorAll: () => [],
   };
   return Promise.resolve().then(() => fn(makeEl)).finally(() => {
     if (prevDoc === undefined) delete globalThis.document;
@@ -3773,6 +3774,81 @@ await test('Hotfix 2 – Abgeschlossene Felder komplett sperren: Engine, renderB
   assert.match(stageCss, /\.cell\.played\s*\{[^}]*pointer-events:\s*none/);
   const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
   assert.match(playSrc, /openSelection:\s*\(\)\s*=>\s*selected\s*&&\s*!game\.played\[selected\]\s*&&\s*engine\.openQuestion\(selected\)/);
+
+  engine.dispose();
+});
+
+await test('Hotfix 3 – Bibeltext-Markierung für Zusatzfragen & Klammer-Alternativen (z. B. Cyrenius)', async () => {
+  const bib = await import('../src/shared/bible.js');
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  const bible = await bib.loadBible();
+
+  // 1) answerPhrases: Doppelpunkt-Klammern, Zitate in Klammern, Alternativnamen, Bibelstellen ignorieren, Deduplizierung
+  const q001Bonus = answerPhrases('Quirinius (ältere Luther-Bibeln: Cyrenius), Lukas 2,2');
+  assert.ok(q001Bonus.includes('Quirinius'));
+  assert.ok(q001Bonus.includes('Cyrenius'), 'Cyrenius muss aus Doppelpunkt-Klammer extrahiert werden');
+  assert.deepEqual(
+    answerPhrases('Roggen – im Vers stehen Weizen, Gerste, Bohnen, Linsen, Hirse und Spelt (Luther 1912: „Spelt“, Schlachter 2000: „Dinkel“).'),
+    ['Spelt', 'Dinkel'],
+  );
+  assert.deepEqual(answerPhrases('Jitro (auch Reguël genannt)'), ['Jitro', 'Reguël']);
+  assert.deepEqual(answerPhrases('Pnuël (Peniël) am Jabbok'), ['Pnuël am Jabbok', 'Peniël']);
+  assert.ok(answerPhrases('Artemis (Luther: Diana), Apostelgeschichte 19,24').includes('Diana'));
+  assert.deepEqual(answerPhrases('Elisa (2. Könige 2,12)'), ['Elisa']);
+  assert.deepEqual(answerPhrases('Cyrenius (bzw. Cyrenius, zu alt)'), ['Cyrenius']);
+
+  // 2) Weihnachten 100 (q_001, Lukas 2,1–3): Augustus & Cyrenius markiert; ohne Bonus kein Spoiler
+  const wq = normalizeQuiz(JSON.parse(fs.readFileSync(path.join(root, 'templates', 'weihnachtsquiz', 'quiz.json'), 'utf8')));
+  const q001 = wq.categories.flatMap((c) => c.questions).find((q) => q.id === 'q_001');
+  assert.ok(q001);
+
+  const marked = (phrases) => {
+    const r = bib.markPassage(bib.passageText(bible, 'Lukas 2,1–3'), phrases);
+    return r.parts.flatMap((p) => p.verses.flatMap((v) => v.segments.filter((s) => s.mark).map((s) => s.text)));
+  };
+
+  const withBonus = marked(markPhrases(q001));
+  assert.deepEqual(withBonus, ['Augustus', 'Cyrenius'], 'Lukas 2,1–3 muss Augustus und Cyrenius markieren');
+
+  const withoutBonus = marked(markPhrases(q001, { includeBonus: false }));
+  assert.deepEqual(withoutBonus, ['Augustus'], 'ohne Bonus darf nur Augustus markiert werden (kein Spoiler)');
+
+  assert.deepEqual(markPhrases({ ...q001, marks: ['-'] }), [], 'explizites "-" bleibt leer trotz Bonusfrage');
+
+  // 3) renderSource in stage.js: includeBonus = !cur.bonusAsked || Boolean(cur.bonusShown)
+  const game = createGame(wq, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(wq, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('q_001');
+  engine.next();
+  engine.judge(true);
+
+  await withFakeDom(() => {
+    // Zusatzfrage aktiv gestellt, Antwort noch verborgen → kein Spoiler im Bibeltext-Overlay
+    game.current.bonusAsked = true;
+    game.current.bonusShown = false;
+    game.current.source = true;
+    const stageHidden = renderStage({ quiz: wq, game, mediaUrl: (p) => p });
+    const marksHidden = JSON.parse(stageHidden.querySelector('.src-passage').dataset.marks);
+    assert.ok(marksHidden.includes('Augustus'));
+    assert.equal(marksHidden.includes('Cyrenius'), false, 'kein Cyrenius-Spoiler solange Bonusfrage unaufgelöst');
+
+    // Zusatzfrage aufgelöst → beide Suchbegriffe im Overlay
+    game.current.bonusShown = true;
+    const stageShown = renderStage({ quiz: wq, game, mediaUrl: (p) => p });
+    const marksShown = JSON.parse(stageShown.querySelector('.src-passage').dataset.marks);
+    assert.ok(marksShown.includes('Augustus'));
+    assert.ok(marksShown.includes('Cyrenius'), 'nach Auflösung der Bonusfrage wird Cyrenius mit markiert');
+
+    // Bonusfrage nicht gestellt → beide Suchbegriffe im Overlay
+    game.current.bonusAsked = false;
+    game.current.bonusShown = false;
+    const stageDefault = renderStage({ quiz: wq, game, mediaUrl: (p) => p });
+    const marksDefault = JSON.parse(stageDefault.querySelector('.src-passage').dataset.marks);
+    assert.ok(marksDefault.includes('Augustus'));
+    assert.ok(marksDefault.includes('Cyrenius'));
+  });
 
   engine.dispose();
 });

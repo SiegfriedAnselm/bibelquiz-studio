@@ -469,32 +469,95 @@ export function sheetGroups(pages, perView = 2) {
 
 /**
  * Stücke der Antwort, die im Bibeltext markiert werden: Zitate in „…“, sonst die Teile
- * zwischen Komma/Semikolon/„und“ (ohne Klammern); zu kurze Füllwörter fallen weg.
+ * zwischen Komma/Semikolon/„und“ sowie sinnvolle Alternativbegriffe aus Klammern (...);
+ * zu kurze Füllwörter (< 4 Buchstaben) fallen weg.
  */
 export function answerPhrases(answer) {
   const text = String(answer || '');
+  const dedupe = (list) => {
+    const seen = new Set();
+    const out = [];
+    for (const item of list) {
+      const key = item.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(item);
+      }
+    }
+    return out;
+  };
   const quotes = [...text.matchAll(/[„"»]([^“"«]+)[“"«]/g)].map((m) => m[1].replace(/…/g, ' ').trim()).filter(Boolean);
-  if (quotes.length) return quotes;
-  return text.replace(/\([^)]*\)/g, ' ')
+  if (quotes.length) return dedupe(quotes);
+
+  const cleanPart = (s) =>
+    s.replace(/…/g, ' ')
+      .replace(/[.!?]+$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const stripFillers = (s) => s.replace(/(?<=^|[\s,;])(?:auch|genannt|bzw\.?)(?=$|[\s,;])/gi, ' ');
+  const hasWord = (s) => s.split(/\s+/).some((w) => w.replace(/[^\p{L}\p{N}]/gu, '').length >= 4);
+
+  const main = text
+    .replace(/\([^)]*\)/g, ' ')
     .split(/[;,–:]|\s(?:und|oder|bzw\.)\s/)
-    .map((s) => s.replace(/…/g, ' ').replace(/[.!?]+$/, '').trim())
-    .filter((s) => s.split(/\s+/).some((w) => w.replace(/[^\p{L}\p{N}]/gu, '').length >= 4));
+    .map(cleanPart)
+    .filter(hasWord);
+
+  const fromParens = [];
+  for (const m of text.matchAll(/\(([^)]+)\)/g)) {
+    const inner = m[1].trim();
+    if (!inner || hasPassage(inner) || /^[\d\s×x.,:–-]+$/i.test(inner)) continue;
+
+    if (inner.includes(':')) {
+      let seenColon = false;
+      for (const seg of inner.split(/[;,]/)) {
+        const idx = seg.indexOf(':');
+        if (idx >= 0) seenColon = true;
+        if (!seenColon) continue;
+        const part = idx >= 0 ? seg.slice(idx + 1) : seg;
+        for (const piece of part.split(/\s(?:und|oder|bzw\.)\s/)) {
+          const cleaned = cleanPart(stripFillers(piece));
+          if (hasWord(cleaned)) fromParens.push(cleaned);
+        }
+      }
+      continue;
+    }
+
+    for (const seg of inner.split(/[;,–]|\s(?:und|oder|bzw\.)\s/)) {
+      const cleaned = cleanPart(stripFillers(seg));
+      if (hasWord(cleaned)) fromParens.push(cleaned);
+    }
+  }
+
+  return dedupe([...main, ...fromParens]);
 }
 
 /**
  * Was im Bibeltext gelb markiert wird: eigene Angabe; sonst bei „Wörter erscheinen“ die Hinweise,
  * bei Entweder-Oder die richtige Möglichkeit und sonst die Antwort. „-“ = nichts.
+ * Mit includeBonus = true (Standard) wird die Antwort einer Zusatzfrage mit markiert.
  */
-export function markPhrases(q) {
+export function markPhrases(q, { includeBonus = true } = {}) {
   const own = (q?.marks || []).map((s) => String(s).trim()).filter(Boolean);
   if (own.length === 1 && own[0] === '-') return [];
-  if (own.length) return own;
-  if (q?.type === 'choice') {
-    const right = q.choice?.options?.[q.choice.correct];
-    return right ? [String(right)] : [];
+  const base = own.length
+    ? own
+    : q?.type === 'choice'
+      ? (q.choice?.options?.[q.choice.correct] ? [String(q.choice.options[q.choice.correct])] : [])
+      : q?.type === 'reveal'
+        ? (q.hints || []).map(String).filter((s) => s.trim())
+        : answerPhrases(q?.answer);
+  if (!includeBonus || !q?.bonus?.answer) return base;
+  const seen = new Set(base.map((s) => s.toLowerCase()));
+  const out = [...base];
+  for (const p of answerPhrases(q.bonus.answer)) {
+    const key = p.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(p);
+    }
   }
-  if (q?.type === 'reveal') return (q.hints || []).map(String).filter((s) => s.trim());
-  return answerPhrases(q?.answer);
+  return out;
 }
 
 /** Ist die Noten-Datei ein PDF? */
