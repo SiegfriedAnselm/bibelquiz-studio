@@ -2,9 +2,10 @@
 // (per QR-Code) und können dort buzzern oder Antworten einloggen.
 //
 //   GET  /                 Handy-Seite
-//   GET  /api/events       Server-Sent Events: aktueller Stand (phoneView) – ?team=<id> zählt das Handy beim Team mit
-//   POST /api/buzz         { teamId }
-//   POST /api/answer       { teamId, text }
+//   GET  /api/events       Server-Sent Events: aktueller Stand (phoneView) – ?client=<id>&team=<id> bindet & zählt das Handy beim Team
+//   POST /api/buzz         { clientId, teamId }
+//   POST /api/answer       { clientId, teamId, text }
+//   POST /api/test-buzz    { clientId, teamId } – Lobby-Verbindungstest ohne Spielwirkung
 //
 // Moderator-Tablet (nur mit dem geheimen Schlüssel k aus dem Moderator-QR-Code):
 //   GET  /mod?k=…           Moderatoransicht (dieselbe Oberfläche wie am Laptop)
@@ -91,15 +92,17 @@ export class PhoneServer {
   /**
    * @param {object} opts
    *   onAction(msg) → Promise<{ ok, error }>   msg = { type: 'buzz'|'answer', teamId, text }
-   *   onClients(counts)                         counts = { teamId: Anzahl Handys, '': ohne Team }
+   *   onClients(counts, meta)                   counts = { teamId: Anzahl Handys, '': ohne Team }, meta = { devices, teamLock }
+   *   onTestBuzz({ teamId, clientId, num, at }) Lobby-Test-Buzzer ohne Spielwirkung
    *   modToken                                  Schlüssel für das Moderator-Tablet
    *   onModCall({ method, args }) → Promise<{ ok, error }>   Knopfdruck auf dem Tablet
    *   onModClients(n)                           Anzahl verbundener Moderator-Tablets
    *   mediaFile(quizId, relPath) → Pfad         Mediendatei eines Quiz (wirft bei ungültigem Pfad)
    */
-  constructor({ onAction, onClients, page = PHONE_PAGE, modToken = newModToken(), onModCall, onModClients, mediaFile, srcDir = SRC_DIR } = {}) {
+  constructor({ onAction, onClients, onTestBuzz, page = PHONE_PAGE, modToken = newModToken(), onModCall, onModClients, mediaFile, srcDir = SRC_DIR } = {}) {
     this.onAction = onAction;
     this.onClients = onClients;
+    this.onTestBuzz = onTestBuzz;
     this.page = page;
     this.modToken = modToken;
     this.onModCall = onModCall;
@@ -113,6 +116,13 @@ export class PhoneServer {
     this.port = null;
     this.state = null;
     this.stateJson = 'null';
+    this.rawStateJson = 'null';
+    this.teamAnswers = {};
+    this.gameId = null;
+    this.teamLock = true;
+    this.deviceTeams = new Map();
+    this.deviceNums = new Map();
+    this.nextDeviceNum = 1;
     this.clients = new Set();
     this.heartbeat = null;
   }
@@ -167,19 +177,129 @@ export class PhoneServer {
     for (const c of [...this.clients, ...this.modClients]) c.res.end();
     this.clients.clear();
     this.modClients.clear();
+    this.deviceTeams.clear();
+    this.deviceNums.clear();
+    this.nextDeviceNum = 1;
+    this.gameId = null;
     if (this.server) await new Promise((r) => this.server.close(r));
     this.server = null;
     this.startPromise = null;
     this.port = null;
   }
 
-  /** Neuer Stand für alle Handys (nur wenn er sich geändert hat). */
+  /** Ist teamId ein gültiges Team im aktuellen Spiel (oder noch keine Teams bekannt)? */
+  isValidTeam(teamId) {
+    if (!teamId) return false;
+    const teams = this.state?.teams;
+    if (!Array.isArray(teams) || !teams.length) return true;
+    return teams.some((t) => t.id === teamId);
+  }
+
+  /** Fortlaufende, gut lesbare Nummer (#1, #2, …) für ein Gerät innerhalb eines Spiels. */
+  assignNum(clientId) {
+    if (!clientId) return null;
+    if (!this.deviceNums.has(clientId)) this.deviceNums.set(clientId, this.nextDeviceNum++);
+    return this.deviceNums.get(clientId);
+  }
+
+  /** JSON-Stand für ein bestimmtes Team: ergänzt nur dessen eigene Antwort (myAnswer), nie fremde. */
+  stateJsonFor(teamId) {
+    if (!this.state) return 'null';
+    const myAnswer = (teamId && this.teamAnswers[teamId]) || null;
+    return JSON.stringify({ ...this.state, myAnswer });
+  }
+
+  sendAssign(client) {
+    if (!client?.id) return;
+    const payload = JSON.stringify({ teamId: client.teamId || '', num: client.num, locked: this.teamLock });
+    client.res.write(`event: assign\ndata: ${payload}\n\n`);
+  }
+
+  notifyClients() {
+    this.onClients?.(this.counts(), { devices: this.clientList(), teamLock: this.teamLock });
+  }
+
+  /** Neuer Stand für alle Handys (nur wenn er sich geändert hat). Entfernt teamAnswers vor dem Senden. */
   setState(view) {
-    const json = JSON.stringify(view ?? null);
-    if (json === this.stateJson) return;
-    this.state = view;
-    this.stateJson = json;
-    this.send(`event: state\ndata: ${json}\n\n`);
+    const rawJson = JSON.stringify(view ?? null);
+    if (rawJson === this.rawStateJson) return;
+    this.rawStateJson = rawJson;
+
+    const nextGameId = view?.gameId || null;
+    const gameChanged = Boolean(nextGameId && this.gameId && nextGameId !== this.gameId);
+    if (nextGameId) this.gameId = nextGameId;
+
+    if (gameChanged) {
+      this.deviceTeams.clear();
+      this.deviceNums.clear();
+      this.nextDeviceNum = 1;
+      for (const c of this.clients) {
+        if (c.id) {
+          c.num = this.assignNum(c.id);
+          c.teamId = '';
+        }
+      }
+    }
+
+    let teamAnswers = {};
+    let clean = null;
+    if (view && typeof view === 'object') {
+      const { teamAnswers: ta, ...rest } = view;
+      if (ta && typeof ta === 'object') teamAnswers = ta;
+      if (rest.question && typeof rest.question === 'object' && 'teamAnswers' in rest.question) {
+        const { teamAnswers: qta, ...qRest } = rest.question;
+        if (qta && typeof qta === 'object' && !Object.keys(teamAnswers).length) teamAnswers = qta;
+        rest.question = qRest;
+      }
+      clean = rest;
+    }
+
+    this.state = clean;
+    this.teamAnswers = teamAnswers;
+    this.stateJson = JSON.stringify(clean ?? null);
+
+    const cache = new Map();
+    const jsonFor = (teamId) => {
+      const k = teamId || '';
+      if (!cache.has(k)) cache.set(k, this.stateJsonFor(k));
+      return cache.get(k);
+    };
+    for (const c of this.clients) {
+      if (gameChanged && c.id) this.sendAssign(c);
+      c.res.write(`event: state\ndata: ${jsonFor(c.teamId)}\n\n`);
+    }
+    if (gameChanged) this.notifyClients();
+  }
+
+  /** Team-Wechsel-Sperre umschalten und alle verbundenen Handys sofort informieren. */
+  setTeamLock(locked) {
+    this.teamLock = Boolean(locked);
+    for (const c of this.clients) this.sendAssign(c);
+    this.notifyClients();
+    return this.teamLock;
+  }
+
+  /** Ein Gerät gezielt in ein anderes Team verschieben (oder mit '' freigeben → neu wählen lassen). */
+  moveClient(clientId, newTeamId) {
+    const id = String(clientId || '').trim().slice(0, 80);
+    const team = String(newTeamId || '').trim().slice(0, 80);
+    if (!id) return { ok: false, error: 'Gerät nicht gefunden.' };
+    const known = this.deviceNums.has(id) || [...this.clients].some((c) => c.id === id);
+    if (!known) return { ok: false, error: 'Gerät nicht gefunden.' };
+    if (team && !this.isValidTeam(team)) return { ok: false, error: 'Unbekanntes Team.' };
+
+    if (team) this.deviceTeams.set(id, team);
+    else this.deviceTeams.delete(id);
+
+    const stateJson = this.stateJsonFor(team);
+    for (const c of this.clients) {
+      if (c.id !== id) continue;
+      c.teamId = team;
+      this.sendAssign(c);
+      c.res.write(`event: state\ndata: ${stateJson}\n\n`);
+    }
+    this.notifyClients();
+    return { ok: true, teamId: team, num: this.deviceNums.get(id) ?? null };
   }
 
   /** Neuer Stand für das Moderator-Tablet: kind = 'quiz' (das Quiz) oder 'state' (Spielstand usw.). */
@@ -224,8 +344,69 @@ export class PhoneServer {
 
   counts() {
     const counts = {};
-    for (const c of this.clients) counts[c.teamId] = (counts[c.teamId] || 0) + 1;
+    const seen = new Set();
+    for (const c of this.clients) {
+      if (c.id) {
+        if (seen.has(c.id)) continue;
+        seen.add(c.id);
+      }
+      counts[c.teamId] = (counts[c.teamId] || 0) + 1;
+    }
     return counts;
+  }
+
+  /** Liste aller bekannten/verbundenen Handys für die Moderation: [{ id, num, teamId, online }]. */
+  clientList() {
+    const online = new Map();
+    for (const c of this.clients) {
+      if (c.id) online.set(c.id, c);
+    }
+    const ids = new Set([...this.deviceNums.keys(), ...online.keys()]);
+    const list = [];
+    for (const id of ids) {
+      const active = online.get(id);
+      const teamId = active ? active.teamId : (this.deviceTeams.get(id) || '');
+      if (!active && !teamId) continue;
+      list.push({
+        id,
+        num: this.deviceNums.get(id) ?? active?.num ?? 0,
+        teamId,
+        online: Boolean(active),
+      });
+    }
+    list.sort((a, b) => a.num - b.num);
+    return list;
+  }
+
+  /** Team-Bindung für eine Anfrage (buzz/answer/test-buzz) serverseitig prüfen/auflösen. */
+  resolveActionTeam(clientId, requestedTeam) {
+    if (!clientId) return { ok: true, teamId: requestedTeam };
+    this.assignNum(clientId);
+    let bound = this.deviceTeams.get(clientId) || '';
+    if (bound && !this.isValidTeam(bound)) {
+      this.deviceTeams.delete(clientId);
+      bound = '';
+    }
+    if (this.teamLock) {
+      if (bound) {
+        if (requestedTeam && requestedTeam !== bound) {
+          for (const c of this.clients) if (c.id === clientId) this.sendAssign(c);
+          return { ok: false, error: 'Team-Wechsel ist gesperrt – ihr gehört zu einem anderen Team.' };
+        }
+        return { ok: true, teamId: bound };
+      }
+      if (requestedTeam && this.isValidTeam(requestedTeam)) {
+        this.deviceTeams.set(clientId, requestedTeam);
+        for (const c of this.clients) {
+          if (c.id !== clientId) continue;
+          c.teamId = requestedTeam;
+          this.sendAssign(c);
+        }
+        this.notifyClients();
+        return { ok: true, teamId: requestedTeam };
+      }
+    }
+    return { ok: true, teamId: requestedTeam };
   }
 
   async handle(req, res) {
@@ -240,13 +421,45 @@ export class PhoneServer {
 
     if (req.method === 'GET' && url.pathname === '/api/events') {
       res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
-      res.write(`retry: 1500\nevent: state\ndata: ${this.stateJson}\n\n`);
-      const client = { res, teamId: String(url.searchParams.get('team') || '').slice(0, 80) };
+      const clientId = String(url.searchParams.get('client') || '').trim().slice(0, 80);
+      const requestedTeam = String(url.searchParams.get('team') || '').trim().slice(0, 80);
+      let teamId = requestedTeam;
+      let num = null;
+      let assignChunk = '';
+
+      if (clientId) {
+        num = this.assignNum(clientId);
+        let bound = this.deviceTeams.get(clientId) || '';
+        if (bound && !this.isValidTeam(bound)) {
+          this.deviceTeams.delete(clientId);
+          bound = '';
+        }
+        if (this.teamLock) {
+          if (bound) {
+            teamId = bound;
+          } else if (requestedTeam && this.isValidTeam(requestedTeam)) {
+            this.deviceTeams.set(clientId, requestedTeam);
+            teamId = requestedTeam;
+          } else {
+            teamId = '';
+          }
+        } else if (requestedTeam && this.isValidTeam(requestedTeam)) {
+          this.deviceTeams.set(clientId, requestedTeam);
+          teamId = requestedTeam;
+        } else {
+          this.deviceTeams.delete(clientId);
+          teamId = '';
+        }
+        assignChunk = `event: assign\ndata: ${JSON.stringify({ teamId, num, locked: this.teamLock })}\n\n`;
+      }
+
+      const client = { res, id: clientId, num, teamId };
+      res.write(`retry: 1500\n${assignChunk}event: state\ndata: ${this.stateJsonFor(teamId)}\n\n`);
       this.clients.add(client);
-      this.onClients?.(this.counts());
+      this.notifyClients();
       req.on('close', () => {
         this.clients.delete(client);
-        this.onClients?.(this.counts());
+        this.notifyClients();
       });
       return;
     }
@@ -254,15 +467,52 @@ export class PhoneServer {
     if (url.pathname === '/mod' || url.pathname.startsWith('/mod/')) return this.handleMod(req, res, url, headers);
     if (req.method === 'GET' && url.pathname.startsWith('/app/')) return this.serveStatic(res, url.pathname.slice(5));
 
+    if (req.method === 'POST' && url.pathname === '/api/test-buzz') {
+      const body = await readJson(req);
+      let result;
+      if (!body) {
+        result = { ok: false, error: 'Ungültige Anfrage.' };
+      } else {
+        const clientId = String(body.clientId || '').trim().slice(0, 80);
+        const requestedTeam = String(body.teamId || '').trim().slice(0, 80);
+        const resolved = this.resolveActionTeam(clientId, requestedTeam);
+        if (!resolved.ok) {
+          result = resolved;
+        } else if (!resolved.teamId || !this.isValidTeam(resolved.teamId)) {
+          result = { ok: false, error: 'Bitte zuerst ein Team wählen.' };
+        } else {
+          this.onTestBuzz?.({
+            teamId: resolved.teamId,
+            clientId: clientId || null,
+            num: clientId ? (this.deviceNums.get(clientId) ?? null) : null,
+            at: Date.now(),
+          });
+          result = { ok: true };
+        }
+      }
+      res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(result));
+    }
+
     if (req.method === 'POST' && (url.pathname === '/api/buzz' || url.pathname === '/api/answer')) {
       const body = await readJson(req);
-      const result = body
-        ? await this.onAction?.({
+      let result;
+      if (!body) {
+        result = { ok: false, error: 'Ungültige Anfrage.' };
+      } else {
+        const clientId = String(body.clientId || '').trim().slice(0, 80);
+        const requestedTeam = String(body.teamId || '').trim().slice(0, 80);
+        const resolved = this.resolveActionTeam(clientId, requestedTeam);
+        if (!resolved.ok) {
+          result = resolved;
+        } else {
+          result = await this.onAction?.({
             type: url.pathname === '/api/buzz' ? 'buzz' : 'answer',
-            teamId: String(body.teamId || ''),
+            teamId: resolved.teamId,
             text: String(body.text ?? '').slice(0, 500),
-          })
-        : { ok: false, error: 'Ungültige Anfrage.' };
+          });
+        }
+      }
       res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(result || { ok: false, error: 'Das Quiz antwortet gerade nicht.' }));
     }

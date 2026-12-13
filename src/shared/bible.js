@@ -157,23 +157,40 @@ export function findBook(bible, name) {
 }
 
 /**
- * Text einer Bibelstelle: [{ title, verses: [{ n, text }], cut }] – leer, wenn nichts gefunden.
- * Insgesamt höchstens `max` Verse; cut = true, wenn abgeschnitten wurde.
+ * Text einer Bibelstelle: [{ title, verses: [{ n, text, context? }], cut }] – leer, wenn nichts gefunden.
+ * Insgesamt höchstens `max + before + after` Verse; cut = true, wenn abgeschnitten wurde.
+ * before/after erweitern das erste Segment nach vorn bzw. das letzte Segment nach hinten (innerhalb des Kapitels).
  */
-export function passageText(bible, ref, max = MAX_VERSES) {
-  const result = [];
-  let left = max;
+export function passageText(bible, ref, max = MAX_VERSES, { before = 0, after = 0 } = {}) {
+  const padBefore = Math.max(0, Math.floor(Number(before) || 0));
+  const padAfter = Math.max(0, Math.floor(Number(after) || 0));
+  const segments = [];
   for (const p of parseReference(ref)) {
+    const b = findBook(bible, p.book);
+    const chapter = b >= 0 ? bible.books[b][1][p.chapter - 1] : null;
+    if (!chapter) continue;
+    segments.push({ p, chapter });
+  }
+  const result = [];
+  let left = max + padBefore + padAfter;
+  for (let idx = 0; idx < segments.length; idx++) {
     if (left <= 0) {
       if (result.length) result[result.length - 1].cut = true;
       break;
     }
-    const b = findBook(bible, p.book);
-    const chapter = b >= 0 ? bible.books[b][1][p.chapter - 1] : null;
-    if (!chapter) continue;
-    const to = Math.min(p.to ?? chapter.length, chapter.length);
+    const { p, chapter } = segments[idx];
+    const origFrom = p.from;
+    const origTo = Math.min(p.to ?? chapter.length, chapter.length);
+    const from = idx === 0 ? Math.max(1, origFrom - padBefore) : origFrom;
+    const to = idx === segments.length - 1 ? Math.min(origTo + padAfter, chapter.length) : origTo;
     const verses = [];
-    for (let v = p.from; v <= to && verses.length < left; v++) if (chapter[v - 1]) verses.push({ n: v, text: chapter[v - 1] });
+    for (let v = from; v <= to && verses.length < left; v++) {
+      if (chapter[v - 1]) {
+        const entry = { n: v, text: chapter[v - 1] };
+        if (v < origFrom || v > origTo) entry.context = true;
+        verses.push(entry);
+      }
+    }
     if (!verses.length) continue;
     left -= verses.length;
     const last = verses[verses.length - 1].n;

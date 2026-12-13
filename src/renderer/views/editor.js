@@ -10,6 +10,7 @@ import { hasPassage, loadBible, passageText, markPassage } from '../../shared/bi
 import { renderStage, fitStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
+import { renderCheatSheetHtml } from '../../shared/cheatsheet.js';
 
 const KEEP_ON_TYPE_CHANGE = [
   'id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes',
@@ -233,6 +234,17 @@ export async function showEditor(root, quizId) {
         h('button', { onclick: () => (location.hash = '') }, '← Übersicht'),
         titleInput,
         status,
+        h('button', {
+          title: 'Druckbaren Moderations-Spickzettel mit allen Fragen, Lösungen und Notizen öffnen',
+          onclick: async () => {
+            try {
+              const html = renderCheatSheetHtml(quiz);
+              await window.studio.printCheatSheet(html, quiz.title || 'Bibelquiz');
+            } catch (err) {
+              notify(`Spickzettel drucken fehlgeschlagen: ${err.message}`, 'error');
+            }
+          },
+        }, '🖨️ Spickzettel drucken'),
         h('button', { class: 'primary', onclick: async () => { await save(); location.hash = `setup/${quiz.id}`; } }, '▶ Spielen'),
       ),
       h('div', { class: 'editor-main' },

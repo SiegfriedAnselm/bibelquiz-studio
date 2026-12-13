@@ -331,13 +331,56 @@ export async function installWebPlatform() {
 
     // Handys als Buzzer gehen nur mit der Desktop-App (sie braucht einen eigenen Server im WLAN).
     startPhones: async () => ({ unsupported: true }),
+    setPhoneTeamLock: async () => ({ unsupported: true }),
+    movePhoneClient: async () => ({ unsupported: true }),
     phoneState: () => {},
     onPhoneAction: () => () => {},
     onPhoneClients: () => () => {},
+    onPhoneTestBuzz: () => () => {},
     startModerator: async () => ({ unsupported: true }),
     rotateModerator: async () => ({ unsupported: true }),
     modState: () => {},
     onModCall: () => () => {},
     onModClients: () => () => {},
+
+    // Moderations-Spickzettel im Browser über verstecktes iframe drucken (Fallback: HTML-Download)
+    async printCheatSheet(html, title) {
+      try {
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.setAttribute('aria-hidden', 'true');
+        document.body.append(iframe);
+        await new Promise((resolve) => {
+          iframe.onload = resolve;
+          iframe.srcdoc = String(html || '');
+        });
+        const win = iframe.contentWindow;
+        if (!win?.print) throw new Error('Drucken nicht verfügbar');
+        const cleanup = () => {
+          if (iframe.isConnected) iframe.remove();
+        };
+        win.addEventListener?.('afterprint', cleanup, { once: true });
+        setTimeout(cleanup, 60000);
+        win.focus();
+        win.print();
+        return { ok: true };
+      } catch {
+        const slug = String(title || 'bibelquiz').toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '-').replace(/^-|-$/g, '') || 'bibelquiz';
+        const url = URL.createObjectURL(new Blob([String(html || '')], { type: 'text/html; charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}-spickzettel.html`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        return { ok: true, downloaded: true };
+      }
+    },
   };
 }

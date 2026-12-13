@@ -27,6 +27,7 @@ export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, in
     jokers: jokers ? pickJokers(quiz, list.length) : [],
     phones: Boolean(phones),
     showJoin: false,
+    pause: false,
     finale: null,
     intro: intro ? { step: 0 } : null,
     id: newId('game'),
@@ -335,7 +336,7 @@ function gainedPoints(game, qid) {
 }
 
 /** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
-export function phoneView(quiz, game) {
+export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
   const scores = teamScores(game);
   const view = {
     gameId: game.id,
@@ -375,6 +376,11 @@ export function phoneView(quiz, game) {
     answer: cur.phase === 'answer' ? answerText(q) : '',
     gained: st.done ? gainedPoints(game, cur.qid) : {},
   };
+  if (includeTeamAnswers) {
+    view.teamAnswers = Object.fromEntries(
+      Object.entries(cur.phone.answers).map(([id, a]) => [id, { text: a.text, second: a.second?.text || null }]),
+    );
+  }
   return view;
 }
 
@@ -392,6 +398,7 @@ export class GameEngine {
     game.intro ||= null;
     game.phones = Boolean(game.phones);
     game.showJoin = Boolean(game.showJoin);
+    game.pause = Boolean(game.pause);
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -430,11 +437,12 @@ export class GameEngine {
     const found = findQuestion(this.quiz, qid);
     if (!found) return;
     this.sound.stop();
-    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusAsked: false, bonusShown: false, source: false, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
+    this.game.current = { qid, phase: 'intro', step: 0, extra: 0, bonusAsked: false, bonusShown: false, source: false, sourceBefore: 0, sourceAfter: 0, audioStage: -1, audioPlayingUntil: 0, audioFull: false, blitz: null, judge: null };
     this.game.flash = null;
     this.game.finale = null;
     this.game.intro = null;
     this.game.showJoin = false;
+    this.game.pause = false;
     const mode = this.game.phones ? phoneModeFor(found.q, found.isKids) : 'off';
     if (mode !== 'off') this.game.current.phone = newPhoneState(mode);
     if (isJoker(this.game, qid)) this.sound.playJingle('joker');
@@ -697,7 +705,10 @@ export class GameEngine {
   toggleJoin(on) {
     const want = on ?? !this.game.showJoin;
     this.game.showJoin = Boolean(want && this.game.phones);
-    if (this.game.showJoin) this.game.showScores = false;
+    if (this.game.showJoin) {
+      this.game.showScores = false;
+      this.game.pause = false;
+    }
     this.changed();
   }
 
@@ -878,6 +889,7 @@ export class GameEngine {
       this.game.finale = null;
       this.game.showJoin = false;
       this.game.showScores = false;
+      this.game.pause = false;
       this.sound.playJingle('reveal');
     }
     this.changed();
@@ -903,7 +915,7 @@ export class GameEngine {
     const want = on ?? !this.game.finale;
     if (want && this.game.current) this.closeQuestion();
     this.game.finale = want ? { step: 0 } : null;
-    if (want) { this.game.intro = null; this.game.showJoin = false; }
+    if (want) { this.game.intro = null; this.game.showJoin = false; this.game.pause = false; }
     this.game.showScores = false;
     if (want) this.sound.playJingle('drumroll');
     this.changed();
@@ -1001,6 +1013,20 @@ export class GameEngine {
     return qid ? this.game.log.filter((e) => e.qid === qid) : [];
   }
 
+  /** Pausen- / Einlass-Screen am Beamer ein- oder ausschalten (Taste W). */
+  togglePause(on) {
+    const want = on ?? !this.game.pause;
+    if (want && this.game.current) this.closeQuestion();
+    this.game.pause = Boolean(want);
+    if (this.game.pause) {
+      this.game.intro = null;
+      this.game.finale = null;
+      this.game.showJoin = false;
+      this.game.showScores = false;
+    }
+    this.changed();
+  }
+
   /** Noten/Bibelstelle nach der Auflösung ein- oder ausblenden (Taste B). */
   toggleSource(force) {
     const cur = this.game.current;
@@ -1008,6 +1034,20 @@ export class GameEngine {
     if (!cur || cur.phase !== 'answer' || !questionSource(found?.q).any) return;
     cur.source = force ?? !cur.source;
     cur.sourceSeen = true;
+    this.changed();
+  }
+
+  /** Bibel-Overlay um Kontext-Verse davor/danach erweitern (0..5); (0, 0) setzt auf Standard zurück. */
+  expandSource(beforeDelta = 0, afterDelta = 0) {
+    const cur = this.game.current;
+    if (!cur) return;
+    if (beforeDelta === 0 && afterDelta === 0) {
+      cur.sourceBefore = 0;
+      cur.sourceAfter = 0;
+    } else {
+      cur.sourceBefore = Math.max(0, Math.min(5, (cur.sourceBefore || 0) + Number(beforeDelta || 0)));
+      cur.sourceAfter = Math.max(0, Math.min(5, (cur.sourceAfter || 0) + Number(afterDelta || 0)));
+    }
     this.changed();
   }
 
@@ -1266,8 +1306,8 @@ export class GameEngine {
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
   'setGuess', 'pickClosest', 'setPhones', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
-  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'awardCurrent', 'awardBonus', 'toggleBonus', 'undo',
-  'toggleSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'undo',
+  'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
   'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust',
 ]);

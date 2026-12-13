@@ -81,12 +81,14 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 9c. [ ] **Entweder-Oder ohne Frühantwort** (Weihnachtsquiz, Entweder-Oder 100 und 300): Stehen die Möglichkeiten gleich mit der Frage da, ohne Hinweis auf +100? Im Editor ist der Haken „Erst ohne Möglichkeiten fragen“ weg?
 9a. [ ] **Entweder-Oder ohne Handys:** Nach „Frage zeigen“ nur die Frage (Hinweis +100), ✔ Richtig bucht 400. Bei einer zweiten Frage erst „Möglichkeiten zeigen“, dann ✔ Richtig: 300.
 10. [ ] **Absturz-Test:** Mitten im Spiel das Programm schließen, neu starten, „Fortsetzen“. Ist der Spielstand noch da?
-10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (Lutherbibel 1912) als Overlay? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
+10a. [ ] **Noten / Bibelstelle:** Eine Bibelfrage auflösen, richtig/falsch wählen, Weiter: Erscheint der Bibeltext (mit Hinweis „Übersetzung: Lutherbibel 1912“) als Overlay? Klappt **▲ Vers davor** / **▼ Vers danach** / **↺ Standard**? Weiter → zurück zum Brett. Taste **B** blendet ein/aus, ← schließt.
     Eine Liedfrage (Welches Lied?) auflösen: Erscheinen die Noten? Bei „Festlich sind geschmückt“ (3 Seiten): erst Seite 1–2, Weiter → Seite 3. Quiz exportieren und wieder importieren: Sind die Noten-PDFs dabei?
 10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine mehrseitige Noten-PDF wählen → erscheint der Seiten-Auswahldialog (Bereich z. B. `1-2`, Option „Original-PDF danach entfernen“)? Werden exakt die gewählten Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
     dann **✨ Hinweise automatisch markieren** testen (werden die Hinweiswörter inkl. Silbentrennung gelb markiert?) oder von Hand markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
     Normale Frage mit Bibelstelle (Weihnachtsquiz, Weihnachten 100): Ist „Augustus“ gelb markiert, ohne dass etwas eingetragen ist?
     Entweder-Oder mit Bibelstelle: Ist die richtige Möglichkeit im Bibeltext gelb markiert? Eigener Eintrag unter *Im Bibeltext gelb markieren* wird gefunden (Anzeige „gefunden: x von y“)?
+10c. [ ] **Pausen-Screen (W / ☕ Pause):** Vor der ersten Frage Taste **W** drücken → „Gleich geht’s weiter …“ (bei aktiven Handys mit QR-Code)? **Esc** schließt? Nach gespielter Frage mit Punkten erneut **W** → „☕ Pause – Gleich geht’s weiter“ mit kompaktem Punktestand? Öffnen einer Frage schließt die Pause automatisch?
+10d. [ ] **Spickzettel drucken:** Im Editor **🖨️ Spickzettel drucken** klicken → öffnet den Druckdialog mit sauber formatierten Kategorien, fett gedruckten Lösungen, markierten Entweder-Oder-Antworten und Blitzrunden-Tabellen?
 11. [ ] **Siegerehrung (G oder 🏆 Siegerehrung):** Mit Leertaste/Klicker Platz für Platz von hinten aufdecken.
     Kommt beim Sieger erst der Trommelwirbel, dann Fanfare, Krone und Konfetti? Bei mehr als 3 Teams: stehen Platz 4+ unter dem Treppchen? Esc zurück zum Brett.
 12. [ ] **Beamer-Kabel** während des Spiels ab- und wieder anstecken. Was passiert?
@@ -95,7 +97,10 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 ## B2. Handys als Buzzer (Desktop-App, mit 2–3 echten Handys)
 
 1. [ ] Beim Spielstart **📱 Handys als Buzzer** anhaken. Fragt der Mac nach eingehenden Verbindungen, auf **Erlauben** klicken.
-2. [ ] Handys ins selbe WLAN bringen, den QR-Code (Taste **Q** am Brett) scannen, Team antippen. Zeigt die Moderation die verbundenen Handys pro Team?
+2. [ ] Handys ins selbe WLAN bringen, den QR-Code (Taste **Q** am Brett) scannen, Team antippen. Zeigt die Moderation die verbundenen Handys pro Team sowie die Liste **Verbundene Handys** (`#1`, `#2`, …)?
+2a. [ ] **Lobby-Test-Buzzer:** Am Brett auf dem Handy **🔔 Test-Buzzer** tippen → Vibrieren + „✔ Verbindung klappt!“, Team-Chip pulst am Beamer (QR-Overlay / Pausen-Screen / Brett) und in der Moderation kurz auf, ohne Punkte/Log zu verändern?
+2b. [ ] **Team-Wechsel-Sperre & Verschieben:** Bei aktiver Sperre (Standard) ist „Team wechseln“ am Handy ausgeblendet und `Gerät #…` sichtbar? Verschieben eines Geräts in der Moderation (am Laptop oder Tablet) springt das Handy sofort ohne Reload ins neue Team?
+2c. [ ] **Team-Sync:** Zwei Handys im selben Team; Handy A loggt eine Antwort ein → sieht Handy B sofort „Eingeloggt! Eure Antwort: …“ (auch nach Reload), während ein Handy in Team C nichts davon sieht?
 3. [ ] **Buzzer-Frage** (normale Frage): Mehrere Handys drücken fast gleichzeitig. Stimmen Reihenfolge, Signal und „Ihr seid dran!“ auf dem richtigen Handy?
    Bei ✘ Falsch ist das nächste Team dran, bei ✔ Richtig gibt es Punkte.
 4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte? Dann in der Moderation auf **✍ Jede richtige** umschalten (vor dem ersten Einloggen): Bekommen jetzt alle richtigen Teams die Punkte – gestaffelt nach Hinweisen (400-Punkte-Frage: nach Hinweis 1 → 400, nach Hinweis 2 → 300, nach Hinweis 3 → 200)? Steht bei jeder angekreuzten Antwort die richtige Punktzahl?

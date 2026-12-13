@@ -236,7 +236,12 @@ async function phoneServer() {
       .then((token) => {
         phones = new PhoneServer({
           onAction: (msg) => askMain('phone:action', msg),
-          onClients: (counts) => mainWin?.webContents.send('phone:clients', counts),
+          onClients: (counts, meta) => mainWin?.webContents.send('phone:clients', {
+            counts,
+            devices: meta?.devices || [],
+            teamLock: meta?.teamLock ?? true,
+          }),
+          onTestBuzz: (info) => mainWin?.webContents.send('phone:test-buzz', info),
           modToken: token,
           onModCall: (msg) => askMain('mod:call', msg, 15000),
           onModClients: (n) => mainWin?.webContents.send('mod:clients', n),
@@ -336,10 +341,48 @@ function registerIpc() {
     const server = await phoneServer();
     const { url } = await server.start();
     const qr = url ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : null;
-    return { url, qr, clients: server.counts() };
+    return { url, qr, clients: server.counts(), devices: server.clientList(), teamLock: server.teamLock };
+  });
+  ipcMain.handle('phone:set-lock', async (_e, locked) => {
+    const server = await phoneServer();
+    server.setTeamLock(locked);
+    return { ok: true, teamLock: server.teamLock };
+  });
+  ipcMain.handle('phone:move-client', async (_e, clientId, teamId) => {
+    const server = await phoneServer();
+    return server.moveClient(clientId, teamId);
   });
   ipcMain.on('phone:state', (_e, view) => phones?.setState(view));
   ipcMain.on('phone:reply', (_e, id, result) => phoneReplies.get(id)?.(result));
+
+  // Moderations-Spickzettel drucken (eigenes, gehärtetes Hilfsfenster – Popups im Hauptfenster bleiben gesperrt)
+  ipcMain.handle('cheatsheet:print', async (_e, html, title) => {
+    const printWin = new BrowserWindow({
+      width: 900,
+      height: 760,
+      title: `${String(title || 'Bibelquiz')} – Spickzettel`,
+      show: false,
+      webPreferences: {
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        javascript: false,
+      },
+    });
+    hardenWindow(printWin);
+    try {
+      await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(String(html || ''))}`);
+      if (headless) return { ok: true };
+      const printed = await new Promise((resolve) => {
+        printWin.webContents.print({ silent: false, printBackground: true }, (ok, reason) => {
+          resolve({ ok: Boolean(ok), reason: reason || null });
+        });
+      });
+      return printed;
+    } finally {
+      if (!printWin.isDestroyed()) printWin.close();
+    }
+  });
 
   // Moderator-Tablet
   ipcMain.handle('mod:start', async () => {

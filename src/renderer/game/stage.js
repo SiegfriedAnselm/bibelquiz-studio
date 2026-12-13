@@ -4,7 +4,7 @@
 
 import { h, multiline } from '../dom.js';
 import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
-import { loadBible, passageText, hasPassage, markPassage } from '../../shared/bible.js';
+import { loadBible, passageText, hasPassage, markPassage, MAX_VERSES } from '../../shared/bible.js';
 import {
   SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, isEarlyChoiceAnswer, ranking, closestTeams, introSlides, extraLines,
   phoneState, hasBonus,
@@ -24,14 +24,15 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone
   const cur = game.current;
   const found = cur ? findQuestion(quiz, cur.qid) : null;
 
-  if (game.intro && !found) stage.append(renderIntro(quiz, game, phone));
+  if (game.pause && !found) stage.append(renderPause(quiz, game, phone));
+  else if (game.intro && !found) stage.append(renderIntro(quiz, game, phone));
   else if (game.finale && !found) stage.append(renderFinale(game));
-  else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected }));
+  else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected, phone }));
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
-  if (game.showJoin && game.phones && !found) stage.append(renderJoin(game, phone));
+  if (game.showJoin && game.phones && !found && !game.pause) stage.append(renderJoin(game, phone));
   if (game.timer) stage.append(renderTimer(game.timer));
-  if (game.showScores && !game.finale && !game.intro) stage.append(renderScores(game));
+  if (game.showScores && !game.finale && !game.intro && !game.pause) stage.append(renderScores(game));
   // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
   if (game.flash && Date.now() - game.flash.at < 1500) {
     stage.append(h('div', { class: `flash flash-${game.flash.kind}` },
@@ -82,6 +83,7 @@ export function stageKey(game, selected = null, phone = null) {
   return JSON.stringify([
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
+    Boolean(game.pause), game.pause ? teamScores(game) : null,
     game.phones, game.showJoin, game.phones ? phone : null,
     game.current ? game.extraHints?.[game.current.qid] : null,
     awards,
@@ -177,7 +179,7 @@ export function boardLayout(quiz, game) {
   return { cats, rows, kidsRows, grid };
 }
 
-function renderBoard({ quiz, game, onCellClick, selected }) {
+function renderBoard({ quiz, game, onCellClick, selected, phone }) {
   const { cats, rows, kidsRows } = boardLayout(quiz, game);
   const cell = (cat, q, isKids) => {
     if (!q) return h('div', { class: 'cell empty' });
@@ -194,13 +196,15 @@ function renderBoard({ quiz, game, onCellClick, selected }) {
     );
   };
   const turn = turnTeam(game);
+  const pinged = game.phones && phone?.testPing ? game.teams.find((t) => isTestPing(phone, t.id)) : null;
   return h(
     'div',
     { class: `board${turn ? ' with-turn' : ''}`, style: { '--cols': cats.length, '--rows': rows + kidsRows } },
-    turn ? h('div', { class: 'turn-banner', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist an der Reihe') : null,
+    turn ? h('div', { class: `turn-banner${pinged?.id === turn.id ? ' ping' : ''}`, style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist an der Reihe') : null,
     cats.map((cat) => h('div', { class: 'cat-head', style: { '--cat': cat.color, '--fit': headFit(cat.name, cats.length) } }, cat.name)),
     Array.from({ length: rows }, (_, r) => cats.map((cat) => cell(cat, cat.questions[r], false))),
     Array.from({ length: kidsRows }, (_, r) => cats.map((cat) => cell(cat, cat.kidsQuestions[r], true))),
+    pinged ? h('div', { class: 'board-ping ping', style: { '--team': pinged.color } }, `🔔 ${pinged.name} · Test-Buzzer ✔`) : null,
   );
 }
 
@@ -309,6 +313,10 @@ function renderPhoneAnswers(game, q, cur, ps) {
   );
 }
 
+function isTestPing(phone, teamId) {
+  return Boolean(phone?.testPing && phone.testPing.teamId === teamId && Date.now() - phone.testPing.at < 2000);
+}
+
 /** QR-Code zum Mitspielen (am Brett mit Taste Q). */
 function renderJoin(game, phone) {
   const clients = phone?.clients || {};
@@ -323,12 +331,54 @@ function renderJoin(game, phone) {
             h('p', { class: 'join-url' }, phone.url.replace(/^http:\/\//, '').replace(/\/$/, '')),
             h('p', { class: 'join-step' }, '3. Euer Team antippen'),
             h('div', { class: 'join-teams' },
-              game.teams.map((t) => h('span', { class: `join-team${clients[t.id] ? ' on' : ''}`, style: { '--team': t.color } },
-                t.name, clients[t.id] ? ` · 📱${clients[t.id] > 1 ? ` ${clients[t.id]}` : ''}` : '')),
+              game.teams.map((t) => h('span', {
+                class: `join-team${clients[t.id] ? ' on' : ''}${isTestPing(phone, t.id) ? ' ping' : ''}`,
+                style: { '--team': t.color },
+              }, t.name, clients[t.id] ? ` · 📱${clients[t.id] > 1 ? ` ${clients[t.id]}` : ''}` : '')),
             ),
           ),
         )
       : h('p', { class: 'join-step' }, phone?.error || 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden.'),
+  );
+}
+
+/** Vollbild-Pausen- / Einlass-Screen am Beamer (Taste W). */
+function renderPause(quiz, game, phone) {
+  const hasPlayed = Object.values(game.played || {}).some(Boolean);
+  const list = ranking(game);
+  const hasScores = list.some((e) => e.score > 0);
+  const clients = phone?.clients || {};
+  return h('div', { class: 'pause-screen', 'data-flip': 'pause' },
+    h('div', { class: 'pause-kicker' }, hasPlayed ? '☕ Pause – Gleich geht’s weiter' : 'Gleich geht’s weiter …'),
+    h('h1', { class: 'pause-title' }, quiz?.title || 'Bibelquiz'),
+    hasScores
+      ? h('div', { class: 'pause-scores' },
+          list.map(({ team: t, score, rank }) =>
+            h('div', { class: `pause-score${isTestPing(phone, t.id) ? ' ping' : ''}`, style: { '--team': t.color } },
+              h('span', { class: 'pause-rank' }, `${rank}.`),
+              h('span', { class: 'pause-team' }, t.name),
+              h('strong', { class: 'pause-pts' }, String(score)),
+            ),
+          ),
+        )
+      : null,
+    game.phones
+      ? phone?.qr
+        ? h('div', { class: 'pause-join' },
+            qrImage(phone.qr, 'pause-qr'),
+            h('div', { class: 'pause-join-side' },
+              h('div', { class: 'pause-join-head' }, '📱 Mit dem Handy mitspielen'),
+              h('div', { class: 'pause-join-url' }, phone.url.replace(/^http:\/\//, '').replace(/\/$/, '')),
+              h('div', { class: 'join-teams' },
+                game.teams.map((t) => h('span', {
+                  class: `join-team${clients[t.id] ? ' on' : ''}${isTestPing(phone, t.id) ? ' ping' : ''}`,
+                  style: { '--team': t.color },
+                }, t.name, clients[t.id] ? ` · 📱${clients[t.id] > 1 ? ` ${clients[t.id]}` : ''}` : '')),
+              ),
+            ),
+          )
+        : h('p', { class: 'pause-note' }, phone?.error || 'Handy-Server startet …')
+      : null,
   );
 }
 
@@ -494,7 +544,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       ps ? renderPhoneAnswers(game, q, cur, ps) : null,
       renderResults(game, cur.qid),
     );
-    if (cur.source) wrap.append(renderSource(q, mediaUrl, cur.sourcePage || 0));
+    if (cur.source) wrap.append(renderSource(q, mediaUrl, cur.sourcePage || 0, cur.sourceBefore || 0, cur.sourceAfter || 0));
   }
   return wrap;
 }
@@ -504,7 +554,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
 let bible = null; // geladene Bibel (einmal je Fenster)
 
 /** Nach der Auflösung: Noten des Liedes und/oder der Bibeltext als Overlay über der Antwort. */
-function renderSource(q, mediaUrl, group = 0) {
+function renderSource(q, mediaUrl, group = 0, before = 0, after = 0) {
   const ref = hasPassage(passageRef(q)) ? passageRef(q) : '';
   const all = q.sheetPages || [];
   const groups = sheetGroups(all, SHEET_PAGES_PER_VIEW);
@@ -517,15 +567,28 @@ function renderSource(q, mediaUrl, group = 0) {
       ? h('div', { class: 'src-sheet pdf' }, h('iframe', { src: `${mediaUrl(q.sheet)}#toolbar=0&navpanes=0&view=FitV`, title: 'Noten' }))
       : null;
   const phrases = markPhrases(q);
-  const passage = ref ? h('div', { class: 'src-passage', 'data-passage': ref, 'data-marks': JSON.stringify(phrases) }) : null;
+  const passage = ref
+    ? h('div', {
+        class: 'src-passage',
+        'data-passage': ref,
+        'data-marks': JSON.stringify(phrases),
+        'data-before': String(before),
+        'data-after': String(after),
+      })
+    : null;
   if (passage) {
-    if (bible) fillPassage(passage, ref, phrases);
+    if (bible) fillPassage(passage, ref, phrases, { before, after });
     else {
       passage.append(h('p', { class: 'src-loading' }, 'Bibelstelle wird geladen …'));
       loadBible().then((b) => {
         bible = b;
         // Die Bühne kann inzwischen neu gezeichnet sein – alle offenen Platzhalter füllen
-        for (const el of document.querySelectorAll('.src-passage[data-passage]')) fillPassage(el, el.dataset.passage, JSON.parse(el.dataset.marks || '[]'));
+        for (const el of document.querySelectorAll('.src-passage[data-passage]')) {
+          fillPassage(el, el.dataset.passage, JSON.parse(el.dataset.marks || '[]'), {
+            before: Number(el.dataset.before) || 0,
+            after: Number(el.dataset.after) || 0,
+          });
+        }
       });
     }
   }
@@ -561,8 +624,8 @@ export function renderSheetPage(p, mediaUrl, i = 0, delay = 0) {
   );
 }
 
-function fillPassage(el, ref, phrases = []) {
-  const parts = passageText(bible, ref);
+function fillPassage(el, ref, phrases = [], { before = 0, after = 0 } = {}) {
+  const parts = passageText(bible, ref, MAX_VERSES, { before, after });
   if (!parts.length) {
     el.remove();
     return;
@@ -573,13 +636,16 @@ function fillPassage(el, ref, phrases = []) {
   el.replaceChildren(
     ...markPassage(parts, phrases).parts.map((p) => h('section', {},
       h('h3', {}, p.title),
-      h('p', {}, p.verses.map((v) => [
-        h('sup', {}, String(v.n)),
-        v.segments.map((s) => (s.mark ? h('mark', { class: 'src-hl', style: { '--md': `${0.8 + k++ * 0.35}s` } }, s.text) : s.text)),
-        ' ',
-      ]), p.cut ? '…' : ''),
+      h('p', {}, p.verses.map((v) => {
+        const inner = [
+          h('sup', {}, String(v.n)),
+          v.segments.map((s) => (s.mark ? h('mark', { class: 'src-hl', style: { '--md': `${0.8 + k++ * 0.35}s` } }, s.text) : s.text)),
+          ' ',
+        ];
+        return v.context ? h('span', { class: 'src-ctx' }, inner) : inner;
+      }), p.cut ? '…' : ''),
     )),
-    h('div', { class: 'src-version' }, bible.name),
+    h('div', { class: 'src-version' }, `Übersetzung: ${bible.name}`),
   );
 }
 
@@ -819,7 +885,7 @@ function renderIntro(quiz, game, phone) {
       game.teams.length
         ? h('div', { class: 'ci-teams' },
             h('span', { class: 'ci-teams-label' }, 'Heute spielen:'),
-            game.teams.map((t, i) => h('span', { class: 'ci-team', style: { '--team': t.color, '--d': `${0.9 + cats.length * 0.12 + i * 0.1}s` } }, t.name)),
+            game.teams.map((t, i) => h('span', { class: `ci-team${isTestPing(phone, t.id) ? ' ping' : ''}`, style: { '--team': t.color, '--d': `${0.9 + cats.length * 0.12 + i * 0.1}s` } }, t.name)),
           )
         : null,
       game.phones && phone?.qr

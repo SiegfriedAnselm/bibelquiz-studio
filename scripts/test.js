@@ -3161,4 +3161,462 @@ await test('Phase 3A.5 – Noten-Editor Auto-Markieren, PDF-Seiten-Picker & OCR-
   assert.equal(Math.round(topLeft.y * 1000) / 1000, 0.75);
 });
 
+// ---------- Phase-4-Regressionstests (5 Live-Abend-Extras) ----------
+
+async function readSseUntil(reader, predicate) {
+  let buf = '';
+  const dec = new TextDecoder();
+  for (let i = 0; i < 20; i++) {
+    if (predicate(buf)) return buf;
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    if (predicate(buf)) return buf;
+  }
+  return buf;
+}
+
+await test('Phase 4.1 – Team-Wechsel-Sperre, Geräte-Nummern & manuelles Verschieben (moveClient)', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const actions = [];
+  let lastCounts = null;
+  let lastMeta = null;
+  const server = new PhoneServer({
+    onAction: async (msg) => (actions.push(msg), { ok: true }),
+    onClients: (c, meta) => { lastCounts = c; lastMeta = meta; },
+  });
+  assert.equal(server.teamLock, true, 'Team-Wechsel-Sperre ist standardmäßig AN');
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  const ctrl1 = new AbortController();
+  const ctrl2 = new AbortController();
+  try {
+    server.setState({
+      gameId: 'g-lock',
+      title: 'Test',
+      teams: [{ id: 'tA', name: 'Rot', color: '#f00', score: 0 }, { id: 'tB', name: 'Blau', color: '#00f', score: 0 }],
+      question: null,
+    });
+
+    // Gerät #1 wählt Team A → wird fest gebunden
+    const sse1 = await fetch(`${base}/api/events?client=dev-1&team=tA`, { signal: ctrl1.signal });
+    const r1 = sse1.body.getReader();
+    const init1 = await readSseUntil(r1, (s) => s.includes('event: state'));
+    assert.match(init1, /event: assign\ndata: \{"teamId":"tA","num":1,"locked":true\}/);
+    assert.deepEqual(server.counts(), { tA: 1 });
+    assert.deepEqual(lastCounts, { tA: 1 });
+    assert.equal(lastMeta.devices.length, 1);
+    assert.deepEqual(lastMeta.devices[0], { id: 'dev-1', num: 1, teamId: 'tA', online: true });
+
+    // Manipulierter POST-Wechselversuch (dev-1 gibt tB an) wird serverseitig blockiert
+    const hijackBuzz = await (await fetch(`${base}/api/buzz`, {
+      method: 'POST',
+      body: JSON.stringify({ clientId: 'dev-1', teamId: 'tB' }),
+    })).json();
+    assert.equal(hijackBuzz.ok, false);
+    assert.match(hijackBuzz.error, /gesperrt/i);
+    assert.equal(actions.length, 0);
+
+    const hijackAns = await (await fetch(`${base}/api/answer`, {
+      method: 'POST',
+      body: JSON.stringify({ clientId: 'dev-1', teamId: 'tB', text: 'Schummel' }),
+    })).json();
+    assert.equal(hijackAns.ok, false);
+    assert.equal(actions.length, 0);
+
+    // Manipulierter Reload / SSE-Connect auf fremdes Team tB → Server zwingt Gerät #1 zurück in tA
+    const sse1Retry = await fetch(`${base}/api/events?client=dev-1&team=tB`, { signal: ctrl2.signal });
+    const r1Retry = sse1Retry.body.getReader();
+    const retryChunk = await readSseUntil(r1Retry, (s) => s.includes('event: state'));
+    assert.match(retryChunk, /event: assign\ndata: \{"teamId":"tA","num":1,"locked":true\}/);
+    assert.deepEqual(server.counts(), { tA: 1 });
+    ctrl2.abort();
+
+    // Legitimer Buzz für eigenes Team klappt
+    const okBuzz = await (await fetch(`${base}/api/buzz`, {
+      method: 'POST',
+      body: JSON.stringify({ clientId: 'dev-1', teamId: 'tA' }),
+    })).json();
+    assert.equal(okBuzz.ok, true);
+    assert.deepEqual(actions, [{ type: 'buzz', teamId: 'tA', text: '' }]);
+
+    // Moderator verschiebt Gerät #1 gezielt in Team B → sofortiges assign-Event + counts/clientList aktualisiert
+    const moved = server.moveClient('dev-1', 'tB');
+    assert.deepEqual(moved, { ok: true, teamId: 'tB', num: 1 });
+    const movedChunk = await readSseUntil(r1, (s) => s.includes('"teamId":"tB"'));
+    assert.match(movedChunk, /event: assign\ndata: \{"teamId":"tB","num":1,"locked":true\}/);
+    assert.deepEqual(server.counts(), { tB: 1 });
+    assert.deepEqual(server.clientList()[0], { id: 'dev-1', num: 1, teamId: 'tB', online: true });
+
+    // Freigeben („Neu wählen lassen“)
+    const freed = server.moveClient('dev-1', '');
+    assert.equal(freed.ok, true);
+    const freedChunk = await readSseUntil(r1, (s) => s.includes('"teamId":""'));
+    assert.match(freedChunk, /event: assign\ndata: \{"teamId":"","num":1,"locked":true\}/);
+
+    // Sperre aus → assign-Event meldet locked: false
+    server.setTeamLock(false);
+    const unlockedChunk = await readSseUntil(r1, (s) => s.includes('"locked":false'));
+    assert.match(unlockedChunk, /"locked":false/);
+
+    ctrl1.abort();
+  } finally {
+    await server.stop();
+  }
+
+  // Verkabelung für Laptop & Moderator-Tablet prüfen
+  const phoneHtml = fs.readFileSync(path.join(root, 'src', 'phone', 'index.html'), 'utf8');
+  assert.match(phoneHtml, /bibelquiz-client-id/);
+  assert.match(phoneHtml, /addEventListener\('assign'/);
+  assert.match(phoneHtml, /Gerät #\$\{deviceNum\}/);
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /Verbundene Handys/);
+  assert.match(playSrc, /setPhoneTeamLock/);
+  assert.match(playSrc, /movePhoneClient/);
+  const remoteSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'remote.js'), 'utf8');
+  assert.match(remoteSrc, /setPhoneTeamLock/);
+  assert.match(remoteSrc, /movePhoneClient/);
+});
+
+await test('Phase 4.2 – Team-Sync ohne Datenleck: Zweitgerät im Team sieht myAnswer, fremdes Team nicht', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const { engine, quiz, game, rot, blau, done } = phoneEngine([
+    { id: 'q1', type: 'choice', points: 300, prompt: 'Prophet?', choice: { options: ['Jona', 'Elia', 'Mose', 'David'], correct: 0 } },
+  ]);
+  const server = new PhoneServer();
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  const ctrlA1 = new AbortController();
+  const ctrlA2 = new AbortController();
+  const ctrlB = new AbortController();
+  try {
+    engine.openQuestion('q1');
+    engine.next();
+    server.setState(phoneView(quiz, game, { includeTeamAnswers: true }));
+
+    // Drei Handys: zwei in Team Rot (A1, A2), eins in Team Blau (B)
+    const sseA1 = await fetch(`${base}/api/events?client=a1&team=${rot}`, { signal: ctrlA1.signal });
+    const sseA2 = await fetch(`${base}/api/events?client=a2&team=${rot}`, { signal: ctrlA2.signal });
+    const sseB = await fetch(`${base}/api/events?client=b1&team=${blau}`, { signal: ctrlB.signal });
+    const rA1 = sseA1.body.getReader();
+    const rA2 = sseA2.body.getReader();
+    const rB = sseB.body.getReader();
+    await readSseUntil(rA1, (s) => s.includes('event: state'));
+    await readSseUntil(rA2, (s) => s.includes('event: state'));
+    await readSseUntil(rB, (s) => s.includes('event: state'));
+
+    // Team Rot (A1) loggt geheime Antwort ein
+    assert.equal(engine.phoneAnswer(rot, 'GeheimeAntwortRot').ok, true);
+    // Standard-phoneView() ohne Option verrät keine Team-Antworten
+    assert.equal(JSON.stringify(phoneView(quiz, game)).includes('GeheimeAntwortRot'), false);
+    // Server-Sync mit includeTeamAnswers
+    server.setState(phoneView(quiz, game, { includeTeamAnswers: true }));
+
+    // A2 (selbes Team Rot) bekommt myAnswer per SSE; teamAnswers darf NICHT im Stream stehen
+    const chunkA2 = await readSseUntil(rA2, (s) => s.includes('event: state'));
+    assert.match(chunkA2, /"myAnswer":\{"text":"GeheimeAntwortRot","second":null\}/);
+    assert.equal(chunkA2.includes('teamAnswers'), false);
+
+    // B (fremdes Team Blau) bekommt myAnswer: null und niemals die Antwort von Rot!
+    const chunkB = await readSseUntil(rB, (s) => s.includes('event: state'));
+    assert.match(chunkB, /"myAnswer":null/);
+    assert.equal(chunkB.includes('GeheimeAntwortRot'), false, 'Fremdes Team darf Antwort von Team A nicht im SSE-Stream erhalten!');
+    assert.equal(chunkB.includes('teamAnswers'), false);
+
+    // 2. Versuch bei Entweder-Oder wird ebenfalls im eigenen Team synchronisiert, aber nicht geleakt
+    engine.next(); // Möglichkeiten einblenden
+    assert.equal(engine.phoneAnswer(rot, 'Jona').ok, true);
+    server.setState(phoneView(quiz, game, { includeTeamAnswers: true }));
+    const chunkA2b = await readSseUntil(rA2, (s) => s.includes('"second":"Jona"'));
+    assert.match(chunkA2b, /"myAnswer":\{"text":"GeheimeAntwortRot","second":"Jona"\}/);
+    const chunkBb = await readSseUntil(rB, (s) => s.includes('event: state'));
+    assert.equal(chunkBb.includes('GeheimeAntwortRot'), false);
+    assert.match(chunkBb, /"myAnswer":null/);
+
+    ctrlA1.abort();
+    ctrlA2.abort();
+    ctrlB.abort();
+  } finally {
+    await server.stop();
+    done();
+  }
+});
+
+await test('Phase 4.3 – Lobby-Test-Buzzer: keine Spielwirkung, triggert Ping-Callback & Bühne pulst', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  const { engine, quiz, game, rot, blau, done } = phoneEngine([
+    { id: 'q1', points: 100, answer: 'Noah' },
+  ]);
+  const actions = [];
+  const pings = [];
+  const server = new PhoneServer({
+    onAction: async (msg) => (actions.push(msg), { ok: true }),
+    onTestBuzz: (info) => pings.push(info),
+  });
+  const { port } = await server.start(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // Keine Frage offen (Lobby / Brett)
+    assert.equal(game.current, null);
+    server.setState(phoneView(quiz, game, { includeTeamAnswers: true }));
+
+    const res = await (await fetch(`${base}/api/test-buzz`, {
+      method: 'POST',
+      body: JSON.stringify({ clientId: 'lobby-1', teamId: rot }),
+    })).json();
+    assert.deepEqual(res, { ok: true });
+    assert.equal(pings.length, 1);
+    assert.equal(pings[0].teamId, rot);
+    assert.equal(pings[0].clientId, 'lobby-1');
+    // Keinerlei Spielwirkung: keine onAction, keine Punkte, kein Log
+    assert.equal(actions.length, 0);
+    assert.deepEqual(game.log, []);
+    assert.equal(teamScores(game)[rot], 0);
+
+    // Fremdes Team bei aktivem Lock auch für Test-Buzzer gesperrt
+    const wrongTeam = await (await fetch(`${base}/api/test-buzz`, {
+      method: 'POST',
+      body: JSON.stringify({ clientId: 'lobby-1', teamId: blau }),
+    })).json();
+    assert.equal(wrongTeam.ok, false);
+    assert.equal(pings.length, 1);
+
+    // Am Beamer (QR-Overlay & Pausen-Screen) bekommt der Team-Chip die Klasse 'ping'
+    await withFakeDom(() => {
+      const phone = { url: 'http://192.168.1.5:8770/', qr: '<svg></svg>', clients: { [rot]: 1 }, testPing: { teamId: rot, at: Date.now() } };
+      engine.toggleJoin(true);
+      const joinStage = renderStage({ quiz, game, mediaUrl: (p) => p, phone });
+      const pingedJoin = joinStage.querySelectorAll('.join-team').filter((el) => el.classList.contains('ping'));
+      assert.equal(pingedJoin.length, 1);
+      assert.match(pingedJoin[0].textContent, /Rot/);
+
+      engine.togglePause(true);
+      const pauseStage = renderStage({ quiz, game, mediaUrl: (p) => p, phone });
+      const pingedPause = pauseStage.querySelectorAll('.join-team').filter((el) => el.classList.contains('ping'));
+      assert.equal(pingedPause.length, 1);
+      assert.match(pingedPause[0].textContent, /Rot/);
+    });
+  } finally {
+    await server.stop();
+    done();
+  }
+});
+
+await test('Phase 4.4 – Pausen-Screen: togglePause, Taste W & Escape, openQuestion, stageKey & renderStage', async () => {
+  const { handleKey } = await import('../src/renderer/game/keys.js');
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  const { REMOTE_ACTIONS } = engineMod;
+  const { engine, game, rot, blau, done } = engineFor();
+  const quiz = engine.quiz;
+
+  assert.equal(game.pause, false);
+  assert.ok(REMOTE_ACTIONS.has('togglePause'), 'togglePause muss in REMOTE_ACTIONS sein');
+
+  const keyNormal = stageKey(game);
+  // Taste W am Brett schaltet Pause an
+  assert.equal(handleKey(engine, { code: 'KeyW', key: 'w', repeat: false }), true);
+  assert.equal(game.pause, true);
+  const keyPause = stageKey(game);
+  assert.notEqual(keyPause, keyNormal, 'stageKey muss auf game.pause reagieren');
+
+  // Beamer vor erster Frage: „Gleich geht’s weiter …“ ohne Punktestand (da alle 0 Punkte)
+  await withFakeDom(() => {
+    const stage1 = renderStage({ quiz, game, mediaUrl: (p) => p });
+    const pauseEl = stage1.querySelector('.pause-screen');
+    assert.ok(pauseEl, 'renderStage muss .pause-screen rendern');
+    assert.match(pauseEl.textContent, /Gleich geht’s weiter/);
+    assert.doesNotMatch(pauseEl.textContent, /☕ Pause/);
+    assert.equal(pauseEl.querySelector('.pause-scores'), null);
+  });
+
+  // Escape beendet Pause
+  assert.equal(handleKey(engine, { code: 'Escape', key: 'Escape', repeat: false }), true);
+  assert.equal(game.pause, false);
+
+  // Automatisches Schließen bei openQuestion()
+  engine.togglePause(true);
+  assert.equal(game.pause, true);
+  engine.openQuestion('q1');
+  assert.equal(game.pause, false);
+  engine.next();
+  engine.judge(true);
+  engine.closeQuestion();
+
+  // Nach gespieltem Feld & Punkten > 0 + Handys: „☕ Pause“, Punktestand und QR-Code
+  game.phones = true;
+  engine.togglePause(true);
+  assert.equal(game.pause, true);
+  const keyWithScores = stageKey(game);
+  engine.award(blau, 50);
+  assert.notEqual(stageKey(game), keyWithScores, 'stageKey während Pause reagiert auf Punktestand');
+
+  await withFakeDom(() => {
+    const phone = { url: 'http://192.168.1.9:8770/', qr: '<svg></svg>', clients: { [rot]: 2 } };
+    const stage2 = renderStage({ quiz, game, mediaUrl: (p) => p, phone });
+    const pauseEl = stage2.querySelector('.pause-screen');
+    assert.ok(pauseEl);
+    assert.match(pauseEl.textContent, /☕ Pause/);
+    assert.ok(pauseEl.querySelector('.pause-scores'), 'kompakter Punktestand sichtbar bei Punkten > 0');
+    assert.ok(pauseEl.querySelector('.pause-qr'), 'QR-Code sichtbar bei aktiven Handys');
+    assert.match(pauseEl.textContent, /192\.168\.1\.9:8770/);
+  });
+
+  done();
+});
+
+await test('Phase 4.5 – Bibel-Overlay Vers-Kontext: passageText before/after, expandSource & stageKey', async () => {
+  const b = await import('../src/shared/bible.js');
+  const { REMOTE_ACTIONS } = engineMod;
+  const bible = await b.loadBible();
+
+  // 1) Micha 5,1 mit before: 1, after: 1 → bleibt bei Vers 1 vorn, hängt Vers 2 als Kontext an
+  const m1 = b.passageText(bible, 'Micha 5,1', 12, { before: 1, after: 1 });
+  assert.equal(m1.length, 1);
+  assert.equal(m1[0].title, 'Micha 5,1–2');
+  assert.deepEqual(m1[0].verses.map((v) => v.n), [1, 2]);
+  assert.equal(Boolean(m1[0].verses[0].context), false);
+  assert.equal(m1[0].verses[1].context, true);
+
+  // 2) Micha 5,2 mit before: 1, after: 1 → Verse 1, 2, 3 (1 und 3 sind context)
+  const m2 = b.passageText(bible, 'Micha 5,2', 12, { before: 1, after: 1 });
+  assert.equal(m2[0].title, 'Micha 5,1–3');
+  assert.deepEqual(m2[0].verses.map((v) => v.n), [1, 2, 3]);
+  assert.equal(m2[0].verses[0].context, true);
+  assert.equal(Boolean(m2[0].verses[1].context), false);
+  assert.equal(m2[0].verses[2].context, true);
+
+  // 3) Effektives max wächst um before + after (nichts wird abgeschnitten)
+  const lk = b.passageText(bible, 'Lukas 2,4–6', 3, { before: 1, after: 2 });
+  assert.deepEqual(lk[0].verses.map((v) => v.n), [3, 4, 5, 6, 7, 8]);
+  assert.equal(lk[0].cut, false);
+
+  // 4) engine.expandSource() + Clamping 0..5 + stageKey + REMOTE_ACTIONS + Reset bei openQuestion
+  assert.ok(REMOTE_ACTIONS.has('expandSource'));
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'Bibel', questions: [{ id: 'qb1', points: 100, prompt: 'Ort?', answer: 'Bethlehem', reference: 'Micha 5,1' }] }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('qb1');
+  assert.equal(game.current.sourceBefore, 0);
+  assert.equal(game.current.sourceAfter, 0);
+  engine.next();
+  engine.judge(true);
+  engine.toggleSource(true);
+  const k0 = stageKey(game);
+  engine.expandSource(1, 0);
+  assert.equal(game.current.sourceBefore, 1);
+  assert.equal(game.current.sourceAfter, 0);
+  const k1 = stageKey(game);
+  assert.notEqual(k1, k0, 'stageKey muss auf sourceBefore reagieren');
+  engine.expandSource(0, 10); // wird auf 5 gekappt
+  assert.equal(game.current.sourceAfter, 5);
+  assert.notEqual(stageKey(game), k1, 'stageKey muss auf sourceAfter reagieren');
+  engine.expandSource(0, 0); // Standard zurücksetzen
+  assert.equal(game.current.sourceBefore, 0);
+  assert.equal(game.current.sourceAfter, 0);
+  // Neu öffnen setzt ebenfalls zurück
+  engine.expandSource(2, 3);
+  engine.openQuestion('qb1');
+  assert.equal(game.current.sourceBefore, 0);
+  assert.equal(game.current.sourceAfter, 0);
+  engine.dispose();
+
+  // UI-Knöpfe & Übersetzungshinweis vorhanden
+  const playSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'play.js'), 'utf8');
+  assert.match(playSrc, /▲ Vers davor/);
+  assert.match(playSrc, /▼ Vers danach/);
+  assert.match(playSrc, /↺ Standard/);
+  const stageSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'game', 'stage.js'), 'utf8');
+  assert.match(stageSrc, /Übersetzung:/);
+});
+
+await test('Phase 4.6 – Moderations-Spickzettel: Inhalt, Entweder-Oder, Blitzrunden, XSS-Escaping & @media print', async () => {
+  const { renderCheatSheetHtml } = await import('../src/shared/cheatsheet.js');
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    title: 'Gemeinde-Quiz <script>alert(1)</script>',
+    categories: [
+      {
+        name: 'Bibelwissen & Mehr',
+        description: 'Spannende Fragen',
+        questions: [
+          {
+            type: 'standard',
+            points: 200,
+            prompt: 'Wer baute die Arche? <img src=x onerror=alert(2)>',
+            answer: 'Noah',
+            reference: '1. Mose 6,14',
+            bonus: { points: 100, question: 'Wie hießen seine Söhne?', answer: 'Sem, Ham & Jafet' },
+            notes: 'Achtung: <script>evil()</script>',
+          },
+          {
+            type: 'choice',
+            points: 300,
+            prompt: 'Wo wurde Jesus geboren?',
+            choice: { options: ['Nazareth', 'Bethlehem', 'Jericho', 'Kapernaum'], correct: 1 },
+            reference: 'Micha 5,1',
+          },
+        ],
+        kidsQuestions: [
+          { type: 'standard', points: 100, prompt: 'Welches Tier schluckte Jona?', answer: 'Großer Fisch' },
+        ],
+      },
+      {
+        name: 'Blitzrunde',
+        questions: [
+          {
+            type: 'blitz',
+            points: 0,
+            blitz: {
+              seconds: 45,
+              pointsPerCorrect: 50,
+              items: [
+                { q: 'Erstes Buch der Bibel?', a: '1. Mose' },
+                { q: 'Letztes Buch?', a: 'Offenbarung' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  const html = renderCheatSheetHtml(quiz, { date: new Date('2026-12-13T12:00:00Z') });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /@media print/);
+  assert.match(html, /Bibelwissen &amp; Mehr/);
+  assert.match(html, /<strong>Noah<\/strong>/);
+  assert.match(html, /1\. Mose 6,14/);
+  assert.match(html, /Sem, Ham &amp; Jafet/);
+  assert.match(html, /✔ B: Bethlehem/);
+  assert.match(html, /Kinderfragen/);
+  assert.match(html, /Großer Fisch/);
+  assert.match(html, /Blitzrunde/);
+  assert.match(html, /Erstes Buch der Bibel\?/);
+  assert.match(html, /<strong>Offenbarung<\/strong>/);
+
+  // Strenger XSS-Schutz: keine rohen <script>- oder <img>-Tags aus Benutzereingaben
+  assert.equal(html.includes('<script>'), false, 'rohes <script> darf niemals im Spickzettel erscheinen');
+  assert.equal(html.includes('<img '), false, 'rohes <img> darf niemals im Spickzettel erscheinen');
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&lt;script&gt;evil\(\)&lt;\/script&gt;/);
+
+  // Electron- & Browser-Verkabelung ohne Aufweichung von setWindowOpenHandler
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
+  assert.match(mainSrc, /ipcMain\.handle\('cheatsheet:print'/);
+  assert.match(mainSrc, /javascript:\s*false/);
+  assert.match(mainSrc, /hardenWindow\(printWin\)/);
+  const preloadSrc = fs.readFileSync(path.join(root, 'src', 'main', 'preload.cjs'), 'utf8');
+  assert.match(preloadSrc, /printCheatSheet/);
+  const editorSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'views', 'editor.js'), 'utf8');
+  assert.match(editorSrc, /Spickzettel drucken/);
+  const webSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'platform', 'web.js'), 'utf8');
+  assert.match(webSrc, /printCheatSheet/);
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

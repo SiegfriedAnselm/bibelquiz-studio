@@ -25,6 +25,7 @@ export const KEY_HELP = [
   ['E / Umschalt + E', 'Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden'],
   ['Enter / N', 'Blitzrunde: richtig / weiter'],
   ['Q', 'Handys: QR-Code zum Mitspielen auf dem Beamer ein/aus'],
+  ['W', 'Pausen- / Einlass-Screen am Beamer ein/aus'],
   ['F', 'Vollbild'],
   ['H', 'Diese Hilfe'],
 ];
@@ -47,6 +48,7 @@ export function handleKey(engine, k, hooks = {}) {
 
   if (k.code === 'Escape') {
     if (hooks.closeOverlay?.()) return true;
+    if (engine.game.pause) return engine.togglePause(false), true;
     if (engine.game.showJoin) return engine.toggleJoin(false), true;
     if (engine.game.showScores) return engine.toggleScores(false), true;
   }
@@ -150,6 +152,9 @@ export function handleKey(engine, k, hooks = {}) {
       return true;
     case 'KeyQ':
       if (onBoard) engine.toggleJoin();
+      return true;
+    case 'KeyW':
+      if (onBoard) engine.togglePause();
       return true;
     case 'KeyF':
       hooks.fullscreen?.();

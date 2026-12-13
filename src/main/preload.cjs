@@ -45,6 +45,8 @@ contextBridge.exposeInMainWorld('studio', {
 
   // Handys (Buzzer / Antworten einloggen)
   startPhones: () => ipcRenderer.invoke('phone:start'),
+  setPhoneTeamLock: (locked) => ipcRenderer.invoke('phone:set-lock', locked),
+  movePhoneClient: (clientId, teamId) => ipcRenderer.invoke('phone:move-client', clientId, teamId),
   phoneState: (view) => ipcRenderer.send('phone:state', view),
   onPhoneAction: (fn) => {
     const handler = async (_e, msg) => {
@@ -60,6 +62,10 @@ contextBridge.exposeInMainWorld('studio', {
     return () => ipcRenderer.removeListener('phone:action', handler);
   },
   onPhoneClients: listen('phone:clients'),
+  onPhoneTestBuzz: listen('phone:test-buzz'),
+
+  // Druckbarer Moderations-Spickzettel
+  printCheatSheet: (html, title) => ipcRenderer.invoke('cheatsheet:print', html, title),
 
   // Moderator-Tablet (Fernbedienung über das WLAN)
   startModerator: () => ipcRenderer.invoke('mod:start'),

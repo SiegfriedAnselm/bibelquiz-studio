@@ -73,6 +73,8 @@ Alle Medien stecken in der Datei.
 
 ## 2. Quiz bearbeiten
 
+Oben in der Editor-Leiste gibt es **🖨️ Spickzettel drucken**: erzeugt einen schwarz-weiß-druckfreundlichen Moderations-Spickzettel mit allen Kategorien, Fragen, Kinderfragen, fett gedruckten Lösungen, markierten Entweder-Oder-Antworten, Bibelstellen, Bonusfragen, Notizen und Blitzrunden-Tabellen.
+
 Links stehen die **Kategorien**: hinzufügen, umbenennen, Farbe wählen, verschieben, löschen.
 Unter dem Namen steht die **Erklärung**: ein Satz, der die Kategorie im Kategorien-Intro vorstellt
 (z. B. „Wörter aus einem Weihnachtslied erscheinen nach und nach – welches Lied ist gemeint?“).
@@ -207,6 +209,10 @@ Am Brett zeigst du ihn mit **📱 QR-Code auf dem Beamer zeigen** oder mit Taste
 Daneben steht die Adresse zum Eintippen (z. B. `192.168.178.20:8770`). Am Brett und in der Teamleiste siehst du, wie viele Handys pro Team verbunden sind.
 Fragt der Mac beim ersten Mal, ob das Programm eingehende Verbindungen annehmen darf, klickst du auf **Erlauben**.
 
+- **🔔 Test-Buzzer in der Lobby:** Solange noch keine Frage läuft, sehen die Handys unter „Gleich kommt die nächste Frage“ den Knopf **🔔 Test-Buzzer**. Beim Antippen vibriert das Handy kurz („✔ Verbindung klappt!“) und der Team-Chip pulst am Beamer (QR-Overlay, Pausen-Screen und Brett) sowie in der Moderation kurz auf – ganz ohne Punkte oder Log-Eintrag.
+- **🔒 Team-Wechsel-Sperre & Verschieben:** Jedes Handy bekommt pro Spiel eine kurze Nummer (`Gerät #1`, `#2`, …) im Header und wird nach der ersten Teamwahl fest an dieses Team gebunden (**🔒 Team-Wechsel gesperrt** ist standardmäßig an). Verklickt sich jemand, verschiebst du das Gerät am Laptop oder Moderator-Tablet unter **Verbundene Handys** per Auswahlfeld direkt ins richtige Team (oder wählst *↺ Neu wählen lassen*); das Handy springt ohne Neuladen um.
+- **Team-Sync:** Spielen mehrere Handys im selben Team mit, sehen alle Teammitglieder sofort die eingeloggte Antwort ihres eigenen Teams (auch nach Neuladen) – fremde Antworten werden niemals an andere Teams übertragen.
+
 Es gibt zwei Arten, wie die Teams antworten:
 
 - **🔔 Buzzer** (Standard bei normalen Fragen): Sobald die Frage gezeigt wird, drücken die Teams auf den großen Knopf.
@@ -297,9 +303,10 @@ Nach der Auflösung (erst richtig/falsch, dann ggf. die Antwort der Zusatzfrage)
     Mit **✨ Hinweise automatisch markieren** sucht das Programm die Hinweise auf der Seite (aus digitalem PDF-Text oder in der macOS-Desktop-App per Apple Vision OCR – inkl. Silbentrennung wie `En-gel-stim-men` und Zeilenumbrüchen) und setzt die Markierungen vor.
     ✕ an einer Markierung löscht sie. Am Beamer werden die Stellen nacheinander wie mit einem Textmarker gelb angestrichen.
   - Hochformatige Seiten erscheinen zu zweit nebeneinander, breite Ausschnitte einzeln; weitere Seiten blättert **Weiter** um. Mit ◀ ordnest du Seiten um, ✕ entfernt eine Seite (z. B. eine leere).
-- **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung).
+- **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung; die Übersetzung steht unten im Overlay).
   Standard ist die Bibelstelle der Frage. Unter *Bibelstelle zum Einblenden* kannst du eine andere angeben (z. B. „Lukas 2,8–14“, mehrere mit „;“)
   oder mit „-“ nichts zeigen. Gezeigt werden höchstens 12 Verse. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
+  Solange das Bibel-Overlay offen ist, blenden **▲ Vers davor** und **▼ Vers danach** in der Moderation (und am Tablet) bis zu je 5 zusätzliche Kontext-Verse ein (**↺ Standard** setzt zurück).
 - **Markierungen im Bibeltext:** Bei *Wörter erscheinen* (z. B. *Welches Lied?*) werden die **Hinweise**, bei *Entweder-Oder* die **richtige Möglichkeit**
   und bei allen anderen Fragen die **Antwort** (bzw. ein Zitat in „…“ daraus) automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“). Steht es in der Lutherbibel anders da, trägst du unter
   *Im Bibeltext gelb markieren* selbst ein, was markiert werden soll (ein Wort oder eine Wendung je Zeile; „-“ = nichts). Der Editor zeigt, wie viel gefunden wurde.
@@ -309,7 +316,9 @@ Nach der Auflösung (erst richtig/falsch, dann ggf. die Antwort der Zusatzfrage)
 Im Weihnachtsquiz hat jede Bibelfrage eine passende Stelle und jede Liedfrage die Noten aus dem Lieder-Ordner bzw. den Evangeliumsklängen
 (die Noten nur in der eigenen Datei, nicht in der öffentlichen Vorlage).
 
-### 📊 Punktestand und 🏆 Siegerehrung
+### 📊 Punktestand, ☕ Pause und 🏆 Siegerehrung
+
+Mit **☕ Pause** (oder Taste **W** am Brett) zeigst du einen Vollbild-Wartebildschirm für Einlass und Pausen: mit Quiz-Titel, freundlicher Überschrift („Gleich geht’s weiter …“ bzw. „☕ Pause – Gleich geht’s weiter“), kompaktem Punktestand (sobald Punkte vorhanden sind) sowie bei aktiven Handys dem QR-Code samt Team-Chips. **W**, **Esc** oder das Öffnen einer Frage beendet die Pause.
 
 Der **Punktestand** (Taste **S**) zählt die Punkte sichtbar hoch, die Teams rutschen auf ihren neuen Platz, und der Führende trägt eine 👑.
 
@@ -360,6 +369,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | E / Umschalt + E | Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden |
 | Enter / N | Blitzrunde: richtig / weiter |
 | Q | Am Brett: QR-Code zum Mitspielen mit dem Handy ein/aus |
+| W | Am Brett: Pausen- / Einlass-Screen am Beamer ein/aus |
 | F | Vollbild |
 | H | Hilfe |
 

@@ -45,7 +45,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   let selected = firstOpenCell();
   let showHelp = false;
   let beamerOpen = false;
-  let phone = null; // Handy-Server: { url, qr, clients, error }
+  let phone = null; // Handy-Server: { url, qr, clients, devices, teamLock, testPing, error }
+  let testPingTimer = null;
   let mod = null; // Moderator-Tablet (am Laptop): { url, qr, clients, error }
   let showModQr = false;
   // Live-Tipp: Eingabefelder bleiben über das Neuzeichnen hinweg erhalten (Text und Fokus)
@@ -102,15 +103,47 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   // Handys: Buzzer und eingeloggte Antworten kommen hier an; die Antwort geht ans Handy zurück
   const offPhoneAction = window.studio.onPhoneAction((msg) =>
     msg.type === 'buzz' ? engine.phoneBuzz(msg.teamId) : engine.phoneAnswer(msg.teamId, msg.text));
-  const offPhoneClients = window.studio.onPhoneClients((counts) => {
-    if (phone) phone.clients = counts || {};
+  const offPhoneClients = window.studio.onPhoneClients((payload) => {
+    if (phone) {
+      if (payload && typeof payload === 'object' && 'counts' in payload) {
+        phone.clients = payload.counts || {};
+        phone.devices = Array.isArray(payload.devices) ? payload.devices : [];
+        if (typeof payload.teamLock === 'boolean') phone.teamLock = payload.teamLock;
+      } else {
+        phone.clients = payload || {};
+      }
+    }
     update();
   });
+  const offPhoneTestBuzz = window.studio.onPhoneTestBuzz?.((info) => {
+    if (!phone || !info?.teamId) return;
+    const at = info.at || Date.now();
+    phone.testPing = { teamId: info.teamId, at };
+    clearTimeout(testPingTimer);
+    testPingTimer = setTimeout(() => {
+      if (phone?.testPing?.at === at) {
+        phone.testPing = null;
+        update();
+      }
+    }, 1300);
+    update();
+  }) || (() => {});
   // Moderator-Tablet: Knopfdrücke vom Tablet werden hier ausgeführt
   const offModCall = window.studio.onModCall(async ({ method, args }) => {
     if (method === 'openExternal') {
       await window.studio.openExternal(String(args?.[0] || ''));
       return { ok: true };
+    }
+    if (method === 'setPhoneTeamLock') {
+      const res = await window.studio.setPhoneTeamLock(Boolean(args?.[0]));
+      if (phone && typeof res?.teamLock === 'boolean') phone.teamLock = res.teamLock;
+      update();
+      return res || { ok: true };
+    }
+    if (method === 'movePhoneClient') {
+      const res = await window.studio.movePhoneClient(String(args?.[0] || ''), String(args?.[1] || ''));
+      update();
+      return res || { ok: true };
     }
     if (!REMOTE_ACTIONS.has(method)) return { ok: false, error: `Unbekannte Aktion: ${method}` };
     await engine[method](...(Array.isArray(args) ? args : []));
@@ -150,23 +183,40 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     try {
       const r = await window.studio.startPhones();
       phone = r?.unsupported
-        ? { clients: {}, error: 'Handys gehen nur mit der Desktop-App (nicht im Browser).' }
-        : { url: r.url, qr: r.qr, clients: r.clients || {}, error: r.url ? null : 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden und das Spiel neu öffnen.' };
+        ? { clients: {}, devices: [], teamLock: true, testPing: null, error: 'Handys gehen nur mit der Desktop-App (nicht im Browser).' }
+        : {
+            url: r.url,
+            qr: r.qr,
+            clients: r.clients || {},
+            devices: Array.isArray(r.devices) ? r.devices : [],
+            teamLock: r.teamLock ?? true,
+            testPing: null,
+            error: r.url ? null : 'Kein WLAN gefunden – Laptop mit einem WLAN verbinden und das Spiel neu öffnen.',
+          };
     } catch (err) {
-      phone = { clients: {}, error: `Der Handy-Server konnte nicht starten: ${err.message}` };
+      phone = { clients: {}, devices: [], teamLock: true, testPing: null, error: `Der Handy-Server konnte nicht starten: ${err.message}` };
     }
     update();
   }
-  /** Was die Bühne über die Handys wissen muss (QR-Code, verbundene Teams). */
-  const stagePhone = () => (game.phones && phone ? { url: phone.url || null, qr: phone.qr || null, clients: phone.clients, error: phone.error } : null);
+  /** Was die Bühne über die Handys wissen muss (QR-Code, verbundene Teams, Test-Ping). */
+  const stagePhone = () => (game.phones && phone
+    ? { url: phone.url || null, qr: phone.qr || null, clients: phone.clients, testPing: phone.testPing || null, error: phone.error }
+    : null);
+  /** Was das Moderator-Tablet zusätzlich über die Handys braucht (Geräteliste, Team-Sperre). */
+  const modPhone = () => (stagePhone()
+    ? { ...stagePhone(), devices: phone.devices || [], teamLock: phone.teamLock ?? true }
+    : null);
+  const isPinged = (teamId) => Boolean(game.phones && phone?.testPing?.teamId === teamId && Date.now() - phone.testPing.at < 2000);
 
   active = {
     dispose() {
+      clearTimeout(testPingTimer);
       window.removeEventListener('keydown', onKey);
       offBeamerKey();
       offBeamerClosed();
       offPhoneAction();
       offPhoneClients();
+      offPhoneTestBuzz();
       offModCall();
       offModClients();
       window.studio.phoneState(null);
@@ -196,10 +246,10 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     }
     if (!remote) {
       window.studio.broadcast({ quizId: quiz.id, quizVersion: quiz.updatedAt || '', game, phone: stagePhone() });
-      if (phone) window.studio.phoneState(phoneView(quiz, game));
+      if (phone) window.studio.phoneState(phoneView(quiz, game, { includeTeamAnswers: true }));
       // Moderator-Tablet: erst das Quiz, dann der Spielstand (der Server schickt nur Änderungen weiter)
       window.studio.modState('quiz', quiz);
-      window.studio.modState('state', { quizId: quiz.id, game, phone: stagePhone(), beamerOpen, solo, selected });
+      window.studio.modState('state', { quizId: quiz.id, game, phone: modPhone(), beamerOpen, solo, selected });
     }
     // Beim Neuzeichnen wandern Tipp- und Schätz-Felder mit; Fokus und Cursor bleiben, wo sie waren.
     const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
@@ -381,6 +431,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
               ? h('button', { onclick: () => window.studio.toggleBeamerFullscreen(), title: 'F' }, '⛶ Beamer Vollbild')
               : h('button', { class: 'primary', onclick: openBeamer }, '📽 Beamer-Fenster öffnen'),
           h('button', { class: game.showScores ? 'on' : '', onclick: () => engine.toggleScores(), title: 'S' }, '📊 Punktestand'),
+          h('button', { class: game.pause ? 'on' : '', onclick: () => engine.togglePause(), title: 'W – Pausen- / Einlass-Screen am Beamer' }, '☕ Pause'),
           h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
           h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
@@ -495,6 +546,11 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       const jokersLeft = (game.jokers || []).filter((id) => !game.played[id] && findQuestion(quiz, id));
       return [
         h('h2', {}, 'Spielbrett'),
+        game.pause
+          ? h('div', { class: 'pause-banner' },
+              h('span', {}, '☕ Pausen-Screen ist am Beamer aktiv.'),
+              h('button', { class: 'primary', onclick: () => engine.togglePause(false) }, '▶ Pause beenden (W)'))
+          : null,
         done === total.length && total.length
           ? h('div', { class: 'finale-call' },
               h('p', {}, '🎉 Alle Felder sind gespielt!'),
@@ -666,17 +722,30 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   function renderPhoneInfo() {
     if (!game.phones) return null;
     const c = phone?.clients || {};
+    const devices = Array.isArray(phone?.devices) ? phone.devices : [];
+    const locked = phone?.teamLock !== false;
+    const teamById = (id) => game.teams.find((t) => t.id === id) || null;
     return h('div', { class: 'phone-info' },
       h('h3', {}, '📱 Handys'),
       phone?.url ? h('p', {}, 'Adresse: ', h('strong', {}, phone.url)) : h('p', { class: 'warn' }, phone?.error || 'Handy-Server startet …'),
       h('ul', { class: 'small phone-teams' },
-        game.teams.map((t) => h('li', {},
+        game.teams.map((t) => h('li', { class: isPinged(t.id) ? 'ping' : '', style: { '--team': t.color } },
           h('span', { class: 'team-dot', style: { background: t.color } }),
-          ` ${t.name}: `, c[t.id] ? h('strong', {}, `${c[t.id]} Handy${c[t.id] > 1 ? 's' : ''}`) : h('span', { class: 'muted' }, 'noch keins'))),
+          ` ${t.name}: `, c[t.id] ? h('strong', {}, `${c[t.id]} Handy${c[t.id] > 1 ? 's' : ''}`) : h('span', { class: 'muted' }, 'noch keins'),
+          isPinged(t.id) ? h('span', { class: 'ping-tag' }, ' 🔔 Test!') : null)),
       ),
       h('div', { class: 'row' },
         h('button', { class: game.showJoin ? 'on' : 'primary', onclick: () => engine.toggleJoin() },
           game.showJoin ? 'QR-Code ausblenden (Q)' : '📱 QR-Code auf dem Beamer zeigen (Q)'),
+        h('button', {
+          class: locked ? 'on' : '',
+          title: 'Verhindert versehentliches oder eigenmächtiges Wechseln des Teams am Handy',
+          onclick: async () => {
+            const res = await window.studio.setPhoneTeamLock?.(!locked);
+            if (phone && typeof res?.teamLock === 'boolean') phone.teamLock = res.teamLock;
+            update();
+          },
+        }, locked ? '🔒 Team-Wechsel gesperrt' : '🔓 Team-Wechsel frei'),
         h('button', {
           onclick: async () => {
             const ok = await choose('Handys ausschalten?', 'Handys für die nächsten Fragen ausschalten?', [
@@ -687,6 +756,31 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           },
         }, 'Handys aus'),
       ),
+      devices.length
+        ? h('div', { class: 'phone-devices' },
+            h('div', { class: 'label' }, `Verbundene Handys (${devices.length})`),
+            h('ul', { class: 'phone-device-list' },
+              devices.map((d) => {
+                const t = teamById(d.teamId);
+                return h('li', { class: d.online ? '' : 'offline' },
+                  h('span', { class: 'dev-badge' }, `#${d.num}`),
+                  h('span', { class: 'team-dot', style: { background: t?.color || '#666' } }),
+                  h('span', { class: 'dev-team grow' }, t ? t.name : 'Noch kein Team', d.online ? '' : ' (getrennt)'),
+                  h('select', {
+                    'aria-label': `Gerät #${d.num} verschieben`,
+                    onchange: async (e) => {
+                      const res = await window.studio.movePhoneClient?.(d.id, e.target.value);
+                      if (res && !res.ok) notify(res.error || 'Verschieben fehlgeschlagen.', 'error');
+                    },
+                  },
+                    h('option', { value: '', selected: !d.teamId }, '↺ Neu wählen lassen'),
+                    game.teams.map((tm) => h('option', { value: tm.id, selected: tm.id === d.teamId }, tm.name)),
+                  ),
+                );
+              }),
+            ),
+          )
+        : null,
       h('p', { class: 'muted small' },
         'Laptop und Handys müssen im selben WLAN sein. Fragt der Mac beim ersten Mal nach eingehenden Verbindungen, auf „Erlauben“ klicken.'),
     );
@@ -1074,18 +1168,36 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   }
 
   function renderStepButtons(q, cur) {
-    return h('div', { class: 'step-buttons' },
-      h('button', { onclick: () => engine.back(), disabled: q.type === 'blitz' || cur.phase === 'intro' }, '◀ Zurück'),
-      h('button', { class: 'primary grow', onclick: () => engine.next() }, `${nextLabel(q, cur)}  ▶`),
-      cur.phase === 'answer' && hasBonus(q)
-        ? h('button', { class: cur.bonusAsked ? 'on' : '', onclick: () => engine.toggleBonus(), title: 'X – Zusatzfrage am Beamer zeigen/ausblenden' },
-            cur.bonusAsked ? '➕ Zusatzfrage ausblenden' : `➕ Zusatzfrage (+${q.bonus.points})`)
+    const src = questionSource(q);
+    const showBibleContext = cur.phase === 'answer' && cur.source && src.passage;
+    const before = cur.sourceBefore || 0;
+    const after = cur.sourceAfter || 0;
+    return h('div', { class: 'step-wrap' },
+      showBibleContext
+        ? h('div', { class: 'row source-context-bar' },
+            h('span', { class: 'muted small' }, '📖 Kontext:'),
+            h('button', { class: 'small-btn', disabled: before >= 5, onclick: () => engine.expandSource(1, 0) },
+              before ? `▲ Vers davor (+${before})` : '▲ Vers davor'),
+            h('button', { class: 'small-btn', disabled: after >= 5, onclick: () => engine.expandSource(0, 1) },
+              after ? `▼ Vers danach (+${after})` : '▼ Vers danach'),
+            before > 0 || after > 0
+              ? h('button', { class: 'small-btn', onclick: () => engine.expandSource(0, 0) }, '↺ Standard')
+              : null,
+          )
         : null,
-      cur.phase === 'answer' && questionSource(q).any && cur.sourceSeen
-        ? h('button', { class: cur.source ? 'on' : '', onclick: () => engine.toggleSource(), title: 'B' },
-            questionSource(q).sheet ? '🎼 Noten' : '📖 Bibelstelle')
-        : null,
-      h('button', { onclick: () => engine.closeQuestion(), title: 'Esc' }, '⌂ Brett'),
+      h('div', { class: 'step-buttons' },
+        h('button', { onclick: () => engine.back(), disabled: q.type === 'blitz' || cur.phase === 'intro' }, '◀ Zurück'),
+        h('button', { class: 'primary grow', onclick: () => engine.next() }, `${nextLabel(q, cur)}  ▶`),
+        cur.phase === 'answer' && hasBonus(q)
+          ? h('button', { class: cur.bonusAsked ? 'on' : '', onclick: () => engine.toggleBonus(), title: 'X – Zusatzfrage am Beamer zeigen/ausblenden' },
+              cur.bonusAsked ? '➕ Zusatzfrage ausblenden' : `➕ Zusatzfrage (+${q.bonus.points})`)
+          : null,
+        cur.phase === 'answer' && src.any && cur.sourceSeen
+          ? h('button', { class: cur.source ? 'on' : '', onclick: () => engine.toggleSource(), title: 'B' },
+              src.sheet ? '🎼 Noten' : '📖 Bibelstelle')
+          : null,
+        h('button', { onclick: () => engine.closeQuestion(), title: 'Esc' }, '⌂ Brett'),
+      ),
     );
   }
 
@@ -1113,7 +1225,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       ...game.teams.map((t, i) => {
         const got = awarded.filter((e) => e.teamId === t.id).reduce((n, e) => n + e.delta, 0);
         const isTurn = t.id === game.turnTeamId;
-        return h('div', { class: `team-card${isTurn ? ' turn' : ''}`, style: { '--team': t.color } },
+        const ping = isPinged(t.id);
+        return h('div', { class: `team-card${isTurn ? ' turn' : ''}${ping ? ' ping' : ''}`, style: { '--team': t.color } },
           h('div', {
             class: 'team-top', title: isTurn ? 'Dieses Team ist an der Reihe' : 'Klicken: dieses Team ist an der Reihe',
             onclick: () => engine.setTurn(t.id),
