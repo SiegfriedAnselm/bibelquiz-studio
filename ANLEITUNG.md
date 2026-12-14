@@ -82,6 +82,8 @@ So wird das Quiz gebaut:
 Für Entwickler: Der Pool liegt in `src/shared/pool/`. `kategorien.js` hat je Kategorie einen Abschnitt – neue Fragen
 einfach dort anhängen; sonstige Fragen kommen nach `extra.js`. Die Fragen der Vorlagen holt `node scripts/make-pool.mjs`
 nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen – `npm test` meldet es sonst).
+`node scripts/pruefe-pool.mjs` prüft neue Fragen gegen die eingebaute Lutherbibel 1912: Ist die Bibelstelle vorhanden,
+und steht ein Stichwort der Antwort (bzw. die Zahl beim Schätzen) im Text? Mit `-v` zeigt es zu jeder Frage den Bibeltext.
 
 **Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel, darunter *Entweder-Oder*
