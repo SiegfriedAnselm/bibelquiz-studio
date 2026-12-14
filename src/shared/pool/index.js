@@ -196,6 +196,18 @@ function makeUsed() {
   return {
     free: (e) => keys(e).every((k) => !seen.has(k)),
     take: (e) => keys(e).forEach((k) => seen.add(k)),
+    /** Wie viele Fragen aus `list` passen noch zusammen ins Quiz (gleiche Antworten zählen nur einmal)? */
+    count: (list) => {
+      const trial = new Set(seen);
+      let n = 0;
+      for (const e of list) {
+        const k = keys(e);
+        if (k.some((x) => trial.has(x))) continue;
+        k.forEach((x) => trial.add(x));
+        n++;
+      }
+      return n;
+    },
   };
 }
 
@@ -215,7 +227,7 @@ function pickLadder(list, used, size = FULL) {
   return picks.sort((a, b) => a.level - b.level);
 }
 
-const available = (list, used) => list.filter((e) => used.free(e)).length;
+const available = (list, used) => used.count(list);
 
 /** Frage aus einem Pool-Eintrag bauen; Entweder-Oder-Möglichkeiten werden gemischt. */
 function toQuestion(e, points, rnd) {
