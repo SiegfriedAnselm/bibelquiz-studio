@@ -59,6 +59,8 @@ button.cell:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.
 .cell.empty { background: #0c0c0c; }
 .cell.played { background: #151515; color: #333; text-shadow: none; cursor: default; pointer-events: none; }
 button.cell.played:disabled { opacity: 1; }
+.cell.played.reopenable { pointer-events: auto; cursor: pointer; }
+.cell.played.reopenable:hover .cell-label { opacity: 0.7; }
 .cell.played .cell-label { opacity: 0.35; }
 .cell.selected { outline: 0.6cqh solid #fff; outline-offset: -0.6cqh; z-index: 2; transform: scale(1.04); }
 .cell.kids {
