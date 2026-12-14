@@ -2,6 +2,7 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import { createQuiz, createCategory } from '../../shared/model.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz } from '../../shared/transfer.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
+import { generateTopicQuiz, topicCounts } from '../../shared/pool/index.js';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -16,6 +17,24 @@ export async function showHome(root) {
     await addDefaultSounds(window.studio, quiz);
     await window.studio.saveQuiz(quiz);
     location.hash = `edit/${quiz.id}`;
+  }
+
+  /** Dialog „Quiz nach Thema“: Themen wählen, Quiz aus dem Fragenpool erzeugen und im Editor öffnen. */
+  async function topicQuiz() {
+    const options = await chooseTopics();
+    if (!options) return;
+    try {
+      const { quiz, stats } = generateTopicQuiz(options);
+      await window.studio.saveQuiz(quiz);
+      await addDefaultSounds(window.studio, quiz);
+      await window.studio.saveQuiz(quiz);
+      notify(`„${quiz.title}“ erstellt: ${stats.categories} Kategorien, ${stats.questions} Fragen` +
+        (stats.kids ? `, ${stats.kids} Kinderfragen` : '') + '. Bitte im Editor kurz durchsehen.', 'ok');
+      location.hash = `edit/${quiz.id}`;
+    } catch (err) {
+      console.error(err);
+      notify(`Quiz konnte nicht erstellt werden: ${err.message}`, 'error');
+    }
   }
 
   async function importFile() {
@@ -94,6 +113,7 @@ export async function showHome(root) {
         ),
         h('div', { class: 'actions' },
           h('button', { onclick: importFile }, '⇪ Quiz importieren …'),
+          h('button', { onclick: topicQuiz, title: 'Fertiges Quiz aus dem Fragenpool zu einem Thema zusammenstellen' }, '✨ Quiz nach Thema'),
           h('button', { class: 'primary', onclick: newQuiz }, '+ Neues Quiz'),
         ),
       ),
@@ -131,4 +151,64 @@ export async function showHome(root) {
       ),
     ),
   );
+}
+
+/** Auswahl für „Quiz nach Thema“. Liefert { topics, maxCategories, kids, title } oder null (abgebrochen). */
+export function chooseTopics() {
+  return new Promise((resolve) => {
+    const selected = new Set();
+    const close = (value) => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close(null);
+      }
+    };
+    const create = h('button', { class: 'primary', disabled: true, onclick: () => close({
+      topics: [...selected],
+      maxCategories: Number(catSelect.value),
+      kids: kidsBox.checked,
+      title: titleInput.value,
+      seed: Date.now(),
+    }) }, '✨ Quiz erstellen');
+    const chips = topicCounts().map((t) => {
+      const chip = h('button', { class: 'topic-chip', type: 'button', 'aria-pressed': 'false', onclick: () => {
+        if (selected.has(t.id)) selected.delete(t.id);
+        else selected.add(t.id);
+        chip.classList.toggle('on', selected.has(t.id));
+        chip.setAttribute('aria-pressed', String(selected.has(t.id)));
+        create.disabled = selected.size === 0;
+      } },
+      h('span', { class: 'topic-icon' }, t.icon),
+      h('span', { class: 'grow' }, t.label),
+      h('span', { class: 'muted small' }, String(t.count)));
+      return chip;
+    });
+    const catSelect = h('select', {}, [3, 4, 5, 6, 7, 8].map((n) => h('option', { value: String(n), selected: n === 6 }, `${n} Kategorien`)));
+    const kidsBox = h('input', { type: 'checkbox', checked: true });
+    const titleInput = h('input', { type: 'text', placeholder: 'Titel (leer = „Bibelquiz: Thema“)' });
+    const overlay = h('div', { class: 'modal-overlay' },
+      h('div', { class: 'modal topic-modal', role: 'dialog' },
+        h('h2', {}, '✨ Quiz nach Thema'),
+        h('p', {}, 'Wähle ein oder mehrere Themen. Das Quiz wird aus fertigen Fragen zusammengestellt (100–500 Punkte je Kategorie) – danach kannst du im Editor alles ändern. Die Zahl zeigt, wie viele Fragen es zum Thema gibt.'),
+        h('div', { class: 'topic-grid' }, chips),
+        h('div', { class: 'topic-options' },
+          catSelect,
+          h('label', { class: 'parents-toggle' }, kidsBox, 'Kinderfragen mitnehmen'),
+          titleInput,
+        ),
+        h('div', { class: 'modal-buttons' },
+          h('button', { onclick: () => close(null) }, 'Abbrechen'),
+          create,
+        ),
+      ),
+    );
+    window.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+    chips[0]?.focus();
+  });
 }
