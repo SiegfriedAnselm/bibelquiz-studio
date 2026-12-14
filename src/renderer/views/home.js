@@ -2,7 +2,8 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import { createQuiz, createCategory } from '../../shared/model.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz } from '../../shared/transfer.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
-import { generateQuiz, topicCounts, themeCount } from '../../shared/pool/index.js';
+// Der Fragenpool ist groß (über 200 KB) – erst laden, wenn „Quiz nach Thema“ geöffnet wird.
+const loadPool = () => import('../../shared/pool/index.js');
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -21,10 +22,18 @@ export async function showHome(root) {
 
   /** Dialog „Quiz nach Thema“: Thema eingeben, Anzahl der Kategorien wählen, Quiz aus dem Fragenpool erzeugen. */
   async function topicQuiz() {
-    const options = await chooseTopics();
+    let pool;
+    try {
+      pool = await loadPool();
+    } catch (err) {
+      console.error(err);
+      notify(`Fragenpool konnte nicht geladen werden: ${err.message}`, 'error');
+      return;
+    }
+    const options = await chooseTopics(pool);
     if (!options) return;
     try {
-      const { quiz, stats } = generateQuiz(options);
+      const { quiz, stats } = pool.generateQuiz(options);
       await window.studio.saveQuiz(quiz);
       await addDefaultSounds(window.studio, quiz);
       await window.studio.saveQuiz(quiz);
@@ -158,7 +167,7 @@ export async function showHome(root) {
 }
 
 /** Auswahl für „Quiz nach Thema“. Liefert { theme, themed, total, kids, title, seed } oder null (abgebrochen). */
-export function chooseTopics() {
+export function chooseTopics({ topicCounts, themeCount }) {
   return new Promise((resolve) => {
     const close = (value) => {
       overlay.remove();
@@ -202,7 +211,8 @@ export function chooseTopics() {
     for (const el of [themeInput, themedInput, totalInput]) el.addEventListener('input', update);
     themeInput.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
 
-    const suggestions = topicCounts().map((t) =>
+    const topics = topicCounts();
+    const suggestions = topics.map((t) =>
       h('button', { class: 'topic-chip', type: 'button', onclick: () => {
         themeInput.value = t.id === 'alle' ? 'Querbeet' : t.label;
         update();
@@ -218,7 +228,7 @@ export function chooseTopics() {
         h('p', {}, 'Gib ein beliebiges Thema ein – oder tippe einen Vorschlag an. Ein Teil der Kategorien wird mit Fragen zum Thema gefüllt, ' +
           'der Rest Querbeet durch die Bibel (wie beim Weihnachtsquiz). Danach kannst du im Editor alles ändern.'),
         h('label', { class: 'topic-field' }, h('span', {}, 'Thema'), themeInput),
-        h('datalist', { id: 'topic-list' }, topicCounts().map((t) => h('option', { value: t.label }))),
+        h('datalist', { id: 'topic-list' }, topics.map((t) => h('option', { value: t.label }))),
         h('div', { class: 'topic-grid' }, suggestions),
         h('div', { class: 'topic-options' },
           h('label', { class: 'topic-field' }, h('span', {}, 'Kategorien zum Thema'), themedInput),

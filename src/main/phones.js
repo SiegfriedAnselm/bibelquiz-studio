@@ -181,7 +181,12 @@ export class PhoneServer {
     this.deviceNums.clear();
     this.nextDeviceNum = 1;
     this.gameId = null;
-    if (this.server) await new Promise((r) => this.server.close(r));
+    if (this.server) {
+      const closed = new Promise((r) => this.server.close(r));
+      // Ruhende Keep-Alive-Verbindungen der Handys sofort trennen – sonst wartet close() bis zu 5 Sekunden.
+      this.server.closeAllConnections?.();
+      await closed;
+    }
     this.server = null;
     this.startPromise = null;
     this.port = null;
