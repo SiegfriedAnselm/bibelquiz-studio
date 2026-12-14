@@ -2410,7 +2410,7 @@ await test('Phase 2B.3 – Service Worker: Timeout, Captive-Portal-Schutz, Root-
         },
       },
       self: {
-        location: { origin: 'https://quiz.example' },
+        location: new URL('https://quiz.example/sw.js'),
         registration: { scope: 'https://quiz.example/' },
         skipWaiting: async () => {},
         clients: { claim: async () => {} },
@@ -3851,6 +3851,199 @@ await test('Hotfix 3 – Bibeltext-Markierung für Zusatzfragen & Klammer-Altern
   });
 
   engine.dispose();
+});
+
+await test('Optimierung 1–3 – Service Worker: vollständige Vorab-Liste, schneller Start bei hängendem Netz, nur ein Worker', async () => {
+  const vm = await import('node:vm');
+  const swSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'sw.js'), 'utf8');
+
+  // 1) Vorab-Liste: jede Programmdatei der Browser-Version steht drin, und jeder Eintrag existiert
+  const listMatch = swSrc.match(/const PRECACHE = \[([\s\S]*?)\];/);
+  assert.ok(listMatch, 'PRECACHE-Liste fehlt');
+  const listed = [...listMatch[1].matchAll(/'([^']*)'/g)].map((m) => m[1]);
+  for (const rel of listed) assert.ok(fs.existsSync(path.join(root, rel)), `PRECACHE-Eintrag fehlt auf der Platte: ${rel}`);
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? walk(path.join(dir, d.name)) : [path.relative(root, path.join(dir, d.name)).split(path.sep).join('/')]);
+  const notNeeded = new Set(['src/renderer/sw.js', 'src/renderer/remote.html', 'src/renderer/remote.js']); // Tablet läuft über den Laptop-Server
+  const files = [...walk(path.join(root, 'src', 'renderer')), ...walk(path.join(root, 'src', 'shared'))]
+    .filter((f) => !notNeeded.has(f) && !/vendor\/pdfjs\/(LICENSE|README\.txt)$/.test(f) && !/\.DS_Store$/.test(f));
+  for (const f of files) assert.ok(listed.includes(f), `Programmdatei fehlt in PRECACHE (sw.js): ${f}`);
+  assert.ok(listed.includes('src/shared/bibel/luther1912.js'), 'Bibel muss offline verfügbar sein');
+
+  // Testumgebung für sw.js (wie in Phase 2B.3, plus install/message und Zeitsteuerung)
+  function runSw({ fetchImpl, cachedMap = new Map(), location = 'https://quiz.example/sw.js' }) {
+    const listeners = {};
+    const puts = [];
+    const cacheObj = {
+      async put(req, res) { const key = typeof req === 'string' ? req : req.url; puts.push(key); cachedMap.set(key, res); },
+      async match(req) { return cachedMap.get(typeof req === 'string' ? req : req.url) || undefined; },
+    };
+    const sandbox = {
+      URL, Request, Response, Headers, AbortController, setTimeout, clearTimeout, fetch: fetchImpl,
+      caches: {
+        async open() { return cacheObj; },
+        async keys() { return []; },
+        async delete() { return true; },
+        async match(req) { return cachedMap.get(typeof req === 'string' ? req : req.url) || null; },
+      },
+      self: {
+        location: new URL(location),
+        registration: { scope: new URL('./', location).href },
+        skipWaiting: async () => {},
+        clients: { claim: async () => {} },
+        addEventListener(type, fn) { listeners[type] = fn; },
+      },
+    };
+    vm.runInNewContext(swSrc, sandbox);
+    const waits = [];
+    return {
+      puts, cachedMap, waits,
+      triggerFetch(req) {
+        let promise;
+        listeners.fetch({ request: req, respondWith(p) { promise = p; }, waitUntil(p) { waits.push(p); } });
+        return promise;
+      },
+      async install() { let p; listeners.install({ waitUntil(x) { p = x; } }); return p; },
+      async message(data) { let p; listeners.message({ data, waitUntil(x) { p = x; } }); await p; },
+    };
+  }
+  const res = ({ url, ct = 'text/javascript', body = '//', etag = null }) => {
+    const headers = new Headers({ 'content-type': ct });
+    if (etag) headers.set('etag', etag);
+    const r = { ok: true, status: 200, type: 'basic', redirected: false, url, headers, async text() { return body; } };
+    r.clone = () => res({ url, ct, body, etag });
+    return r;
+  };
+
+  // 2) Hängendes Netz: erste Datei wartet auf den Timeout, alle weiteren kommen sofort aus dem Zwischenspeicher
+  const appJs = 'https://quiz.example/src/renderer/app.js';
+  const domJs = 'https://quiz.example/src/renderer/dom.js';
+  const swHang = runSw({
+    fetchImpl: () => Promise.reject(new DOMException('Aborted', 'AbortError')),
+    cachedMap: new Map([[appJs, res({ url: appJs, body: '// app' })], [domJs, res({ url: domJs, body: '// dom' })]]),
+  });
+  assert.equal(await (await swHang.triggerFetch(new Request(appJs))).text(), '// app');
+  assert.equal(swHang.waits.length, 0, 'erste Anfrage fragt das Netz direkt');
+  // Derselbe Worker merkt sich "Netz hängt": die nächste Datei kommt sofort aus dem Zwischenspeicher
+  const started = Date.now();
+  assert.equal(await (await swHang.triggerFetch(new Request(domJs))).text(), '// dom');
+  assert.ok(Date.now() - started < 500, 'darf bei hängendem Netz nicht auf den Timeout warten');
+  assert.equal(swHang.waits.length, 1, 'im Hintergrund wird trotzdem beim Server nachgefragt');
+  await Promise.allSettled(swHang.waits);
+
+  // 3) Installieren: alle kleinen Dateien landen im Zwischenspeicher (höchstens 4 Downloads gleichzeitig);
+  //    Bibel und pdf.js kommen erst mit der Nachricht 'precache' nach dem Start; Unverändertes wird nicht neu geschrieben
+  const large = ['src/shared/bibel/luther1912.js', 'src/renderer/vendor/pdfjs/pdf.min.mjs', 'src/renderer/vendor/pdfjs/pdf.worker.min.mjs'];
+  let running = 0;
+  let maxRunning = 0;
+  const okFetch = async (req) => {
+    running++; maxRunning = Math.max(maxRunning, running);
+    await new Promise((r) => setTimeout(r, 2));
+    running--;
+    const url = req.url;
+    const isPage = url.endsWith('/') || url.endsWith('.html');
+    return res({ url, ct: isPage ? 'text/html' : 'text/javascript', body: isPage ? '<title>Bibelquiz-Studio</title>' : '//', etag: '"v1"' });
+  };
+  const swInstall = runSw({ fetchImpl: okFetch });
+  await swInstall.install();
+  const abs = (rel) => new URL(rel, 'https://quiz.example/').href;
+  for (const rel of listed) assert.equal(swInstall.cachedMap.has(abs(rel)), !large.includes(rel), `install: ${rel}`);
+  assert.ok(swInstall.cachedMap.has('https://quiz.example/'), 'Startadresse wird vorab gespeichert');
+  assert.ok(maxRunning <= 4, `zu viele gleichzeitige Downloads: ${maxRunning}`);
+  await swInstall.message('precache');
+  for (const rel of large) assert.ok(swInstall.cachedMap.has(abs(rel)), `nach dem Start nachgeladen: ${rel}`);
+  const before = swInstall.puts.length;
+  await swInstall.message('precache');
+  assert.equal(swInstall.puts.length, before, 'unveränderte Dateien (Bibel 4 MB) nicht erneut schreiben');
+
+  // Installation bei hängendem Netz schlägt fehl → die alte Version samt Zwischenspeicher bleibt aktiv
+  let attempts = 0;
+  const swFail = runSw({ fetchImpl: async (req) => {
+    attempts++;
+    if (req.url.endsWith('app.js')) throw new DOMException('Aborted', 'AbortError');
+    return okFetch(req);
+  } });
+  await assert.rejects(swFail.install(), /unvollständig/);
+  assert.ok(attempts < listed.length, 'nach dem ersten Netzfehler keine weiteren Downloads starten');
+
+  // Captive-Portal (200 mit fremdem HTML): gilt als "Netz hängt", nächste Datei kommt sofort aus dem Speicher
+  const swPortal = runSw({
+    fetchImpl: async () => res({ url: appJs, ct: 'text/html', body: '<html>WLAN-Anmeldung</html>' }),
+    cachedMap: new Map([[appJs, res({ url: appJs, body: '// app' })], [domJs, res({ url: domJs, body: '// dom' })]]),
+  });
+  assert.equal(await (await swPortal.triggerFetch(new Request(appJs))).text(), '// app');
+  await swPortal.triggerFetch(new Request(domJs));
+  assert.equal(swPortal.waits.length, 1, 'zweite Datei: aus dem Speicher, eine Hintergrund-Nachfrage');
+  await swPortal.triggerFetch(new Request(domJs));
+  assert.equal(swPortal.waits.length, 1, 'nur eine Hintergrund-Nachfrage zur Zeit');
+  await Promise.allSettled(swPortal.waits);
+
+  // Auch wenn nur src/renderer/sw.js registriert ist, zeigt die Liste auf den Hauptordner
+  const swInner = runSw({ location: 'https://quiz.example/src/renderer/sw.js', fetchImpl: okFetch });
+  await swInner.install();
+  assert.ok(swInner.cachedMap.has('https://quiz.example/src/shared/model.js'));
+
+  // 4) app.js: alte Registrierung unter src/renderer/ wird abgemeldet; Ansichten werden erst bei Bedarf geladen
+  const appSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'app.js'), 'utf8');
+  assert.match(appSrc, /getRegistrations\(\)/);
+  assert.match(appSrc, /\.unregister\(\)/);
+  assert.match(appSrc, /other\.scope\.startsWith\(reg\.scope\)/, 'nur engere Bereiche unterhalb des Root-Workers abmelden');
+  assert.match(appSrc, /postMessage\('precache'\)/);
+  assert.match(appSrc, /seq !== routeSeq/, 'schneller Wechsel: veraltete Ansicht nicht mehr anzeigen');
+  for (const v of ['editor', 'play', 'setup', 'beamer']) {
+    assert.ok(!new RegExp(`^import .*views/${v}\\.js`, 'm').test(appSrc), `${v}.js soll erst bei Bedarf geladen werden`);
+  }
+});
+
+await test('Optimierung 4 – Gespielte Felder lassen sich in der Moderation bewusst wieder freigeben', async () => {
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  const { createGame, GameEngine, REMOTE_ACTIONS } = await import('../src/renderer/game/engine.js');
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    categories: [{ name: 'Kat A', questions: [{ id: 'a1', points: 100, answer: '1' }, { id: 'a2', points: 200, answer: '2' }] }],
+  });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('a1'); engine.next(); engine.judge(true); engine.closeQuestion();
+  assert.equal(game.played.a1, true);
+
+  await withFakeDom(() => {
+    const opened = [];
+    const reopened = [];
+    const stage = renderStage({ quiz, game, mediaUrl: (p) => p, onCellClick: (id) => opened.push(id), onPlayedClick: (id) => reopened.push(id) });
+    const played = stage.querySelectorAll('button').find((b) => b.classList.contains('played'));
+    assert.ok(played.classList.contains('reopenable'));
+    assert.ok(!played.disabled, 'mit onPlayedClick ist das gespielte Feld anklickbar');
+    played._listeners.click[0]();
+    assert.deepEqual(reopened, ['a1']);
+    assert.deepEqual(opened, [], 'gespieltes Feld öffnet die Frage nicht direkt');
+    // Beamer (ohne Klick-Handler) bleibt unverändert
+    const beamer = renderStage({ quiz, game, mediaUrl: (p) => p });
+    assert.equal(beamer.querySelectorAll('button').length, 0);
+  });
+
+  const scoreBefore = JSON.stringify(game.log);
+  engine.setPlayed('a1', false);
+  assert.ok(!game.played.a1);
+  assert.equal(JSON.stringify(game.log), scoreBefore, 'Punkte bleiben beim Freigeben erhalten');
+  engine.openQuestion('a1');
+  assert.equal(game.current?.qid, 'a1');
+  assert.ok(REMOTE_ACTIONS.has('setPlayed'), 'Tablet darf Felder freigeben');
+  const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'stage.css'), 'utf8');
+  assert.match(css, /\.cell\.played\.reopenable\s*\{[^}]*pointer-events:\s*auto/);
+  engine.dispose();
+});
+
+await test('Optimierung 5 – Beispiel-Melodie als MP3 (kleinere Vorlage)', () => {
+  const quizJson = JSON.parse(fs.readFileSync(path.join(root, 'templates', 'beispielquiz', 'quiz.json'), 'utf8'));
+  const media = collectMedia(normalizeQuiz(quizJson));
+  assert.ok(media.includes('media/beispiel-melodie.mp3'));
+  for (const rel of media) assert.ok(fs.existsSync(path.join(root, 'templates', 'beispielquiz', rel)), `fehlt: ${rel}`);
+  const size = fs.statSync(path.join(root, 'templates', 'beispielquiz', 'media', 'beispiel-melodie.mp3')).size;
+  assert.ok(size < 150_000, `MP3 zu groß: ${size}`);
+  assert.ok(!fs.existsSync(path.join(root, 'templates', 'beispielquiz', 'media', 'beispiel-melodie.wav')));
 });
 
 // ---------------------------------------------------------------- Fragenpool & Quiz nach Thema

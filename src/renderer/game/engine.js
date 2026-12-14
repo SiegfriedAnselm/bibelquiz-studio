@@ -1326,7 +1326,7 @@ export const REMOTE_ACTIONS = new Set([
   'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
-  'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust',
+  'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust', 'setPlayed',
 ]);
 
 /** Nur lesende Abfragen – die rechnet das Tablet selbst aus dem gespiegelten Spielstand. */

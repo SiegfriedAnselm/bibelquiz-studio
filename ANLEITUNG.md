@@ -5,6 +5,8 @@ Mit dem Bibelquiz-Studio erstellst du ein Quiz im Jeopardy-Stil, spielst es übe
 - **Programm (Mac/Windows):** `npm install`, danach `npm start`. Ein Installer folgt später.
 - **Im Browser:** https://siegfriedanselm.github.io/bibelquiz-studio/ (am besten Chrome oder Edge).
   Die Quizze liegen dann nur in diesem Browser auf diesem Rechner, deshalb regelmäßig exportieren.
+  Nach dem ersten Öffnen mit Internet funktioniert die Browser-Version auch **offline** – samt Bibeltext und
+  PDF-Noten. Hängt das WLAN vor Ort, startet sie nach wenigen Sekunden aus dem Zwischenspeicher.
 
 <details>
 <summary><b>Windows: Das Programm startet nicht</b></summary>
@@ -184,6 +186,9 @@ Alles wird automatisch gespeichert.
      bewertet werden muss, blendet sich unten rechts eine kleine Leiste mit **✔ Richtig / ✘ Falsch** (bzw. Teams ankreuzen)
      ein – so geht das Bewerten auch mit der Maus. Bis zur Antwort ist sie blass, mit der Antwort deutlich sichtbar.
 6. Der Spielstand wird laufend gespeichert. Nach einem Absturz oder Neustart bietet das Programm **Fortsetzen** an.
+7. Gespielte Felder sind am Brett gesperrt. Wurde ein Feld aus Versehen geöffnet, in der Moderation (Laptop oder Tablet)
+   auf das graue Feld klicken und **Freigeben** bestätigen – danach lässt es sich noch einmal spielen.
+   Schon vergebene Punkte bleiben dabei stehen; falls nötig mit **↶** (Taste **Z**) zurücknehmen.
 
 ### Richtig oder falsch?
 

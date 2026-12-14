@@ -45,7 +45,7 @@
       "color": "#00A651",
       "description": "Ihr hört nur ein paar Sekunden – welches Lied ist das?",
       "questions": [
-        { "id": "q_oh1", "type": "audio", "points": 200, "prompt": "Welches Lied ist das?", "audio": { "file": "media/beispiel-melodie.wav", "start": 0, "stages": [2, 4, 8] }, "answer": "Beispiel-Melodie", "notes": "Nur ein Beispiel: Im Editor eine eigene MP3 hochladen, Startstelle und Ausschnittlängen festlegen." }
+        { "id": "q_oh1", "type": "audio", "points": 200, "prompt": "Welches Lied ist das?", "audio": { "file": "media/beispiel-melodie.mp3", "start": 0, "stages": [2, 4, 8] }, "answer": "Beispiel-Melodie", "notes": "Nur ein Beispiel: Im Editor eine eigene MP3 hochladen, Startstelle und Ausschnittlängen festlegen." }
       ],
       "kidsQuestions": []
     },
