@@ -2,7 +2,7 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import { createQuiz, createCategory } from '../../shared/model.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz } from '../../shared/transfer.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
-import { generateTopicQuiz, topicCounts } from '../../shared/pool/index.js';
+import { generateQuiz, topicCounts, themeCount } from '../../shared/pool/index.js';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -19,17 +19,21 @@ export async function showHome(root) {
     location.hash = `edit/${quiz.id}`;
   }
 
-  /** Dialog „Quiz nach Thema“: Themen wählen, Quiz aus dem Fragenpool erzeugen und im Editor öffnen. */
+  /** Dialog „Quiz nach Thema“: Thema eingeben, Anzahl der Kategorien wählen, Quiz aus dem Fragenpool erzeugen. */
   async function topicQuiz() {
     const options = await chooseTopics();
     if (!options) return;
     try {
-      const { quiz, stats } = generateTopicQuiz(options);
+      const { quiz, stats } = generateQuiz(options);
       await window.studio.saveQuiz(quiz);
       await addDefaultSounds(window.studio, quiz);
       await window.studio.saveQuiz(quiz);
       notify(`„${quiz.title}“ erstellt: ${stats.categories} Kategorien, ${stats.questions} Fragen` +
         (stats.kids ? `, ${stats.kids} Kinderfragen` : '') + '. Bitte im Editor kurz durchsehen.', 'ok');
+      if (stats.themed < options.themed) {
+        notify(`Zum Thema „${options.theme}“ gab es nur Fragen für ${stats.themed} von ${options.themed} Kategorien – ` +
+          'der Rest ist Querbeet. Mehr Fragen zum Thema kann Claude in den Fragenpool schreiben.', 'error');
+      }
       location.hash = `edit/${quiz.id}`;
     } catch (err) {
       console.error(err);
@@ -153,10 +157,9 @@ export async function showHome(root) {
   );
 }
 
-/** Auswahl für „Quiz nach Thema“. Liefert { topics, maxCategories, kids, title } oder null (abgebrochen). */
+/** Auswahl für „Quiz nach Thema“. Liefert { theme, themed, total, kids, title, seed } oder null (abgebrochen). */
 export function chooseTopics() {
   return new Promise((resolve) => {
-    const selected = new Set();
     const close = (value) => {
       overlay.remove();
       window.removeEventListener('keydown', onKey, true);
@@ -168,39 +171,62 @@ export function chooseTopics() {
         close(null);
       }
     };
-    const create = h('button', { class: 'primary', disabled: true, onclick: () => close({
-      topics: [...selected],
-      maxCategories: Number(catSelect.value),
-      kids: kidsBox.checked,
-      title: titleInput.value,
-      seed: Date.now(),
-    }) }, '✨ Quiz erstellen');
-    const chips = topicCounts().map((t) => {
-      const chip = h('button', { class: 'topic-chip', type: 'button', 'aria-pressed': 'false', onclick: () => {
-        if (selected.has(t.id)) selected.delete(t.id);
-        else selected.add(t.id);
-        chip.classList.toggle('on', selected.has(t.id));
-        chip.setAttribute('aria-pressed', String(selected.has(t.id)));
-        create.disabled = selected.size === 0;
+    const number = (value, min, max) => h('input', { type: 'number', value: String(value), min: String(min), max: String(max), inputmode: 'numeric' });
+    const themeInput = h('input', { type: 'text', placeholder: 'z. B. Weihnachten, Mose, Wunder, David …', list: 'topic-list' });
+    const themedInput = number(2, 0, 12);
+    const totalInput = number(8, 1, 12);
+    const kidsBox = h('input', { type: 'checkbox', checked: true });
+    const titleInput = h('input', { type: 'text', placeholder: 'Titel (leer = „Bibelquiz: Thema“)' });
+    const info = h('p', { class: 'small topic-info' });
+    const create = h('button', { class: 'primary', onclick: submit }, '✨ Quiz erstellen');
+
+    function values() {
+      const total = Math.max(1, Math.min(12, Number(totalInput.value) || 8));
+      const themed = Math.max(0, Math.min(total, Number(themedInput.value) || 0));
+      return { theme: themeInput.value.trim(), themed, total };
+    }
+    function update() {
+      const { theme, themed, total } = values();
+      const count = themeCount(theme);
+      const rest = total - themed;
+      info.textContent = !theme
+        ? (themed ? 'Bitte ein Thema eingeben – oder „Kategorien zum Thema“ auf 0 für ein reines Querbeet-Quiz.' : `${total} Kategorien Querbeet durch die Bibel.`)
+        : `${count} passende Fragen im Pool. ${themed} Kategorien zum Thema, ${rest} Querbeet.` +
+          (count < themed * 4 ? ' Für so viele Themen-Kategorien reicht es vermutlich nicht – der Rest wird dann Querbeet.' : '');
+      create.disabled = themed > 0 && !theme;
+    }
+    function submit() {
+      if (create.disabled) return;
+      close({ ...values(), kids: kidsBox.checked, title: titleInput.value, seed: Date.now() });
+    }
+    for (const el of [themeInput, themedInput, totalInput]) el.addEventListener('input', update);
+    themeInput.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
+
+    const suggestions = topicCounts().map((t) =>
+      h('button', { class: 'topic-chip', type: 'button', onclick: () => {
+        themeInput.value = t.id === 'alle' ? 'Querbeet' : t.label;
+        update();
+        themeInput.focus();
       } },
       h('span', { class: 'topic-icon' }, t.icon),
       h('span', { class: 'grow' }, t.label),
-      h('span', { class: 'muted small' }, String(t.count)));
-      return chip;
-    });
-    const catSelect = h('select', {}, [3, 4, 5, 6, 7, 8].map((n) => h('option', { value: String(n), selected: n === 6 }, `${n} Kategorien`)));
-    const kidsBox = h('input', { type: 'checkbox', checked: true });
-    const titleInput = h('input', { type: 'text', placeholder: 'Titel (leer = „Bibelquiz: Thema“)' });
+      h('span', { class: 'muted small' }, String(t.count))));
+
     const overlay = h('div', { class: 'modal-overlay' },
       h('div', { class: 'modal topic-modal', role: 'dialog' },
         h('h2', {}, '✨ Quiz nach Thema'),
-        h('p', {}, 'Wähle ein oder mehrere Themen. Das Quiz wird aus fertigen Fragen zusammengestellt (100–500 Punkte je Kategorie) – danach kannst du im Editor alles ändern. Die Zahl zeigt, wie viele Fragen es zum Thema gibt.'),
-        h('div', { class: 'topic-grid' }, chips),
+        h('p', {}, 'Gib ein beliebiges Thema ein – oder tippe einen Vorschlag an. Ein Teil der Kategorien wird mit Fragen zum Thema gefüllt, ' +
+          'der Rest Querbeet durch die Bibel (wie beim Weihnachtsquiz). Danach kannst du im Editor alles ändern.'),
+        h('label', { class: 'topic-field' }, h('span', {}, 'Thema'), themeInput),
+        h('datalist', { id: 'topic-list' }, topicCounts().map((t) => h('option', { value: t.label }))),
+        h('div', { class: 'topic-grid' }, suggestions),
         h('div', { class: 'topic-options' },
-          catSelect,
+          h('label', { class: 'topic-field' }, h('span', {}, 'Kategorien zum Thema'), themedInput),
+          h('label', { class: 'topic-field' }, h('span', {}, 'Kategorien insgesamt'), totalInput),
           h('label', { class: 'parents-toggle' }, kidsBox, 'Kinderfragen mitnehmen'),
-          titleInput,
         ),
+        h('div', { class: 'topic-options' }, titleInput),
+        info,
         h('div', { class: 'modal-buttons' },
           h('button', { onclick: () => close(null) }, 'Abbrechen'),
           create,
@@ -209,6 +235,7 @@ export function chooseTopics() {
     );
     window.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
-    chips[0]?.focus();
+    update();
+    themeInput.focus();
   });
 }

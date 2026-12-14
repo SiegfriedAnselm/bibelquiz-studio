@@ -21,12 +21,15 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] Blitzrunde: 10 Fragen über „Frage | Antwort“ einfügen
    - [ ] zwei **Kinderfragen** anlegen
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
-2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, z. B. *Mose & Wüstenzeit* und *Wunder* wählen, „Quiz erstellen“:
-   - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“, jede Kategorie hat 100–500 Punkte (Entweder-Oder: 300).
-   - [ ] Stichprobe von 5 Fragen: Passen sie zum Thema? Stimmen Antwort und Bibelstelle?
-   - [ ] Noch einmal mit denselben Themen erstellen: Es entsteht ein anderes Quiz.
-   - [ ] Auf dem Tablet bzw. im Browser: Die Themen-Knöpfe lassen sich gut antippen, nichts ist abgeschnitten.
-   - [ ] Ein erstelltes Quiz einmal anspielen (Brett, Frage, Antwort, Entweder-Oder-Auflösung).
+2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
+   - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet (mit Blitzrunde).
+   - [ ] Jede Kategorie hat 100–500 Punkte (Entweder-Oder: 300, Blitzrunde ⚡ 1–5).
+   - [ ] Stichprobe von 5 Fragen: Passen sie? Stimmen Antwort und Bibelstelle?
+   - [ ] Freies Thema, z. B. *David* oder *Hirten*: Die Zahl der passenden Fragen erscheint; bei zu wenigen kommt ein Hinweis und der Rest ist Querbeet.
+   - [ ] „Kategorien zum Thema“ auf 0: reines Querbeet-Quiz.
+   - [ ] Noch einmal mit demselben Thema erstellen: Es entsteht ein anderes Quiz.
+   - [ ] Auf dem Tablet bzw. im Browser: Felder und Vorschläge lassen sich gut antippen, nichts ist abgeschnitten.
+   - [ ] Ein erstelltes Quiz einmal anspielen (Brett, Frage, Antwort, Entweder-Oder-Auflösung, Blitzrunde).
 3. [ ] **Vorschau** im Editor: Sehen Brett, Frage und Antwort so aus wie gewünscht?
    Ist die Schrift groß genug und ist kein Text abgeschnitten?
 

@@ -53,23 +53,34 @@ fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes erset
 
 ### ✨ Quiz nach Thema
 
-**✨ Quiz nach Thema** stellt in Sekunden ein fertiges Quiz zusammen – ohne Internet, auf dem Laptop, im Browser und auf dem Tablet:
+**✨ Quiz nach Thema** stellt in Sekunden ein fertiges Quiz zusammen – ohne Internet, auf dem Laptop, im Browser und auf dem Tablet.
+Aufgebaut wie das Quiz „Weihnachtsfeier 2026“: ein paar Kategorien zum Thema, der Rest Querbeet durch die Bibel.
 
-1. Ein oder mehrere Themen antippen, z. B. *Weihnachten*, *Mose & Wüstenzeit*, *Wunder*, *Paulus & erste Gemeinde*,
-   *Frauen der Bibel* oder *Querbeet (alle Themen)*. Die Zahl im Knopf zeigt, wie viele Fragen es zum Thema gibt.
-2. Anzahl der Kategorien wählen (3–8), Kinderfragen an/aus, wer will, einen Titel eintragen.
-3. **Quiz erstellen** – das neue Quiz öffnet sich im Editor. Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
+1. **Thema** eingeben – egal welches: *Weihnachten*, *Mose, Wunder*, *David*, *Elia* … oder einen Vorschlag antippen.
+   Ein bekanntes Thema (die Vorschläge) nimmt alle Fragen zu diesem Thema; jedes andere Wort wird in den Fragen,
+   Antworten und Hinweisen gesucht. Unter den Feldern steht, wie viele passende Fragen es gibt.
+2. **Kategorien zum Thema** (z. B. 2) und **Kategorien insgesamt** (z. B. 8) wählen, Kinderfragen an/aus, wer will einen Titel.
+   *Kategorien zum Thema* auf 0 ergibt ein reines Querbeet-Quiz.
+3. **Quiz erstellen** – das Quiz öffnet sich im Editor. Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
 
-So wird das Quiz gebaut: Die Fragen kommen aus einem **Fragenpool** (die Fragen der mitgelieferten Quizze plus viele
-weitere), jede Frage hat Themen und eine Schwierigkeit. Zuerst gibt es möglichst verschiedene Kategorien
-(*Bibelwissen*, *Wer bin ich?*, *Emojis*, *Entweder-Oder*, *Welches Lied?*, *Schätzen*), jeweils mit
-100–500 Punkten von leicht nach schwer; übrige Fragen landen in *Querbeet*. Keine Antwort kommt doppelt vor.
-Jedes Mal entsteht ein etwas anderes Quiz – einfach noch einmal erstellen, wenn es nicht gefällt.
-Fragen mit Bildern, Liedern zum Abspielen und Blitzrunden sind nicht im Pool; die lassen sich danach im Editor dazunehmen.
+So wird das Quiz gebaut:
+- Die **Themen-Kategorien** kommen zuerst: eine Wissens-Kategorie mit dem Namen des Themas (z. B. „Weihnachten“),
+  dann z. B. *Welches Lied?*, *Wer bin ich?*, *Emojis* – je nachdem, wozu es Fragen gibt.
+- Die **Querbeet-Kategorien**: *Bibelwissen*, *Entweder-Oder*, *Blitzrunde*, *Wer bin ich?*, *Emojis*, *Schätzen*,
+  danach im Wechsel die Themen-Kategorien (*Wer sagte das?*, *Vers ergänzen*, *Neue Namen*, *Orte der Bibel*,
+  *Frauen der Bibel*, *Wer gehört zusammen?*, *Gleichnisse in Emojis*, *Wunder Jesu*, *Träume und Visionen*,
+  *Die Ersten*, *Tiere der Bibel*, *Essen und Trinken*, *Zahlen der Bibel*).
+- Jede Kategorie hat 100–500 Punkte von leicht nach schwer (Entweder-Oder immer 300, Blitzrunde ⚡ 1–5), bis zu 2 Kinderfragen,
+  und keine Antwort kommt doppelt vor. Jedes Mal entsteht ein etwas anderes Quiz.
+- Gibt es zum Thema zu wenig Fragen, sagt das Programm Bescheid und füllt den Rest mit Querbeet.
+- *Ohrwurm: Lied und Vers* kommt nie automatisch ins Quiz, weil die Tondateien fehlen; die Fragen dazu stehen im Pool.
 
-Für Entwickler: Der Pool liegt in `src/shared/pool/`. Neue Fragen kommen nach `extra.js`; die Fragen der Vorlagen
-holt `node scripts/make-pool.mjs` nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen –
-`npm test` meldet es sonst).
+**Mehr Fragen:** Fehlen Fragen zu einem Thema oder einer Kategorie, einfach Claude im Projekt bitten
+(„Schreib 20 Fragen zum Thema Hirten“). Die Fragen kommen in den Fragenpool und sind nach dem nächsten Update dabei.
+
+Für Entwickler: Der Pool liegt in `src/shared/pool/`. `kategorien.js` hat je Kategorie einen Abschnitt – neue Fragen
+einfach dort anhängen; sonstige Fragen kommen nach `extra.js`. Die Fragen der Vorlagen holt `node scripts/make-pool.mjs`
+nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen – `npm test` meldet es sonst).
 
 **Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel, darunter *Entweder-Oder*
