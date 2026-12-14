@@ -110,9 +110,10 @@ const SYNONYMS = {
   alle: ['alle', 'querbeet', 'gemischt', 'allesmögliche'],
 };
 
-/** Durchsuchbarer Text eines Pool-Eintrags. */
 // Wörter je Frage nur einmal berechnen – der Dialog sucht bei jedem Tastendruck im ganzen Pool.
 const haystacks = new WeakMap();
+
+/** Durchsuchbarer Text eines Pool-Eintrags (als Wortliste). */
 function haystack(e) {
   const q = e.q;
   let hay = haystacks.get(q);
