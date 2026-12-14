@@ -1,6 +1,8 @@
 // Prüft Fragen im Fragenpool gegen die eingebaute Lutherbibel 1912:
 //  - Ist die Bibelstelle lesbar und in der Bibel vorhanden?
-//  - Kommt mindestens ein Stichwort der Antwort (bzw. bei Blitzrunden jeder Antwort) im Text der Stelle vor?
+//  - Kommt mindestens ein Stichwort der Antwort (beim Schätzen: die Zahl) im Text der Stelle vor?
+// Nicht geprüft: Blitzrunden (keine gemeinsame Stelle) und Lieder ohne Bibelstelle (Quelle ist Liederbuch bzw. Aufnahme);
+// beim Ohrwurm mit Bonusvers wird die Bonus-Antwort geprüft.
 // Aufruf:  node scripts/pruefe-pool.mjs            (nur Kategorie-Fragen aus kategorien.js)
 //          node scripts/pruefe-pool.mjs extra      (nur extra.js)   ·   … alle   (ganzer Pool)
 //          node scripts/pruefe-pool.mjs kat -v     (zusätzlich den Bibeltext jeder Frage ausgeben)
@@ -9,7 +11,7 @@ import { POOL } from '../src/shared/pool/index.js';
 import { passageText, hasPassage } from '../src/shared/bible.js';
 import bible from '../src/shared/bibel/luther1912.js';
 
-const which = process.argv[2] || 'kat';
+const which = process.argv.slice(2).find((a) => !a.startsWith('-')) || 'kat';
 const verbose = process.argv.includes('-v');
 const entries = POOL.filter((e) => which === 'alle' || e.id.startsWith(`${which}/`));
 
@@ -38,13 +40,16 @@ function numberWord(n) {
   if (n >= 20) return `${n % 10 ? `${ONES[n % 10]}` : ''}${TENS[Math.floor(n / 10)]}`;
   return ONES[n];
 }
-const squash = (s) => String(s).toLowerCase().replace(/ß/g, 'ss').replace(/th/g, 't').replace(/und|[^a-zäöü0-9]/g, '');
+/** Alles zusammengeschrieben, Umlaute wie in norm() – für die Suche über Wortgrenzen (Bath-Seba). */
+const squash = (s) => norm(String(s).replace(/\s+/g, ''));
+/** Für Zahlwörter zusätzlich ohne „und“ („hundert und dreiundfünfzig“ ↔ „hundertdreiundfünfzig“). */
+const squashNum = (s) => squash(s).replace(/und/g, '');
 
 function found(answer, t) {
   const tw = words(t);
   const aw = words(answer);
   if (!aw.length) return true; // nur Zahlen o. Ä.
-  return aw.some((w) => tw.some((x) => like(w, x)) || (w.length >= 4 && squash(t).includes(squash(w)))) || String(answer).replace(/\D/g, '') && t.includes(String(answer).replace(/\D/g, ''));
+  return aw.some((w) => tw.some((x) => like(w, x)) || (w.length >= 4 && squash(t).includes(squash(w)))) || (String(answer).match(/\d+/g) || []).some((d) => t.includes(d));
 }
 
 let bad = 0;
@@ -58,14 +63,12 @@ for (const e of entries) {
   const t = text(ref);
   if (hasPassage(ref) && !t) problems.push(`Stelle nicht in der Bibel gefunden: „${ref}“`);
   if (t) {
-    if (q.type === 'blitz') {
-      // Blitzrunden haben keine gemeinsame Stelle – nicht prüfbar
-    } else {
-      const answer = q.type === 'choice' ? q.choice.options[q.choice.correct] : q.answer;
+    {
+      const answer = q.type === 'choice' ? q.choice.options[q.choice.correct] : q.type === 'audio' ? (q.bonus?.answer || '') : q.answer;
       const num = q.type === 'estimate' ? Number(q.estimate.value) : NaN;
       if (num > 0) {
-        if (!t.includes(String(num)) && ![numberWord(num), numberWord(num).replace(/^ein(hundert|tausend)/, '$1')].some((w) => squash(t).includes(squash(w)))) problems.push(`Zahl ${num} nicht im Text`);
-      } else if (!found(answer, t) && !found(q.answer, t)) problems.push(`Antwort-Stichwort nicht im Text: „${q.answer}“`);
+        if (!t.includes(String(num)) && ![numberWord(num), numberWord(num).replace(/^ein(hundert|tausend)/, '$1')].some((w) => squashNum(t).includes(squashNum(w)))) problems.push(`Zahl ${num} nicht im Text`);
+      } else if (!found(answer, t) && (q.type === 'audio' || !found(q.answer, t))) problems.push(`Antwort-Stichwort nicht im Text: „${q.answer}“`);
     }
   }
   if (problems.length || verbose) {
