@@ -14,10 +14,11 @@ import {
  * @param {object} opts
  *   quiz, game, mediaUrl(relPath)
  *   onCellClick(qid)  – Klick auf ein Feld (nur steuernde Ansichten)
+ *   onPlayedClick(qid) – Klick auf ein schon gespieltes Feld (Moderation: wieder freigeben)
  *   selected          – qid des per Tastatur markierten Feldes
  *   phone             – { url, qr, clients } wenn Handys mitspielen (für den QR-Code)
  */
-export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone }) {
+export function renderStage({ quiz, game, mediaUrl, onCellClick, onPlayedClick, selected, phone }) {
   const outer = h('div', { class: 'stage' });
   const stage = h('div', { class: 'stage-frame' }); // immer 16:9 – schwarze Ränder, wenn der Bildschirm anders ist
   outer.append(stage);
@@ -27,7 +28,7 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone
   if (game.pause && !found) stage.append(renderPause(quiz, game, phone));
   else if (game.intro && !found) stage.append(renderIntro(quiz, game, phone));
   else if (game.finale && !found) stage.append(renderFinale(game));
-  else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, selected, phone }));
+  else if (!found) stage.append(renderBoard({ quiz, game, onCellClick, onPlayedClick, selected, phone }));
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
   if (game.showJoin && game.phones && !found && !game.pause) stage.append(renderJoin(game, phone));
@@ -179,18 +180,21 @@ export function boardLayout(quiz, game) {
   return { cats, rows, kidsRows, grid };
 }
 
-function renderBoard({ quiz, game, onCellClick, selected, phone }) {
+function renderBoard({ quiz, game, onCellClick, onPlayedClick, selected, phone }) {
   const { cats, rows, kidsRows } = boardLayout(quiz, game);
   const cell = (cat, q, isKids) => {
     if (!q) return h('div', { class: 'cell empty' });
     const played = Boolean(game.played[q.id]);
+    // Gespielte Felder sind gesperrt; mit onPlayedClick lassen sie sich bewusst wieder freigeben (mit Rückfrage).
+    const reopen = Boolean(onCellClick && played && onPlayedClick);
     return h(
       onCellClick ? 'button' : 'div',
       {
-        class: ['cell', isKids && 'kids', played && 'played', !played && selected === q.id && 'selected'].filter(Boolean).join(' '),
+        class: ['cell', isKids && 'kids', played && 'played', reopen && 'reopenable', !played && selected === q.id && 'selected'].filter(Boolean).join(' '),
         style: { '--cat': cat.color },
-        disabled: onCellClick && played ? true : null,
-        onclick: onCellClick && !played ? () => onCellClick(q.id) : null,
+        title: reopen ? 'Schon gespielt – klicken, um das Feld wieder freizugeben' : null,
+        disabled: onCellClick && played && !reopen ? true : null,
+        onclick: onCellClick && !played ? () => onCellClick(q.id) : reopen ? () => onPlayedClick(q.id) : null,
       },
       isKids ? h('span', { class: 'kids-badge' }, '🧒') : null,
       h('span', { class: 'cell-label' }, boardLabel(q)),
