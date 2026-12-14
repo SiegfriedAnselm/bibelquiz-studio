@@ -23,6 +23,9 @@ const who = (tags, level, hints, answer, reference, more = {}) =>
 const choice = (tags, prompt, options, answer, reference, more = {}) =>
   entry('choice', tags, 3, { type: 'choice', prompt, answer, reference, choice: { options, correct: 0 }, ...more });
 const kids = (e) => ({ ...e, kids: true });
+/** Welches Lied? – Wörter aus dem Text erscheinen nach und nach (Liednummer aus den „Evangeliums-Klängen“). */
+const lied = (tags, level, hints, answer, nr) =>
+  entry('lied', tags, level, { type: 'reveal', prompt: 'Welches Lied? (Wörter aus dem Text)', answer, reference: `Evangeliums-Klänge Nr. ${nr}`, hints, othersCanAnswer: true });
 
 export default [
   // ---------------------------------------------------------------- Weihnachten
@@ -379,4 +382,30 @@ export default [
   choice('bibelkunde', 'Welches dieser Bücher gehört NICHT zum Alten Testament?',
     ['Judas', 'Joel', 'Nahum', 'Haggai'],
     'Der Judasbrief steht im Neuen Testament, kurz vor der Offenbarung.', ''),
+
+  // ---------------------------------------------------------------- Lieder aus den „Evangeliums-Klängen“ (Aufnahmen der Gemeinde)
+  lied('lieder', 2, ['Reichtum Deiner Gnad', 'Ebenbild in mir', 'Demutstal', 'mein ganzes Tun und Lassen', 'in Ihm ich Ruhe fand'], 'Seit der Herr ist mein geworden', 225),
+  lied('lieder', 1, ['Leib und Seele, Gut und Habe', 'sich dem Herrn gehorsam beugt', 'Nichts mehr will ich nennen mein', 'Dir, mein Herr, mein Gott, mein Heiland', 'Alles will ich weihn'], 'Alles will ich Jesus weihen', 596),
+  lied('lieder', 3, ['Freudenquell, der nie versiegt', 'O Freud, o Freud', 'den Menschen nah und fern', 'o tut es kund', 'Das Heil ist …'], 'Das Heil ist frei', 359),
+  lied('lieder', 2, ['vor wem sollte mir wohl grauen', 'mein hartes Sündenjoch', 'Ich fürcht mich nicht', 'mit Ihm ich gern verweil', 'Er ist mein Licht und Heil'], 'Der Herr ist mein Licht', 343),
+  lied('lieder', 3, ['Erlösungsplan', 'Jesus, mein Freund und Erlöser', 'mein Leben und Licht', 'durch Jesu Blut', 'das höchste Gut'], 'Erlösung ist das höchste Gut', 247),
+  lied('lieder', 3, ['Ein weißes Kleid, ein schönes Heim', 'die Palm in meiner Hand', 'eine Krone', 'jener Tag entschwand', 'Gott sei …'], 'Gott sei gelobt', 499),
+  lied('lieder', 4, ['von Angesicht zu Angesicht', 'im Kleinen und im Großen treu', 'freudig erfüllen', 'verstehn Deinen Willen', 'Herr, lehr mich …'], 'Herr, lehr mich im Stillen', 608),
+  lied('lieder', 2, ['ins Meer der Liebe mich versenken', 'die sich in Jesu offenbart', 'Ich fühl’s, du bist’s', 'dem freien Triebe', 'Ich bete an …'], 'Ich bete an die Macht der Liebe', 578),
+  lied('lieder', 3, ['Brot des Lebens, Quell des Friedens', 'Geistesschwert im heißen Streit', 'Buch der Bücher', 'ein starker Hort', 'tiefsten Fluten'], 'In des Leidens tiefsten Fluten', 594),
+  lied('lieder', 4, ['mein heller Morgenstern', 'treibt das Finstre von mir fern', 'Er allein mein Herz bewohnt', 'weil Er lebt, ja, Er lebt in mir', 'gänzlich dieser Welt'], 'Ich starb gänzlich dieser Welt', 648),
+  lied('lieder', 1, ['bei dem Spiel, bei der Arbeit', 'schaut mir der Heiland zu', 'alle Tage hell', 'für Jesus, für Jesus', 'ein Sonnenstrahl sein'], 'Jesus, der Herr, will mich brauchen', 481),
+  lied('lieder', 2, ['alle Tage Sonnenschein', 'nennt uns Seine Kinderlein', 'an Vaterhänden', 'Voller Schönheit ist der Weg des Lebens', 'immer fröhlich'], 'Laßt die Herzen immer fröhlich', 468),
+  lied('lieder', 4, ['zum Königsschloß', 'des Hauses Mitgenoss', 'beim Mangel – Hochgenuß', 'wohne Du in unsrer Mitte', 'Gotteshütte'], 'Mach unser Haus zur Gotteshütte', 615),
+  lied('lieder', 2, ['die Lust dieser Welt', 'weil Dornen Dein Haupt einst verletzt', 'Angstschweiß zuletzt', 'Wenn je ich Dich liebte', 'ich lieb Dich'], 'Mein Jesus, ich lieb Dich', 311),
+  lied('lieder', 3, ['Rühmen sei fern', 'in Sünden verstrickt', 'Jesus kam und griff meine Hand', 'Einer, den Gottes Gnade fand', 'was nicht frei ich empfing'], 'Nichts habe ich, was nicht frei ich empfing', 478),
+  lied('lieder ostern', 3, ['Lösegeld', 'Wort des Sieges', 'Amen, Halleluja', 'Es ist vollbracht', 'auf Golgatha herrlich gesieget'], 'O du Lamm Gottes', 293),
+  lied('lieder', 1, ['für die große Lieb', 'aus dem Himmel auf die Erde', 'preist Ihn für und für', 'für Seine Gnade', 'den Namen Jesu'], 'Preist den Namen Jesu', 2),
+  lied('lieder', 3, ['Ich lieg im Staub am Kreuze', 'Dein Kind höret Dich', 'Dich nur will hören ich', 'der verheißne Frieden', 'Rede zu mir …'], 'Rede zu mir, mein Heiland', 589),
+  lied('lieder ostern', 2, ['In finstrer Gruft Er lag', 'Siegelt nur zu', 'Komm, Auferstehungstag', 'der Lebensfürst bezwang des Todes Macht', 'Jesus lebt!'], 'Rollt ab den Stein', 457),
+  lied('lieder', 3, ['Erbe des Himmels', 'der Vorschmack wonnig entzückt', 'mein ewger Jubelgesang', 'des Lebens mich freun', 'Jesus ist mein'], 'Selge Gewißheit', 292),
+  lied('lieder', 1, ['Sonnenschein und Regen', 'Wenn die Stürme brausen sehr', 'dennoch geh ich nicht allein', 'Er ist stets bei mir', 'der Weg mag sein'], 'Unbekannt der Weg mag sein', 14),
+  lied('lieder', 2, ['Ob Stürme auch toben von fern', 'dies Wort mir als Stern', 'meine Seele durchdringt', 'Friede mit Gott', 'Mir ist wohl in dem Herrn'], 'Wenn Friede mit Gott', 459),
+  lied('lieder', 1, ['bist verzagt', 'mutlos bangt und klagt', 'du wirst dich wundern', 'was dir Gott getan', 'Zähl die Gnadengaben'], 'Wenn du in des Lebens Stürmen (Zähl die Gnadengaben)', 609),
+  lied('lieder', 4, ['die goldenen Gassen', 'Grund meiner Freude und Anbetung', 'eine Wohnung im Himmel', 'Sein Angesicht seh', 'Das wird allein Herrlichkeit sein'], 'Wenn nach der Erde Leid', 654),
 ];
