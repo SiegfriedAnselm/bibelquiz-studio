@@ -110,12 +110,20 @@ const SYNONYMS = {
   alle: ['alle', 'querbeet', 'gemischt', 'allesmögliche'],
 };
 
-/** Durchsuchbarer Text eines Pool-Eintrags. */
+// Wörter je Frage nur einmal berechnen – der Dialog sucht bei jedem Tastendruck im ganzen Pool.
+const haystacks = new WeakMap();
+
+/** Durchsuchbarer Text eines Pool-Eintrags (als Wortliste). */
 function haystack(e) {
   const q = e.q;
-  const blitz = (q.blitz?.items || []).flatMap((i) => [i.q, i.a]);
-  return words([q.prompt, q.answer, q.reference, q.notes, q.bonus?.question, q.bonus?.answer, ...(q.hints || []),
-    ...(q.extraHints || []), ...(q.choice?.options || []), ...blitz].join(' '));
+  let hay = haystacks.get(q);
+  if (!hay) {
+    const blitz = (q.blitz?.items || []).flatMap((i) => [i.q, i.a]);
+    hay = words([q.prompt, q.answer, q.reference, q.notes, q.bonus?.question, q.bonus?.answer, ...(q.hints || []),
+      ...(q.extraHints || []), ...(q.choice?.options || []), ...blitz].join(' '));
+    haystacks.set(q, hay);
+  }
+  return hay;
 }
 
 /**
