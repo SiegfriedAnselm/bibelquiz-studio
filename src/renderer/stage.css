@@ -55,7 +55,7 @@
   transition: transform 0.12s ease, filter 0.12s ease, opacity 0.3s;
 }
 button.cell { cursor: pointer; }
-button.cell:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.12); z-index: 1; }
+button.cell:hover:not(:disabled):not(.played) { transform: scale(1.03); filter: brightness(1.12); z-index: 1; }
 .cell.empty { background: #0c0c0c; }
 .cell.played { background: #151515; color: #333; text-shadow: none; cursor: default; pointer-events: none; }
 button.cell.played:disabled { opacity: 1; }

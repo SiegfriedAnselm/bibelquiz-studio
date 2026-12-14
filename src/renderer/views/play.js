@@ -274,6 +274,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   };
   // Gespieltes Feld bewusst wieder freigeben (z. B. versehentlich geöffnet). Punkte bleiben, wie sie sind.
   let reopenAsking = false;
+  const thisView = active;
   const onPlayedClick = async (qid) => {
     if (!game.played[qid] || game.current || reopenAsking) return;
     const found = findQuestion(quiz, qid);
@@ -284,7 +285,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         + 'Bereits vergebene Punkte bleiben stehen – bei Bedarf mit ↶ (Taste Z) zurücknehmen.',
       [{ label: 'Abbrechen', value: false }, { label: 'Freigeben', value: true, primary: true }],
     ).finally(() => { reopenAsking = false; });
-    if (!ok || !game.played[qid] || game.current) return;
+    if (!ok || active !== thisView || !game.played[qid] || game.current) return; // Ansicht inzwischen verlassen?
     selected = qid;
     engine.setPlayed(qid, false); // am Tablet: geht an den Laptop, der neue Spielstand kommt von dort zurück
   };

@@ -3,15 +3,18 @@
 // bei hängendem WLAN, Offline-Betrieb oder Captive-Portal die zuletzt geladene App.
 // Hängt das Netz einmal (Timeout/Fehler), wird eine Weile direkt aus dem Zwischenspeicher geliefert und
 // im Hintergrund nachgefragt – sonst wartet beim Start jede Datei einzeln bis zum Timeout.
-// Beim Installieren und bei jedem Start werden alle Programmteile (auch Bibel und pdf.js) vorab gespeichert,
-// damit offline auch das funktioniert, was vorher noch nie geöffnet wurde.
+// Beim Installieren werden alle kleinen Programmteile vorab gespeichert – klappt das nicht vollständig, bleibt die
+// bisherige Version aktiv (deren Zwischenspeicher wird erst gelöscht, wenn die neue komplett ist). Große Dateien
+// (Bibel, pdf.js) und Aktualisierungen lädt die App kurz nach dem Start im Hintergrund nach.
 const CACHE = 'bibelquiz-studio-v4';
 const FETCH_TIMEOUT_MS = 4000;
 const PRECACHE_TIMEOUT_MS = 60000;
+const PRECACHE_PARALLEL = 4; // nicht zu viele gleichzeitige Downloads (schwaches WLAN)
 const OFFLINE_GRACE_MS = 30000;
 
 // Alle Programmdateien relativ zum Hauptordner (dort liegt index.html). scripts/test.js prüft, dass die Liste vollständig ist.
 const PRECACHE = [
+  '', // Startadresse (z. B. …/bibelquiz-studio/)
   'index.html',
   'src/renderer/',
   'src/renderer/index.html',
@@ -51,12 +54,19 @@ const PRECACHE = [
   'src/shared/zip.js',
   'src/shared/bibel/luther1912.js',
 ];
+// Groß und erst später nötig: nicht beim Installieren erzwingen, sondern im Hintergrund nachladen.
+const LARGE = new Set([
+  'src/shared/bibel/luther1912.js',
+  'src/renderer/vendor/pdfjs/pdf.min.mjs',
+  'src/renderer/vendor/pdfjs/pdf.worker.min.mjs',
+]);
 
 // Hauptordner der App: Der Root-Worker (sw.js) liegt dort; falls nur src/renderer/sw.js registriert werden konnte, zwei Ebenen höher.
 const ROOT = new URL(/\/src\/renderer\/sw\.js$/.test(self.location.pathname || '') ? '../../' : './', self.location.href);
 
 let offlineUntil = 0; // bis wann das Netz als "hängt" gilt (nur im Speicher; ein neu gestarteter Worker fragt wieder zuerst das Netz)
 let precaching = null;
+let probing = false; // läuft gerade eine Hintergrund-Nachfrage, ob das Netz wieder geht?
 
 function fetchWithTimeout(request, ms = FETCH_TIMEOUT_MS) {
   const ctrl = new AbortController();
@@ -73,20 +83,42 @@ function sameVersion(a, b) {
   return Boolean(lm) && lm === b.headers.get('last-modified');
 }
 
-/** Lädt alle Programmdateien in den Zwischenspeicher (nur was sich geändert hat). Fehler einzelner Dateien sind egal. */
-function precacheAll() {
-  precaching ||= (async () => {
-    const c = await caches.open(CACHE);
-    await Promise.allSettled(PRECACHE.map(async (rel) => {
+/**
+ * Lädt Programmdateien in den Zwischenspeicher (nur was sich geändert hat), höchstens PRECACHE_PARALLEL gleichzeitig.
+ * Beim ersten Netzfehler werden keine weiteren Downloads mehr gestartet. Liefert die Liste der fehlgeschlagenen Dateien.
+ */
+async function precacheFiles(list) {
+  const c = await caches.open(CACHE);
+  const failed = [];
+  const queue = [...list];
+  let netDown = false;
+  async function worker() {
+    while (queue.length) {
+      const rel = queue.shift();
+      if (netDown) { failed.push(rel); continue; }
       const url = new URL(rel, ROOT).href;
       const isPage = rel === '' || rel.endsWith('/') || /\.html$/.test(rel);
-      const req = new Request(url, { cache: 'no-cache', credentials: 'same-origin' });
-      const res = await fetchWithTimeout(req, PRECACHE_TIMEOUT_MS);
-      if (!(await isValidAppResponse({ url, mode: isPage ? 'navigate' : 'no-cors' }, res))) return;
-      if (sameVersion(res, await c.match(url))) return;
-      await c.put(url, res);
-    }));
-  })().finally(() => { precaching = null; });
+      try {
+        const req = new Request(url, { cache: 'no-cache', credentials: 'same-origin' });
+        const res = await fetchWithTimeout(req, PRECACHE_TIMEOUT_MS);
+        if (!(await isValidAppResponse({ url, mode: isPage ? 'navigate' : 'no-cors' }, res))) { failed.push(rel); continue; }
+        if (!sameVersion(res, await c.match(url))) await c.put(url, res);
+      } catch {
+        netDown = true;
+        failed.push(rel);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: PRECACHE_PARALLEL }, worker));
+  return failed;
+}
+
+/** Hintergrund-Abgleich aller Programmdateien (nach dem Start der App). Nicht, solange das Netz hängt. */
+function precacheAll() {
+  if (Date.now() < offlineUntil) return Promise.resolve();
+  precaching ||= precacheFiles(PRECACHE)
+    .then((failed) => { if (failed.length) offlineUntil = Date.now() + OFFLINE_GRACE_MS; })
+    .finally(() => { precaching = null; });
   return precaching;
 }
 
@@ -126,19 +158,10 @@ async function isValidAppResponse(req, res) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      // Falls unter Root-Scope registriert, auch die Root-Weiterleitung (index.html) offline vorhalten
-      const scope = self.registration?.scope;
-      if (scope) {
-        try {
-          const req = new Request(scope, { cache: 'no-cache', credentials: 'same-origin' });
-          const res = await fetchWithTimeout(req);
-          if (await isValidAppResponse({ url: scope, mode: 'navigate' }, res)) {
-            const c = await caches.open(CACHE);
-            await c.put(req, res);
-          }
-        } catch {}
-      }
-      await precacheAll().catch(() => {});
+      // Alle kleinen Programmteile müssen da sein, sonst schlägt die Installation fehl und die bisherige Version
+      // (samt ihrem Zwischenspeicher) bleibt aktiv. Beim nächsten Öffnen mit Netz wird es erneut versucht.
+      const failed = await precacheFiles(PRECACHE.filter((rel) => !LARGE.has(rel)));
+      if (failed.length) throw new Error(`Offline-Speicher unvollständig: ${failed.join(', ')}`);
       await self.skipWaiting();
     })(),
   );
@@ -156,11 +179,21 @@ self.addEventListener('message', (event) => {
   if (event.data === 'precache') event.waitUntil(precacheAll().catch(() => {}));
 });
 
-/** Hintergrund-Abgleich: holt die Datei vom Server und speichert sie, wenn sie passt. */
+/** Hintergrund-Nachfrage, ob das Netz wieder geht: holt die Datei und speichert sie, wenn sie passt. */
 async function refreshInBackground(req, netReq) {
-  const res = await fetchWithTimeout(netReq);
-  offlineUntil = 0;
-  if (res.ok && (await isValidAppResponse(req, res))) await (await caches.open(CACHE)).put(req, res);
+  try {
+    const res = await fetchWithTimeout(netReq);
+    if (res.ok && (await isValidAppResponse(req, res))) {
+      offlineUntil = 0;
+      await (await caches.open(CACHE)).put(req, res);
+    } else if (!res.ok && res.status < 500) {
+      offlineUntil = 0; // Server antwortet (z. B. 404) – Netz geht
+    } else {
+      offlineUntil = Date.now() + OFFLINE_GRACE_MS; // Captive-Portal oder Serverfehler
+    }
+  } catch {
+    offlineUntil = Date.now() + OFFLINE_GRACE_MS;
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -176,25 +209,31 @@ self.addEventListener('fetch', (event) => {
     if (Date.now() < offlineUntil) {
       const cached = await caches.match(req, { ignoreSearch: true });
       if (cached) {
-        event.waitUntil(refreshInBackground(req, netReq).catch(() => {}));
+        // Nur eine Nachfrage zur Zeit – sonst öffnet jede Datei eine eigene hängende Verbindung
+        if (!probing) {
+          probing = true;
+          event.waitUntil(refreshInBackground(req, netReq).finally(() => { probing = false; }));
+        }
         return cached;
       }
     }
     try {
       const res = await fetchWithTimeout(netReq);
-      offlineUntil = 0;
       if (res.ok) {
         if (await isValidAppResponse(req, res)) {
+          offlineUntil = 0;
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
           return res;
         }
         // 200 OK, aber unpassend (z. B. Captive-Portal): nicht cachen, stattdessen Offline-Cache nutzen
+        offlineUntil = Date.now() + OFFLINE_GRACE_MS;
         const cached = await caches.match(req, { ignoreSearch: true });
         return cached || Response.error();
       }
       // 5xx: lieber Offline-Cache als Serverfehler; 4xx (z. B. 404) direkt weiterreichen ohne zu cachen
       if (res.status >= 500) {
+        offlineUntil = Date.now() + OFFLINE_GRACE_MS;
         const cached = await caches.match(req, { ignoreSearch: true });
         if (cached) return cached;
       }

@@ -68,7 +68,9 @@ for note, beats in melody:
     song += tone(NOTE[note], beats * beat * 0.92, volume=0.45) + silence(beats * beat * 0.08)
 write('beispiel-melodie.wav', song)
 # Als MP3 (48 kbit/s, mono) etwa ein Siebtel so groß wie die WAV-Datei
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(OUT / 'beispiel-melodie.wav'),
-                '-codec:a', 'libmp3lame', '-b:a', '48k', '-ac', '1', str(OUT / 'beispiel-melodie.mp3')], check=True)
-(OUT / 'beispiel-melodie.wav').unlink()
+try:
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(OUT / 'beispiel-melodie.wav'),
+                    '-codec:a', 'libmp3lame', '-b:a', '48k', '-ac', '1', str(OUT / 'beispiel-melodie.mp3')], check=True)
+finally:
+    (OUT / 'beispiel-melodie.wav').unlink(missing_ok=True)
 print('Medien geschrieben nach', OUT)

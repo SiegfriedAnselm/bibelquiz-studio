@@ -3903,7 +3903,7 @@ await test('Optimierung 1–3 – Service Worker: vollständige Vorab-Liste, sch
         listeners.fetch({ request: req, respondWith(p) { promise = p; }, waitUntil(p) { waits.push(p); } });
         return promise;
       },
-      async install() { let p; listeners.install({ waitUntil(x) { p = x; } }); await p; },
+      async install() { let p; listeners.install({ waitUntil(x) { p = x; } }); return p; },
       async message(data) { let p; listeners.message({ data, waitUntil(x) { p = x; } }); await p; },
     };
   }
@@ -3931,28 +3931,65 @@ await test('Optimierung 1–3 – Service Worker: vollständige Vorab-Liste, sch
   assert.equal(swHang.waits.length, 1, 'im Hintergrund wird trotzdem beim Server nachgefragt');
   await Promise.allSettled(swHang.waits);
 
-  // 3) Installieren: alle Dateien der Liste landen im Zwischenspeicher; unveränderte (gleiches ETag) werden nicht neu geschrieben
-  const swInstall = runSw({ fetchImpl: async (req) => {
+  // 3) Installieren: alle kleinen Dateien landen im Zwischenspeicher (höchstens 4 Downloads gleichzeitig);
+  //    Bibel und pdf.js kommen erst mit der Nachricht 'precache' nach dem Start; Unverändertes wird nicht neu geschrieben
+  const large = ['src/shared/bibel/luther1912.js', 'src/renderer/vendor/pdfjs/pdf.min.mjs', 'src/renderer/vendor/pdfjs/pdf.worker.min.mjs'];
+  let running = 0;
+  let maxRunning = 0;
+  const okFetch = async (req) => {
+    running++; maxRunning = Math.max(maxRunning, running);
+    await new Promise((r) => setTimeout(r, 2));
+    running--;
     const url = req.url;
     const isPage = url.endsWith('/') || url.endsWith('.html');
     return res({ url, ct: isPage ? 'text/html' : 'text/javascript', body: isPage ? '<title>Bibelquiz-Studio</title>' : '//', etag: '"v1"' });
-  } });
+  };
+  const swInstall = runSw({ fetchImpl: okFetch });
   await swInstall.install();
-  for (const rel of listed) assert.ok(swInstall.cachedMap.has(new URL(rel, 'https://quiz.example/').href), `nicht vorab gespeichert: ${rel}`);
+  const abs = (rel) => new URL(rel, 'https://quiz.example/').href;
+  for (const rel of listed) assert.equal(swInstall.cachedMap.has(abs(rel)), !large.includes(rel), `install: ${rel}`);
+  assert.ok(swInstall.cachedMap.has('https://quiz.example/'), 'Startadresse wird vorab gespeichert');
+  assert.ok(maxRunning <= 4, `zu viele gleichzeitige Downloads: ${maxRunning}`);
+  await swInstall.message('precache');
+  for (const rel of large) assert.ok(swInstall.cachedMap.has(abs(rel)), `nach dem Start nachgeladen: ${rel}`);
   const before = swInstall.puts.length;
   await swInstall.message('precache');
   assert.equal(swInstall.puts.length, before, 'unveränderte Dateien (Bibel 4 MB) nicht erneut schreiben');
 
+  // Installation bei hängendem Netz schlägt fehl → die alte Version samt Zwischenspeicher bleibt aktiv
+  let attempts = 0;
+  const swFail = runSw({ fetchImpl: async (req) => {
+    attempts++;
+    if (req.url.endsWith('app.js')) throw new DOMException('Aborted', 'AbortError');
+    return okFetch(req);
+  } });
+  await assert.rejects(swFail.install(), /unvollständig/);
+  assert.ok(attempts < listed.length, 'nach dem ersten Netzfehler keine weiteren Downloads starten');
+
+  // Captive-Portal (200 mit fremdem HTML): gilt als "Netz hängt", nächste Datei kommt sofort aus dem Speicher
+  const swPortal = runSw({
+    fetchImpl: async () => res({ url: appJs, ct: 'text/html', body: '<html>WLAN-Anmeldung</html>' }),
+    cachedMap: new Map([[appJs, res({ url: appJs, body: '// app' })], [domJs, res({ url: domJs, body: '// dom' })]]),
+  });
+  assert.equal(await (await swPortal.triggerFetch(new Request(appJs))).text(), '// app');
+  await swPortal.triggerFetch(new Request(domJs));
+  assert.equal(swPortal.waits.length, 1, 'zweite Datei: aus dem Speicher, eine Hintergrund-Nachfrage');
+  await swPortal.triggerFetch(new Request(domJs));
+  assert.equal(swPortal.waits.length, 1, 'nur eine Hintergrund-Nachfrage zur Zeit');
+  await Promise.allSettled(swPortal.waits);
+
   // Auch wenn nur src/renderer/sw.js registriert ist, zeigt die Liste auf den Hauptordner
-  const swInner = runSw({ location: 'https://quiz.example/src/renderer/sw.js', fetchImpl: async (req) => res({ url: req.url, ct: req.url.endsWith('/') || req.url.endsWith('.html') ? 'text/html' : 'text/javascript', body: '<title>Bibelquiz</title>' }) });
+  const swInner = runSw({ location: 'https://quiz.example/src/renderer/sw.js', fetchImpl: okFetch });
   await swInner.install();
-  assert.ok(swInner.cachedMap.has('https://quiz.example/src/shared/bibel/luther1912.js'));
+  assert.ok(swInner.cachedMap.has('https://quiz.example/src/shared/model.js'));
 
   // 4) app.js: alte Registrierung unter src/renderer/ wird abgemeldet; Ansichten werden erst bei Bedarf geladen
   const appSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'app.js'), 'utf8');
   assert.match(appSrc, /getRegistrations\(\)/);
   assert.match(appSrc, /\.unregister\(\)/);
+  assert.match(appSrc, /other\.scope\.startsWith\(reg\.scope\)/, 'nur engere Bereiche unterhalb des Root-Workers abmelden');
   assert.match(appSrc, /postMessage\('precache'\)/);
+  assert.match(appSrc, /seq !== routeSeq/, 'schneller Wechsel: veraltete Ansicht nicht mehr anzeigen');
   for (const v of ['editor', 'play', 'setup', 'beamer']) {
     assert.ok(!new RegExp(`^import .*views/${v}\\.js`, 'm').test(appSrc), `${v}.js soll erst bei Bedarf geladen werden`);
   }
