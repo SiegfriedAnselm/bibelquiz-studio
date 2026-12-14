@@ -2,9 +2,11 @@
 
     python3 scripts/make-example-media.py
 
-Schreibt nach templates/beispielquiz/media/: start.wav, stop.wav, beispiel-melodie.wav
+Schreibt nach templates/beispielquiz/media/: start.wav, stop.wav, beispiel-melodie.mp3
+(die Melodie als MP3, damit die Vorlage klein bleibt – braucht ffmpeg)
 """
 import math
+import subprocess
 import struct
 import wave
 from pathlib import Path
@@ -65,4 +67,10 @@ song = []
 for note, beats in melody:
     song += tone(NOTE[note], beats * beat * 0.92, volume=0.45) + silence(beats * beat * 0.08)
 write('beispiel-melodie.wav', song)
+# Als MP3 (48 kbit/s, mono) etwa ein Siebtel so groß wie die WAV-Datei
+try:
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(OUT / 'beispiel-melodie.wav'),
+                    '-codec:a', 'libmp3lame', '-b:a', '48k', '-ac', '1', str(OUT / 'beispiel-melodie.mp3')], check=True)
+finally:
+    (OUT / 'beispiel-melodie.wav').unlink(missing_ok=True)
 print('Medien geschrieben nach', OUT)

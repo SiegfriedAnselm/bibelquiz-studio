@@ -43,6 +43,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Zeigt der Laptop die Moderator-Ansicht?
 2. [ ] **Gespiegelter Bildschirm:** „Nur ein Bildschirm“, dann mit **F** Vollbild und mit **H** die Hilfe aufrufen.
    - [ ] Frage öffnen und bis zur Antwort weiterklicken: Erscheint unten rechts die Leiste mit **✔ Richtig / ✘ Falsch**? Nach einem Klick darauf verschwindet sie, und **Weiter** führt zurück zum Brett.
+   - [ ] **Gespieltes Feld freigeben:** In der Moderation auf ein graues (gespieltes) Feld klicken → Rückfrage „Feld wieder freigeben?“. **Abbrechen** ändert nichts, **Freigeben** macht das Feld wieder normal und es lässt sich öffnen. Die Punkte bleiben gleich. Auf dem Beamer lässt sich nichts anklicken.
 3. [ ] **Lesbarkeit von hinten im Raum:**
    - [ ] Kategorien, Punkte, Fragen, Antworten
    - [ ] Emojis
@@ -151,6 +152,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Lässt sich das Fenster auf den Beamer ziehen und per Doppelklick ins Vollbild schalten?
 3. [ ] In **Safari** und **Firefox** einmal kurz öffnen, um zu sehen, ob grundsätzlich alles geht.
 4. [ ] Export lädt eine Datei in „Downloads“ herunter. Lässt sie sich im Desktop-Programm importieren?
+5. [ ] **Offline:** Seite einmal mit Internet öffnen, kurz warten, dann WLAN aus und neu laden. Startet die App? Lassen sich ein Quiz im Editor öffnen, ein Spiel starten und nach einer Auflösung die Bibelstelle anzeigen?
+6. [ ] **Hängendes WLAN** (z. B. Gäste-WLAN ohne Anmeldung): Startet die App nach ca. 4–5 Sekunden aus dem Zwischenspeicher statt minutenlang zu laden?
+7. [ ] **Älterer Browser, der die App schon kannte:** In Chrome unter `chrome://serviceworker-internals` (bzw. Entwicklertools → Application → Service Workers) nach einem Neuladen nur **ein** Eintrag für die Seite?
 
 ## Rückmeldung
 

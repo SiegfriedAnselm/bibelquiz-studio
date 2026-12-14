@@ -272,6 +272,23 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     selected = qid;
     engine.openQuestion(qid);
   };
+  // Gespieltes Feld bewusst wieder freigeben (z. B. versehentlich geöffnet). Punkte bleiben, wie sie sind.
+  let reopenAsking = false;
+  const thisView = active;
+  const onPlayedClick = async (qid) => {
+    if (!game.played[qid] || game.current || reopenAsking) return;
+    const found = findQuestion(quiz, qid);
+    reopenAsking = true;
+    const ok = await choose(
+      'Feld wieder freigeben?',
+      `„${found ? `${found.cat.name} – ${boardLabel(found.q)}` : 'Dieses Feld'}“ ist schon gespielt. Danach lässt es sich noch einmal öffnen.\n`
+        + 'Bereits vergebene Punkte bleiben stehen – bei Bedarf mit ↶ (Taste Z) zurücknehmen.',
+      [{ label: 'Abbrechen', value: false }, { label: 'Freigeben', value: true, primary: true }],
+    ).finally(() => { reopenAsking = false; });
+    if (!ok || active !== thisView || !game.played[qid] || game.current) return; // Ansicht inzwischen verlassen?
+    selected = qid;
+    engine.setPlayed(qid, false); // am Tablet: geht an den Laptop, der neue Spielstand kommt von dort zurück
+  };
 
   // ---------- Zeichnen ----------
   function update() {
@@ -327,7 +344,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     const key = stageKey(game, selected, stagePhone());
     if (key === lastStageKey) return;
     lastStageKey = key;
-    swapStage(container, renderStage({ quiz, game, mediaUrl, onCellClick, selected, phone: stagePhone() }));
+    swapStage(container, renderStage({ quiz, game, mediaUrl, onCellClick, onPlayedClick, selected, phone: stagePhone() }));
   }
 
   function renderSolo() {
