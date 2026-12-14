@@ -21,6 +21,12 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] Blitzrunde: 10 Fragen über „Frage | Antwort“ einfügen
    - [ ] zwei **Kinderfragen** anlegen
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
+2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, z. B. *Mose & Wüstenzeit* und *Wunder* wählen, „Quiz erstellen“:
+   - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“, jede Kategorie hat 100–500 Punkte (Entweder-Oder: 300).
+   - [ ] Stichprobe von 5 Fragen: Passen sie zum Thema? Stimmen Antwort und Bibelstelle?
+   - [ ] Noch einmal mit denselben Themen erstellen: Es entsteht ein anderes Quiz.
+   - [ ] Auf dem Tablet bzw. im Browser: Die Themen-Knöpfe lassen sich gut antippen, nichts ist abgeschnitten.
+   - [ ] Ein erstelltes Quiz einmal anspielen (Brett, Frage, Antwort, Entweder-Oder-Auflösung).
 3. [ ] **Vorschau** im Editor: Sehen Brett, Frage und Antwort so aus wie gewünscht?
    Ist die Schrift groß genug und ist kein Text abgeschnitten?
 

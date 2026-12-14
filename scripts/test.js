@@ -3853,4 +3853,80 @@ await test('Hotfix 3 – Bibeltext-Markierung für Zusatzfragen & Klammer-Altern
   engine.dispose();
 });
 
+// ---------------------------------------------------------------- Fragenpool & Quiz nach Thema
+
+await test('Fragenpool: seed.js ist aktuell (sonst node scripts/make-pool.mjs)', async () => {
+  const { seedSource, SEED_FILE } = await import('./make-pool.mjs');
+  assert.equal(fs.readFileSync(SEED_FILE, 'utf8'), seedSource(), 'seed.js passt nicht mehr zu den Vorlagen – node scripts/make-pool.mjs laufen lassen');
+});
+
+await test('Fragenpool: gültige Einträge, keine doppelte Frage oder Antwort', async () => {
+  const { POOL, TOPICS, KINDS } = await import('../src/shared/pool/index.js');
+  const topicIds = new Set(TOPICS.map((t) => t.id));
+  const ids = new Set();
+  for (const e of POOL) {
+    assert.ok(!ids.has(e.id), `doppelte ID ${e.id}`);
+    ids.add(e.id);
+    assert.ok(KINDS[e.kind], `${e.id}: unbekannte Art ${e.kind}`);
+    assert.ok(e.level >= 1 && e.level <= 5, `${e.id}: Schwierigkeit ${e.level}`);
+    assert.ok(e.tags.length && e.tags.every((t) => topicIds.has(t) && t !== 'alle'), `${e.id}: Themen ${e.tags}`);
+    assert.ok(!e.q.id && !e.q.points, `${e.id}: id/points gehören nicht in den Pool`);
+    assert.equal(collectMedia({ settings: {}, categories: [{ questions: [e.q], kidsQuestions: [] }] }).length, 0, `${e.id}: Medien im Pool`);
+  }
+  const quiz = createQuiz('Pool');
+  quiz.categories = [{ name: 'Pool', answerMode: 'all', questions: POOL.map((e, i) => ({ ...e.q, id: `p${i}`, points: 100 })) }];
+  assert.deepEqual(validateQuiz(normalizeQuiz(quiz)), []);
+});
+
+await test('Quiz nach Thema: jedes Thema ergibt ein gültiges Quiz mit Punkteleiter', async () => {
+  const { generateTopicQuiz, topicCounts, TOPICS } = await import('../src/shared/pool/index.js');
+  const { CHOICE_POINTS } = await import('../src/shared/model.js');
+  for (const t of topicCounts()) assert.ok(t.count >= 10, `Thema ${t.label} hat nur ${t.count} Fragen`);
+  for (const t of TOPICS) {
+    for (const seed of [1, 2, 3, 42, 2026]) {
+      const { quiz, stats } = generateTopicQuiz({ topics: [t.id], seed });
+      assert.deepEqual(validateQuiz(quiz), [], `${t.id}/${seed}`);
+      assert.ok(stats.categories >= 2 && stats.categories <= 6, `${t.id}: ${stats.categories} Kategorien`);
+      assert.ok(stats.questions >= 10, `${t.id}: nur ${stats.questions} Fragen`);
+      for (const cat of quiz.categories) {
+        const pts = cat.questions.map((q) => q.points);
+        if (cat.questions.every((q) => q.type === 'choice')) assert.ok(pts.every((p) => p === CHOICE_POINTS));
+        else assert.deepEqual(pts, pts.map((_, i) => (i + 1) * 100), `${t.id}: ${cat.name} ${pts}`);
+        assert.ok(cat.questions.length >= 3 && cat.questions.length <= 5);
+        assert.ok(cat.kidsQuestions.length <= 2);
+        for (const q of cat.questions) {
+          if (q.type === 'choice') {
+            const entry = (await import('../src/shared/pool/index.js')).POOL.find((e) => e.id === q.poolId);
+            assert.equal(q.choice.options[q.choice.correct], entry.q.choice.options[entry.q.choice.correct], 'richtige Möglichkeit nach dem Mischen');
+          }
+        }
+      }
+    }
+  }
+});
+
+await test('Quiz nach Thema: Startwert, mehrere Themen, Optionen, Fehler', async () => {
+  const { generateTopicQuiz } = await import('../src/shared/pool/index.js');
+  const strip = (quiz) => quiz.categories.map((c) => [c.name, c.questions.map((q) => q.poolId)]);
+  const a = generateTopicQuiz({ topics: ['mose'], seed: 7 }).quiz;
+  const b = generateTopicQuiz({ topics: ['mose'], seed: 7 }).quiz;
+  assert.deepEqual(strip(a), strip(b), 'gleicher Startwert → gleiches Quiz');
+  assert.equal(a.title, 'Bibelquiz: Mose & Wüstenzeit');
+  assert.ok(a.categories.find((c) => c.name === 'Bibelwissen').description.includes('Mose'));
+
+  const multi = generateTopicQuiz({ topics: ['koenige', 'propheten'], seed: 3, title: 'Gemeindeabend' });
+  assert.equal(multi.quiz.title, 'Gemeindeabend');
+  assert.deepEqual(validateQuiz(multi.quiz), []);
+  assert.equal(multi.stats.categories, 6);
+
+  const small = generateTopicQuiz({ topics: ['alle'], seed: 1, maxCategories: 3, kids: false });
+  assert.equal(small.stats.categories, 3);
+  assert.equal(small.stats.kids, 0);
+  const est = generateTopicQuiz({ topics: ['bibelkunde'], seed: 1 }).quiz.categories.find((c) => c.name === 'Schätzen');
+  assert.equal(est.answerMode, 'all');
+
+  assert.throws(() => generateTopicQuiz({ topics: [] }), /mindestens ein Thema/);
+  assert.throws(() => generateTopicQuiz({ topics: ['mose'], pool: [] }), /zu wenige Fragen/);
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);
