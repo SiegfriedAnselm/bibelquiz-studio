@@ -64,12 +64,13 @@ Aufgebaut wie das Quiz „Weihnachtsfeier 2026“: ein paar Kategorien zum Thema
 3. **Quiz erstellen** – das Quiz öffnet sich im Editor. Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
 
 So wird das Quiz gebaut:
-- Die **Themen-Kategorien** kommen zuerst: eine Wissens-Kategorie mit dem Namen des Themas (z. B. „Weihnachten“),
-  dann z. B. *Welches Lied?*, *Wer bin ich?*, *Emojis* – je nachdem, wozu es Fragen gibt.
-- Die **Querbeet-Kategorien**: *Bibelwissen*, *Entweder-Oder*, *Blitzrunde*, *Wer bin ich?*, *Emojis*, *Schätzen*,
-  danach im Wechsel die Themen-Kategorien (*Wer sagte das?*, *Vers ergänzen*, *Neue Namen*, *Orte der Bibel*,
-  *Frauen der Bibel*, *Wer gehört zusammen?*, *Gleichnisse in Emojis*, *Wunder Jesu*, *Träume und Visionen*,
-  *Die Ersten*, *Tiere der Bibel*, *Essen und Trinken*, *Zahlen der Bibel*).
+- Welche Kategorien vorkommen, ist **bei jedem Quiz zufällig** – so wird jedes Quiz anders.
+  Möglich sind *Bibelwissen*, *Welches Lied?*, *Wer bin ich?*, *Emojis*, *Entweder-Oder*, *Schätzen*, *Blitzrunde* und die
+  Themen-Kategorien (*Wer sagte das?*, *Vers ergänzen*, *Neue Namen*, *Orte der Bibel*, *Frauen der Bibel*,
+  *Wer gehört zusammen?*, *Gleichnisse in Emojis*, *Wunder Jesu*, *Träume und Visionen*, *Die Ersten*, *Tiere der Bibel*,
+  *Essen und Trinken*, *Zahlen der Bibel*).
+- Die **Kategorien zum Thema** stehen vorn und werden nur mit Fragen zum Thema gefüllt (eine Wissens-Kategorie heißt dann
+  wie das Thema, z. B. „Weihnachten“). Die übrigen sind **Querbeet** durch die ganze Bibel, jede Art höchstens einmal.
 - Jede Kategorie hat 100–500 Punkte von leicht nach schwer (Entweder-Oder immer 300, Blitzrunde ⚡ 1–5), bis zu 2 Kinderfragen,
   und keine Antwort kommt doppelt vor. Jedes Mal entsteht ein etwas anderes Quiz.
 - Gibt es zum Thema zu wenig Fragen, sagt das Programm Bescheid und füllt den Rest mit Querbeet.

@@ -3921,10 +3921,13 @@ await test('Quiz nach Thema: wie Weihnachtsfeier 2026 – 2 Kategorien Weihnacht
   assert.equal(stats.themed, 2);
   const byId = new Map(POOL.map((e) => [e.id, e]));
   const onTheme = (cat) => cat.questions.every((q) => byId.get(q.poolId).tags.includes('weihnachten'));
-  assert.equal(quiz.categories[0].name, 'Weihnachten');
   assert.ok(onTheme(quiz.categories[0]) && onTheme(quiz.categories[1]), 'die ersten zwei Kategorien sind zum Thema');
-  assert.ok(quiz.categories.some((c) => c.name === 'Gewusst?' || c.name === 'Bibelwissen'), 'zusätzlich Bibelwissen querbeet');
-  assert.ok(quiz.categories.some((c) => c.name === 'Blitzrunde'));
+  assert.equal(quiz.categories.slice(2).some(onTheme), false, 'der Rest ist Querbeet');
+
+  // Kategorien zufällig: verschiedene Startwerte ergeben verschiedene Kategorien
+  const names = new Set([1, 2, 3, 4, 5, 6].map((sd) => generateQuiz({ theme: 'Weihnachten', themed: 2, total: 8, seed: sd })
+    .quiz.categories.map((c) => c.name).sort().join('|')));
+  assert.ok(names.size >= 4, `nur ${names.size} verschiedene Kategorie-Zusammenstellungen`);
   const est = quiz.categories.find((c) => c.questions.every((q) => q.type === 'estimate'));
   if (est) assert.equal(est.answerMode, 'all');
   for (const cat of quiz.categories) {

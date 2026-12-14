@@ -22,12 +22,12 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] zwei **Kinderfragen** anlegen
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
-   - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet (mit Blitzrunde).
+   - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
    - [ ] Jede Kategorie hat 100–500 Punkte (Entweder-Oder: 300, Blitzrunde ⚡ 1–5).
    - [ ] Stichprobe von 5 Fragen: Passen sie? Stimmen Antwort und Bibelstelle?
    - [ ] Freies Thema, z. B. *David* oder *Hirten*: Die Zahl der passenden Fragen erscheint; bei zu wenigen kommt ein Hinweis und der Rest ist Querbeet.
    - [ ] „Kategorien zum Thema“ auf 0: reines Querbeet-Quiz.
-   - [ ] Noch einmal mit demselben Thema erstellen: Es entsteht ein anderes Quiz.
+   - [ ] Noch einmal mit demselben Thema erstellen: Es entsteht ein anderes Quiz mit anderen Kategorien.
    - [ ] Auf dem Tablet bzw. im Browser: Felder und Vorschläge lassen sich gut antippen, nichts ist abgeschnitten.
    - [ ] Ein erstelltes Quiz einmal anspielen (Brett, Frage, Antwort, Entweder-Oder-Auflösung, Blitzrunde).
 3. [ ] **Vorschau** im Editor: Sehen Brett, Frage und Antwort so aus wie gewünscht?

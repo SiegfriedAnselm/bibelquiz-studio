@@ -82,11 +82,9 @@ export const KINDS = {
 const FULL = 5; // Felder pro Kategorie: 100–500
 const MIN = 3; // kleinere Kategorien lohnen sich nicht
 
-/** Reihenfolge beim Füllen der Themen-Kategorien: erst die klassischen Arten, dann die Themen-Kategorien. */
+/** Kategorie-Arten, die mit Fragen zum Thema gefüllt werden können (Reihenfolge wird je Quiz gemischt). */
 const THEME_ORDER = ['wissen', 'lied', 'werbinich', 'emoji', 'choice', 'schaetzen', 'zitate', 'orte', 'frauenraten', 'gleichnisse',
   'wunderjesu', 'traeume', 'tiere', 'paare', 'namen', 'ersten', 'verse', 'essen', 'zahlen'];
-/** Querbeet-Kategorien: zuerst wie beim Weihnachtsquiz, danach abwechselnd die Themen-Kategorien. */
-const REST_FIRST = ['wissen', 'choice', 'buecher', 'werbinich', 'emoji', 'schaetzen'];
 
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, '');
@@ -289,7 +287,8 @@ export function generateQuiz({ theme = '', themed = 2, total = 8, kids = true, s
   const made = [];
 
   // 1) Kategorien zum Thema: je Art eine, erst die klassischen, dann die Themen-Kategorien
-  for (const kind of THEME_ORDER) {
+  // Reihenfolge der Kategorie-Arten bei jedem Quiz zufällig – so wird jedes Quiz anders
+  for (const kind of shuffle(THEME_ORDER, rnd)) {
     if (made.length >= themed) break;
     if (available(ofKind(themeGrown, kind), used) >= (kind === 'wissen' ? FULL - 1 : MIN)) {
       made.push(addCategory(kind, pickLadder(ofKind(themeGrown, kind), used), { onTheme: true }));
@@ -302,7 +301,7 @@ export function generateQuiz({ theme = '', themed = 2, total = 8, kids = true, s
   const themedMade = made.length;
 
   // 2) Rest Querbeet durch die ganze Bibel: jede Art höchstens einmal, solange es geht
-  const restOrder = [...REST_FIRST, ...shuffle(Object.keys(KINDS).filter((k) => !REST_FIRST.includes(k) && !KINDS[k].onlyChosen), rnd)];
+  const restOrder = shuffle(Object.keys(KINDS).filter((k) => !KINDS[k].onlyChosen), rnd);
   for (let round = 0; round < 3 && quiz.categories.length < total; round++) {
     for (const kind of restOrder) {
       if (quiz.categories.length >= total) break;
