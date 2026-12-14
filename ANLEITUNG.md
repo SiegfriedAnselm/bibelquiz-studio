@@ -53,6 +53,26 @@ Auf der Startseite stehen alle Quizze. Pro Quiz gibt es diese Knöpfe:
 Oben gibt es **+ Neues Quiz** und **⇪ Quiz importieren …**. Beim Import einer Datei, deren Quiz du schon hast,
 fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes ersetzen*.
 
+### ✨ Quiz nach Thema
+
+**✨ Quiz nach Thema** stellt in Sekunden ein fertiges Quiz zusammen – ohne Internet, auf dem Laptop, im Browser und auf dem Tablet:
+
+1. Ein oder mehrere Themen antippen, z. B. *Weihnachten*, *Mose & Wüstenzeit*, *Wunder*, *Paulus & erste Gemeinde*,
+   *Frauen der Bibel* oder *Querbeet (alle Themen)*. Die Zahl im Knopf zeigt, wie viele Fragen es zum Thema gibt.
+2. Anzahl der Kategorien wählen (3–8), Kinderfragen an/aus, wer will, einen Titel eintragen.
+3. **Quiz erstellen** – das neue Quiz öffnet sich im Editor. Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
+
+So wird das Quiz gebaut: Die Fragen kommen aus einem **Fragenpool** (die Fragen der mitgelieferten Quizze plus viele
+weitere), jede Frage hat Themen und eine Schwierigkeit. Zuerst gibt es möglichst verschiedene Kategorien
+(*Bibelwissen*, *Wer bin ich?*, *Emojis*, *Entweder-Oder*, *Welches Lied?*, *Schätzen*), jeweils mit
+100–500 Punkten von leicht nach schwer; übrige Fragen landen in *Querbeet*. Keine Antwort kommt doppelt vor.
+Jedes Mal entsteht ein etwas anderes Quiz – einfach noch einmal erstellen, wenn es nicht gefällt.
+Fragen mit Bildern, Liedern zum Abspielen und Blitzrunden sind nicht im Pool; die lassen sich danach im Editor dazunehmen.
+
+Für Entwickler: Der Pool liegt in `src/shared/pool/`. Neue Fragen kommen nach `extra.js`; die Fragen der Vorlagen
+holt `node scripts/make-pool.mjs` nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen –
+`npm test` meldet es sonst).
+
 **Mitgelieferte Quizze:** *Beispielquiz* (zeigt alle Fragetypen) und *Weihnachtsquiz*: 7 Kategorien mit je 5 Fragen
 und 2 Kinderfragen – zwei rund um Weihnachten bzw. Weihnachtslieder, der Rest quer durch die Bibel, darunter *Entweder-Oder*
 mit besonders kniffligen Fallen (vier Antworten, oft fast gleich, nur eine stimmt; eine Frage mit Zusatzfrage für +100) – dazu 5 Blitzrunden

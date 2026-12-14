@@ -229,6 +229,15 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.6rem; width: min(520px, 92vw); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
 .modal h2 { margin: 0 0 0.6rem; font-size: 1.25rem; }
 .modal p { margin: 0 0 1.2rem; color: var(--muted); line-height: 1.45; }
+/* „Quiz nach Thema“: große Themen-Knöpfe, auch auf dem Tablet gut zu treffen */
+.topic-modal { width: min(760px, 94vw); max-height: 92vh; overflow-y: auto; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+.topic-chip { display: flex; align-items: center; gap: 0.5rem; min-height: 2.8rem; text-align: left; white-space: normal; touch-action: manipulation; }
+.topic-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); }
+.topic-icon { font-size: 1.3rem; }
+.topic-options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1.2rem; }
+.topic-options input[type='text'] { flex: 1 1 220px; min-height: 2.4rem; }
+.topic-options select { min-height: 2.4rem; }
 .modal-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 .toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 120; display: flex; flex-direction: column; gap: 0.5rem; }
 .toast { background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 0.6rem 0.9rem; border-radius: 8px; max-width: 420px; transition: opacity 0.4s; box-shadow: 0 6px 20px rgb(0 0 0 / 0.4); }
