@@ -47,6 +47,7 @@ const PRECACHE = [
   'src/shared/model.js',
   'src/shared/pool/extra.js',
   'src/shared/pool/index.js',
+  'src/shared/pool/kategorien.js',
   'src/shared/pool/seed.js',
   'src/shared/sheet-match.js',
   'src/shared/sounds.js',
