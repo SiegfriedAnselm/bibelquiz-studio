@@ -53,6 +53,7 @@ for (const e of entries) {
   const ref = q.reference || '';
   const problems = [];
   if (q.type === 'blitz') continue; // Blitzrunden haben keine gemeinsame Bibelstelle
+  if ((q.type === 'audio' || e.kind === 'lied') && !hasPassage(ref)) continue; // Lieder: Quelle ist das Liederbuch bzw. die Aufnahme
   if (!hasPassage(ref)) problems.push(`Stelle nicht lesbar: „${ref}“`);
   const t = text(ref);
   if (hasPassage(ref) && !t) problems.push(`Stelle nicht in der Bibel gefunden: „${ref}“`);

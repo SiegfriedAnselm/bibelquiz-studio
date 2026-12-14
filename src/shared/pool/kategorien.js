@@ -71,6 +71,15 @@ export default [
   std('zitate', 'propheten', 4, '„Es ist genug, so nimm nun, HERR, meine Seele.“', 'Elia', '1. Könige 19,1–4'),
   std('zitate', 'paulus', 5, '„Ist der Rat oder das Werk aus den Menschen, so wird’s untergehen; ist’s aber aus Gott, so könnet ihr’s nicht dämpfen.“', 'Gamaliel', 'Apostelgeschichte 5,34.38–39'),
   std('zitate', 'koenige', 5, '„Mein Vater hat euch mit Peitschen gezüchtigt; ich will euch mit Skorpionen züchtigen.“', 'Rehabeam', '1. Könige 12,1.11'),
+  std('zitate', 'schoepfung', 1, '„Wo bist du?“ (im Garten Eden)', 'Gott der HERR (zu Adam)', '1. Mose 3,9'),
+  std('zitate', 'vaeter', 3, '„Siehe, hier ist Feuer und Holz; wo ist aber das Schaf zum Brandopfer?“', 'Isaak', '1. Mose 22,7'),
+  std('zitate', 'koenige', 3, '„Du kommst zu mir mit Schwert, Spieß und Schild; ich aber komme zu dir im Namen des HERRN Zebaoth.“', 'David', '1. Samuel 17,45'),
+  std('zitate', 'propheten', 3, '„Nehmt mich und werft mich ins Meer, so wird euch das Meer still werden.“', 'Jona', 'Jona 1,9–12'),
+  std('zitate', 'jesus', 4, '„Wisset ihr nicht, daß ich sein muß in dem, das meines Vaters ist?“', 'Der zwölfjährige Jesus (im Tempel)', 'Lukas 2,42–49'),
+  std('zitate', 'jesus', 4, '„Wie kann ein Mensch geboren werden, wenn er alt ist?“', 'Nikodemus', 'Johannes 3,4'),
+  std('zitate', 'paulus', 2, '„Saul, Saul, was verfolgst du mich?“', 'Jesus (die Stimme vom Himmel)', 'Apostelgeschichte 9,4–5'),
+  std('zitate', 'propheten', 5, '„Unser Gott, den wir ehren, kann uns wohl erretten aus dem glühenden Ofen.“', 'Sadrach, Mesach und Abed-Nego', 'Daniel 3,16–17'),
+  std('zitate', 'koenige frauen', 5, '„Komme ich um, so komme ich um.“', 'Esther', 'Esther 4,15–16'),
 
   // ---------------------------------------------------------------- Vers ergänzen
   std('verse', 'bibelkunde', 1, '„Der HERR ist mein Hirte; …“', '„mir wird nichts mangeln.“', 'Psalm 23,1'),
@@ -95,6 +104,14 @@ export default [
   std('verse', 'bibelkunde paulus', 5, '„Wir wissen aber, daß denen, die Gott lieben, …“', '„alle Dinge zum Besten dienen“', 'Römer 8,28'),
   std('verse', 'bibelkunde propheten', 5, '„Die auf den HERRN harren, kriegen neue Kraft, …“', '„daß sie auffahren mit Flügeln wie Adler“', 'Jesaja 40,31'),
   std('verse', 'bibelkunde propheten', 5, '„Es ist dir gesagt, Mensch, was gut ist und was der HERR von dir fordert, …“', '„nämlich Gottes Wort halten und Liebe üben und demütig sein vor deinem Gott.“', 'Micha 6,8'),
+  std('verse', 'bibelkunde jesus', 1, '„Ich bin der Weinstock, …“', '„ihr seid die Reben.“', 'Johannes 15,5'),
+  std('verse', 'bibelkunde jesus', 1, '„Bittet, so wird euch gegeben; suchet, …“', '„so werdet ihr finden; klopfet an, so wird euch aufgetan.“', 'Matthäus 7,7'),
+  std('verse', 'bibelkunde jesus', 2, '„Ihr seid das Licht der Welt. Es kann die Stadt, …“', '„die auf einem Berge liegt, nicht verborgen sein.“', 'Matthäus 5,14'),
+  std('verse', 'bibelkunde paulus', 3, '„Einer trage des andern Last, …“', '„so werdet ihr das Gesetz Christi erfüllen.“', 'Galater 6,2'),
+  std('verse', 'bibelkunde', 3, '„Ich hebe meine Augen auf zu den Bergen, …“', '„von welchen mir Hilfe kommt.“', 'Psalm 121,1–2'),
+  std('verse', 'bibelkunde weihnachten propheten', 4, '„Denn uns ist ein Kind geboren, ein Sohn ist uns gegeben, …“', '„und die Herrschaft ist auf seiner Schulter“', 'Jesaja 9,5'),
+  std('verse', 'bibelkunde', 4, '„Ich danke dir dafür, daß ich wunderbar gemacht bin; …“', '„wunderbar sind deine Werke“', 'Psalm 139,14'),
+  std('verse', 'bibelkunde paulus', 5, '„Denn ich schäme mich des Evangeliums von Christo nicht; denn es ist …“', '„eine Kraft Gottes, die da selig macht alle, die daran glauben“', 'Römer 1,16'),
 
   // ---------------------------------------------------------------- Neue Namen
   std('namen', 'paulus', 1, 'Wie hieß der Apostel Paulus vorher?', 'Saulus', 'Apostelgeschichte 13,9'),
@@ -236,6 +253,11 @@ export default [
   std('paare', 'koenige propheten frauen', 4, 'Ahab und …?', 'Isebel', '1. Könige 16,30–31'),
   std('paare', 'mose frauen', 4, 'Mose und …? (seine Frau)', 'Zippora', '2. Mose 2,21'),
   std('paare', 'propheten frauen', 5, 'Hosea und …?', 'Gomer', 'Hosea 1,2–3'),
+  std('paare', 'propheten', 2, 'Daniel und …? (die Freunde im Feuerofen)', 'Sadrach, Mesach und Abed-Nego', 'Daniel 3,12'),
+  std('paare', 'paulus', 3, 'Paulus und …? (mit ihm im Gefängnis zu Philippi)', 'Silas', 'Apostelgeschichte 16,25'),
+  std('paare', 'vaeter', 3, 'Jakob und …? (sein Zwillingsbruder)', 'Esau', '1. Mose 25,25–26'),
+  std('paare', 'jesus', 4, 'Simon Petrus und …? (sein Bruder)', 'Andreas', 'Matthäus 4,18'),
+  std('paare', 'koenige frauen', 5, 'Salomo und …? (die Königin aus dem Süden, die ihn besuchte)', 'Die Königin von Saba (Reicharabien)', '1. Könige 10,1'),
 
   // ---------------------------------------------------------------- Gleichnisse in Emojis
   emoji('gleichnisse', 'jesus', 1, ['🐑×99', '🐑❓', '🔍🏜️', '🤗🎉'], 'Das verlorene Schaf (Gleichnis)', 'Lukas 15,4–7'),
@@ -326,6 +348,10 @@ export default [
   std('ersten', 'schoepfung', 4, 'Wer wurde als Erster von Gott weggenommen, ohne zu sterben?', 'Henoch', '1. Mose 5,24'),
   std('ersten', 'koenige', 4, 'Wer war der erste König des Nordreichs Israel nach der Reichsteilung?', 'Jerobeam', '1. Könige 12,20'),
   std('ersten', 'richter', 5, 'Wer war der erste Richter Israels, der das Volk errettete?', 'Othniel', 'Richter 3,9'),
+  std('ersten', 'schoepfung', 2, 'Was ist das erste Wort der Bibel?', '„Am“ („Am Anfang …“)', '1. Mose 1,1'),
+  std('ersten', 'vaeter', 3, 'Wer war der erste Sohn von Abraham?', 'Ismael', '1. Mose 16,15'),
+  std('ersten', 'koenige', 3, 'Welcher König baute den ersten Tempel in Jerusalem?', 'Salomo', '1. Könige 6,1'),
+  std('ersten', 'paulus', 5, 'Wer wurde als Erster in Europa (Philippi) gläubig und getauft?', 'Lydia', 'Apostelgeschichte 16,12–15'),
 
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'schoepfung', 1, 'Welcher Vogel brachte Noah ein Ölblatt?', 'Die Taube', '1. Mose 8,10–11'),
@@ -348,6 +374,11 @@ export default [
   std('tiere', 'richter', 4, 'Was fand Simson im Aas des Löwen, den er getötet hatte?', 'Einen Bienenschwarm und Honig', 'Richter 14,8'),
   std('tiere', 'propheten', 4, 'Welche Tiere kamen aus dem Wald, als Knaben Elisa als „Kahlkopf“ verspotteten?', 'Zwei Bären', '2. Könige 2,23–24'),
   std('tiere', 'koenige', 5, 'Welche Tiere brachten Salomos Tharsisschiffe neben Gold und Elfenbein?', 'Affen und Pfauen', '1. Könige 10,22'),
+  std('tiere', 'weihnachten', 2, 'Welche Tiere hüteten die Hirten bei Bethlehem?', 'Ihre Herde (Schafe)', 'Lukas 2,8'),
+  std('tiere', 'mose', 3, 'In welches Tier verwandelte sich Moses Stab vor Pharao?', 'In eine Schlange', '2. Mose 7,10'),
+  std('tiere', 'vaeter', 3, 'Welche Tiere tränkte Rebekka für Abrahams Knecht?', 'Seine Kamele', '1. Mose 24,19–20'),
+  std('tiere', 'jesus', 4, 'In wessen Maul fand Petrus die Münze für die Tempelsteuer?', 'In dem eines Fisches', 'Matthäus 17,27'),
+  std('tiere', 'koenige', 5, 'Was suchte Saul, als er Samuel zum ersten Mal begegnete?', 'Die Eselinnen seines Vaters', '1. Samuel 9,3'),
 
   // ---------------------------------------------------------------- Essen und Trinken
   choice('essen', 'vaeter', 1, 'Wofür verkaufte Esau sein Erstgeburtsrecht?',
@@ -418,6 +449,11 @@ export default [
   est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Jahre baute Salomo am Haus des HERRN?', '7 Jahre', 7, '1. Könige 6,38'),
   est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Jahre regierte König Manasse in Jerusalem (am längsten von allen)?', '55 Jahre', 55, '2. Könige 21,1'),
   est('zahlen', 'paulus bibelkunde', 5, 'Wie viele Menschen waren mit Paulus auf dem Schiff, das vor Malta strandete?', '276', 276, 'Apostelgeschichte 27,37'),
+  est('zahlen', 'mose bibelkunde', 2, 'Wie viele Jahre zogen die Israeliten durch die Wüste?', '40 Jahre', 40, '4. Mose 14,33'),
+  est('zahlen', 'jesus bibelkunde', 3, 'Wie oft soll man vergeben – laut Jesu Antwort an Petrus?', '„Siebzigmal siebenmal“ (490)', 490, 'Matthäus 18,22'),
+  est('zahlen', 'schoepfung bibelkunde', 3, 'Wie viele Ellen hoch war die Arche?', '30 Ellen', 30, '1. Mose 6,15'),
+  est('zahlen', 'vaeter bibelkunde', 4, 'Wie viele Seelen kamen mit Jakob nach Ägypten (mit Joseph und seinen Söhnen)?', '70', 70, '1. Mose 46,27'),
+  est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Sprüche redete Salomo?', '3000', 3000, '1. Könige 5,12'),
 
   // ---------------------------------------------------------------- Bibelbücher (Blitzrunden)
   blitz('buecher', 'bibelkunde', 1, [
