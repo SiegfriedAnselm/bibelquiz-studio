@@ -52,6 +52,7 @@ Arbeite in Runden von etwa 30–50 Fragen. Nach JEDER Runde:
     node scripts/pruefe-pool.mjs extra    # extra.js
     node scripts/doppelte-fragen.mjs kat  # inhaltlich doppelte Fragen (auch anders formuliert, auch über Arten hinweg)
     npm test
+Prüfe nur deine eigenen neuen Fragen (gegen Luther 1912, Schlachter 2000 und auf Dubletten). Fragen, die schon auf main sind, sind geprüft – nicht erneut prüfen und nicht ändern.
 Bei doppelte-fragen.mjs jedes Paar mit einer deiner neuen Fragen ansehen: Ist es inhaltlich dieselbe Frage (gleiche Geschichte, gleiche Antwort), deine Frage wieder löschen. Gleiche Antwort auf eine ganz andere Frage ist in Ordnung.
 Jede ✗-Meldung zu deinen neuen Fragen ansehen: entweder Stelle/Antwort korrigieren oder (wenn nur das Stichwort anders geschrieben ist) bewusst so lassen. npm test muss grün sein – sonst erst reparieren. Dann sofort sichern:
     git add src/shared/pool/extra.js src/shared/pool/kategorien.js
