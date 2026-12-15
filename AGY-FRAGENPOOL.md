@@ -31,6 +31,11 @@ Lies zuerst genau: src/shared/pool/extra.js, src/shared/pool/kategorien.js, src/
 - Kinderfragen (kids): einfach, für 6–10 Jahre, bekannte Geschichten, level 1–2. Ziel: mindestens 2 Kinderfragen je Art.
 - Jede Antwort eindeutig und kurz; die Bibelstelle so genau wie möglich im Format der Datei: „1. Mose 4,9“, „Johannes 3,16“, „Lukas 1,26–31“, „Matthäus 26,14–16; Markus 14,10“ (Buchnamen ausgeschrieben wie in den vorhandenen Zeilen, Gedankenstrich – bei Bereichen). Namen in Luther-Schreibweise (Elia, Elisa, Josua, Ruth …).
 - Zitate und Vers-Antworten im Wortlaut der Lutherbibel 1912 („daß“, „Weib“, „HERR“). Die eingebaute Bibel liegt in src/shared/bibel/luther1912.js – dort nachsehen.
+- **Luther UND Schlachter:** Die Gemeinde liest Luther 1912 und Schlachter 2000. Prüfe JEDE Frage in beiden Übersetzungen (Schlachter 2000 z. B. auf bibleserver.com, Kürzel SCH2000). Die Frage muss in beiden stimmen:
+  - Antwort, Zahl und Stelle müssen in beiden passen. Steht in einer der beiden etwas anderes (andere Zahl, anderer Vers, anderes Tier/Ding), die Frage weglassen oder so stellen, dass sie in beiden stimmt.
+  - Heißt ein Name oder Ort verschieden, beide Formen in die Antwort: „Mardochai (Schlachter: Mordechai)“, „Thamar (Schlachter: Tamar)“.
+  - Gezählte Zahlen (wie oft ein Wort vorkommt, Verse …) unterscheiden sich je Übersetzung: in der Frage „in der Lutherbibel 1912“ sagen.
+  - Zitate und „Vers ergänzen“: Wortlaut Luther 1912. Nimm nur Verse, die in Schlachter ähnlich klingen, damit man sie mit beiden Bibeln erkennt. Weicht der Schlachter-Wortlaut deutlich ab, ihn in notes angeben: { notes: 'Schlachter: „…“' }.
 - tags: eine oder mehrere Themen-IDs aus TOPICS (weihnachten ostern schoepfung vaeter mose richter koenige propheten jesus wunder paulus frauen bibelkunde), nie „alle“ und nie „lieder“.
 - KEINE Dopplung: Prüfe vor jeder Frage mit grep in src/shared/pool/, ob es dieselbe Frage oder dieselbe Antwort in derselben Art schon gibt. Nichts erfinden – lieber eine Frage weglassen als eine unsichere aufnehmen. Keine Fragen über strittige Auslegungen.
 - Im Internet prüfen: Bibelstelle aufrufen und lesen, ob Antwort und Zahl wirklich dort stehen.

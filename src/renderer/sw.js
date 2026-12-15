@@ -45,6 +45,7 @@ const PRECACHE = [
   'src/shared/bible.js',
   'src/shared/cheatsheet.js',
   'src/shared/model.js',
+  'src/shared/pool/claude.js',
   'src/shared/pool/extra.js',
   'src/shared/pool/index.js',
   'src/shared/pool/kategorien.js',
