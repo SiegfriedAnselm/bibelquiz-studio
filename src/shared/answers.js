@@ -193,7 +193,8 @@ function variants(answer) {
   // Klammern mit kurzen Zweitnamen im Hauptteil: „Jitro (auch Reguël genannt)“, „Pnuël (Peniël)“, „Elymas (auch Bar-Jesus)“
   for (const p of parens) {
     for (const part of p.split(/,|;|\/|\boder\b/i)) {
-      const s = simplify(part);
+      // Andere Übersetzung: „Mardochai (Schlachter: Mordechai)“ → „Mordechai“
+      const s = simplify(part.replace(/^\s*(?:Schlachter|Luther)(?:\s*\d{4})?\s*:/i, ''));
       if (s && s.split(' ').length <= 3) out.add(s);
     }
   }
