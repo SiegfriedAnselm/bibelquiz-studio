@@ -181,6 +181,12 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('namen', 'weihnachten', 1, 'Welcher besondere Name für das Jesuskind bedeutet „Gott mit uns“?', 'Immanuel', 'Matthäus 1,23')),
   kids(std('namen', 'schoepfung', 1, 'Welchen Namen bekam der allererste Sohn von Adam und Eva?', 'Kain', '1. Mose 4,1')),
+  // ------ Fragen von agy (Runde 6)
+  std('namen', 'koenige frauen', 2, 'Warum nannte Hanna ihren erbetenen Sohn „Samuel“?', '„Denn ich habe ihn von dem HERRN erbeten.“', '1. Samuel 1,20'),
+  std('namen', 'mose', 4, 'Wie nannte Mose seinen ersten Sohn in Midian mit der Erklärung „Ich bin ein Fremdling geworden im fremden Lande“?', 'Gersom', '2. Mose 2,22'),
+  std('namen', 'vaeter', 4, 'Wie nannte Jakob den Ort, an dem ihm die Engel Gottes begegneten („Gottes Heere“)?', 'Mahanaim', '1. Mose 32,2–3'),
+  std('namen', 'richter', 5, 'Wie wurde die Stätte am Jordan genannt, weil der HERR dort „die Schande Ägyptens“ von Israel gewendet hatte?', 'Gilgal', 'Josua 5,9'),
+  std('namen', 'koenige', 5, 'Welchen Namen gab die Schwiegertochter Elis sterbend ihrem Sohn, weil die Bundeslade geraubt war („Die Herrlichkeit ist dahin von Israel“)?', 'Ikabod', '1. Samuel 4,21'),
 
   // ---------------------------------------------------------------- Orte der Bibel
   reveal('orte', 'weihnachten', 1, 'Welcher Ort ist gesucht?',
@@ -250,6 +256,19 @@ export default [
     ['König David machte diese Stadt zu seiner Hauptstadt', 'König Salomo baute hier den großen Tempel', 'Jesus ritt hier auf einem Esel ein', 'Es ist die bekannteste Stadt der Bibel'], 'Jerusalem', '2. Samuel 5,6–9; Matthäus 21,1–10')),
   kids(reveal('orte', 'vaeter mose', 2, 'Welcher Ort ist gesucht?',
     ['Joseph wurde als Junge in dieses Land verkauft', 'Der König dort hieß Pharao', 'Der kleine Mose lag hier in einem Körbchen im Fluss', 'Gott führte sein Volk durch das Meer aus diesem Land heraus'], 'Ägypten', '1. Mose 37,28; 2. Mose 2,3; 2. Mose 14,30')),
+  // ------ Fragen von agy (Runde 6)
+  reveal('orte', 'paulus', 3, 'Welcher Ort ist gesucht?',
+    ['Barnabas holte Saulus aus Tarsus hierher, und sie lehrten hier ein ganzes Jahr', 'Die Gemeinde sandte von hier Paulus und Barnabas auf die erste Missionsreise aus', 'Es war eine große Stadt in Syrien', 'Die Jünger wurden hier zum ersten Mal „Christen“ genannt'], 'Antiochien', 'Apostelgeschichte 11,25–26; 13,1–3'),
+  reveal('orte', 'paulus', 3, 'Welcher Ort ist gesucht?',
+    ['Paulus lehrte hier zwei Jahre lang in der Schule eines Mannes namens Tyrannus', 'Der Goldschmied Demetrius machte hier silberne Tempel der Göttin Diana', 'Aufgebrachte Handwerker schrien hier zwei Stunden lang im Theater', 'Das erste Sendschreiben der Offenbarung geht an diese Gemeinde'], 'Ephesus', 'Apostelgeschichte 19,9–10.24–28; Offenbarung 2,1'),
+  reveal('orte', 'jesus frauen', 4, 'Welcher Ort ist gesucht?',
+    ['Diese Stadt lag in Samaria nahe dem Feld, das Jakob seinem Sohn Joseph gab', 'Hier befand sich der alte Jakobsbrunnen', 'Jesus setzte sich um die sechste Stunde müde an diesen Brunnen', 'Eine samaritanische Frau kam mittags zum Wasserschöpfen und redete mit Jesus'], 'Sichar', 'Johannes 4,5–7'),
+  reveal('orte', 'paulus', 4, 'Welcher Ort ist gesucht?',
+    ['Es war der Sitz der römischen Statthalter am Mittelmeer', 'Der Hauptmann Kornelius wohnte hier und wurde von Petrus getauft', 'Der Evangelist Philippus lebte hier mit seinen vier weissagenden Töchtern', 'Paulus lag hier zwei Jahre im Gefängnis und sprach vor Felix, Festus und Agrippa'], 'Cäsarea', 'Apostelgeschichte 10,1; 21,8–9; 24,27'),
+  reveal('orte', 'richter', 5, 'Welcher Ort ist gesucht?',
+    ['Abraham baute hier seinen ersten Altar im Land Kanaan', 'Josua versammelte hier am Ende seines Lebens alle Stämme Israels zum Bundesschluss', 'Abimelech ließ sich hier bei der Eiche zum König machen', 'Die Gebeine Josephs aus Ägypten wurden hier begraben'], 'Sichem', '1. Mose 12,6–7; Josua 24,1.32; Richter 9,6'),
+  reveal('orte', 'mose', 5, 'Welcher Ort ist gesucht?',
+    ['Israel zog drei Tage durch die Wüste Sur ohne Wasser und kam an diesen Ort', 'Das Wasser dort war so bitter, dass niemand es trinken konnte', 'Das Volk murrte gegen Mose', 'Der HERR zeigte Mose ein Holz; als er es ins Wasser warf, wurde es süß'], 'Mara', '2. Mose 15,22–25'),
 
   // ---------------------------------------------------------------- Frauen der Bibel
   reveal('frauenraten', 'weihnachten frauen', 1, 'Wer bin ich?',
@@ -319,6 +338,19 @@ export default [
     ['Ich wohnte im Dorf Bethanien', 'Mein Bruder hieß Lazarus', 'Während meine Schwester Martha viel arbeitete, setzte ich mich zu Jesu Füßen', 'Jesus sagte, ich habe das gute Teil erwählt'], 'Maria von Bethanien', 'Lukas 10,38–42; Johannes 11,1–2')),
   kids(reveal('frauenraten', 'vaeter frauen', 2, 'Wer bin ich?',
     ['Mein Vater hieß Laban', 'Ich hütete die Schafe meines Vaters und traf meinen Vetter am Brunnen', 'Jakob arbeitete sieben Jahre für mich', 'Mein erster Sohn hieß Joseph'], 'Rahel', '1. Mose 29,9–18; 30,22–24')),
+  // ------ Fragen von agy (Runde 6)
+  reveal('frauenraten', 'richter frauen', 2, 'Wer bin ich?',
+    ['Ich wohnte am Bach Sorek', 'Fünf Fürsten der Philister boten mir je elfhundert Silberlinge', 'Dreimal log mein Geliebter mich wegen des Geheimnisses seiner Stärke an', 'Schließlich ließ ich ihm im Schlaf seine sieben Locken abscheren'], 'Delila', 'Richter 16,4–19'),
+  reveal('frauenraten', 'jesus frauen', 3, 'Wer bin ich?',
+    ['Ich kam mitten am Tag allein zum Jakobsbrunnen bei Sichar', 'Ein jüdischer Fremder bat mich um Wasser und redete vom lebendigen Wasser', 'Er wusste, dass ich fünf Männer gehabt hatte', 'Ich ließ meinen Wasserkrug stehen, lief in die Stadt und rief: „Kommt, sehet einen Menschen!“'], 'Die samaritanische Frau am Jakobsbrunnen', 'Johannes 4,5–29'),
+  reveal('frauenraten', 'propheten wunder frauen', 4, 'Wer bin ich?',
+    ['Ich war eine reiche Frau und lebte in Sunem', 'Mein Mann und ich bauten oben eine kleine Kammer mit Bett, Tisch, Stuhl und Leuchter für einen Propheten', 'Elisa verhieß mir einen Sohn, obwohl mein Mann schon alt war', 'Als mein Sohn auf dem Feld starb, ritt ich zum Berg Karmel und Elisa weckte ihn wieder auf'], 'Die Sunamitin', '2. Könige 4,8–37'),
+  reveal('frauenraten', 'koenige frauen', 4, 'Wer bin ich?',
+    ['Ich war Königin am Hof des persischen Königs Ahasveros', 'Während der König ein großes Fest gab, hielt ich ein eigenes Mahl für die Frauen', 'Am siebenten Tag ließ der König mich mit der Krone vor seine trunkenen Gäste rufen', 'Ich weigerte mich zu kommen und verlor meine Königswürde an Esther'], 'Vasthi', 'Esther 1,9–19'),
+  reveal('frauenraten', 'koenige frauen', 5, 'Wer bin ich?',
+    ['Ich war die Tochter Ajas und ein Kebsweib König Sauls', 'Meine zwei Söhne Armoni und Mephiboseth wurden den Gibeonitern ausgeliefert und aufgehängt', 'Ich breitete einen Sack auf dem Felsen aus und hielt Tag und Nacht Wache bei den Toten', 'Vom Beginn der Gerstenernte bis zum Regen ließ ich weder Vögel noch wilde Tiere an sie heran'], 'Rizpa', '2. Samuel 21,8–11'),
+  reveal('frauenraten', 'koenige frauen', 5, 'Wer bin ich?',
+    ['Man suchte im ganzen Gebiet Israels nach einer sehr schönen jungen Frau für den alt gewordenen König', 'Ich stammte aus Sunem', 'Ich pflegte den frierenden König David und diente ihm in seinen letzten Tagen', 'Nach Davids Tod bat Adonia um mich zur Frau – was ihm das Leben kostete'], 'Abisag von Sunem', '1. Könige 1,1–4; 2,17–25'),
 
   // ---------------------------------------------------------------- Wer gehört zusammen?
   std('paare', 'vaeter frauen', 1, 'Isaak und …?', 'Rebekka', '1. Mose 24,67'),
@@ -395,6 +427,12 @@ export default [
   kids(emoji('gleichnisse', 'jesus', 1, ['🕯️✨', '📦❌', '🏠💡'], 'Das Licht unter dem Scheffel (Licht auf dem Leuchter)', 'Matthäus 5,14–16; Markus 4,21')),
   kids(emoji('gleichnisse', 'jesus', 1, ['🐑🐑🐑', '🚪', '🐺', '👨‍🌾❤️'], 'Der gute Hirte', 'Johannes 10,11–14')),
   kids(emoji('gleichnisse', 'jesus', 2, ['🍇🌿', '✂️', '🍇🍇🍇'], 'Der Weinstock und die Reben', 'Johannes 15,1–5')),
+  // ------ Fragen von agy (Runde 6)
+  emoji('gleichnisse', 'jesus', 3, ['👕🧵🆕❌', '🍷🫗💥', '🆕🍷➡️🆕'], 'Vom neuen Lappen und neuen Wein in neuen Schläuchen', 'Markus 2,21–22'),
+  emoji('gleichnisse', 'jesus', 4, ['💰500❌', '💰50❌', '🎁🤝', '❤️❓'], 'Die zwei Schuldner (500 und 50 Groschen)', 'Lukas 7,41–43'),
+  emoji('gleichnisse', 'jesus', 4, ['💍🍽️', '💺⬆️😳➡️⬇️', '💺⬇️😊➡️⬆️'], 'Die Rangordnung beim Gastmahl (Obenan und untenan sitzen)', 'Lukas 14,7–11'),
+  emoji('gleichnisse', 'jesus', 5, ['🏗️🗼🧮', '💰❌😆', '👑⚔️10k🆚20k', '🕊️'], 'Vom Turmbau und vom König im Krieg (Kosten überschlagen)', 'Lukas 14,28–32'),
+  emoji('gleichnisse', 'jesus', 5, ['👧👦🏛️', '🪈💃❌', '😢😭❌'], 'Die spielenden Kinder auf dem Markt', 'Matthäus 11,16–17'),
 
   // ---------------------------------------------------------------- Wunder Jesu
   std('wunderjesu', 'wunder jesus', 1, 'Was verwandelte Jesus auf der Hochzeit zu Kana?', 'Wasser in Wein', 'Johannes 2,9'),
@@ -431,6 +469,13 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('wunderjesu', 'wunder jesus', 1, 'Welchen Freund weckte Jesus nach vier Tagen aus dem Grab wieder zum Leben auf?', 'Lazarus', 'Johannes 11,43–44')),
   kids(std('wunderjesu', 'wunder jesus', 2, 'Auf welchem See ging Jesus mitten in der Nacht auf dem Wasser zum Boot seiner Jünger?', 'Auf dem Galiläischen Meer (See Genezareth)', 'Johannes 6,1.19; Matthäus 14,25')),
+  // ------ Fragen von agy (Runde 6)
+  std('wunderjesu', 'wunder jesus', 3, 'Wie nannte sich der unsaubere Geist in dem Besessenen der Gadarener, als Jesus ihn nach seinem Namen fragte?', 'Legion („denn wir sind unser viele“)', 'Markus 5,8–9'),
+  std('wunderjesu', 'wunder jesus', 3, 'Auf welche Seite des Schiffes sollten die Jünger nach Ostern ihr Netz werfen, bevor sie 153 große Fische fingen?', 'Zur Rechten des Schiffs', 'Johannes 21,6–11'),
+  std('wunderjesu', 'wunder jesus frauen', 4, 'Mit welchem Bild erwiderte die kanaanäische Frau Jesus, bevor ihre Tochter geheilt wurde?', '„Aber doch essen die Hündlein von den Brosamlein, die von ihrer Herren Tisch fallen.“', 'Matthäus 15,21–28'),
+  std('wunderjesu', 'wunder jesus', 4, 'Welchen Satz sprach Jesus, als er die Augen der beiden blinden Männer in Matthäus 9 anrührte?', '„Euch geschehe nach eurem Glauben.“', 'Matthäus 9,27–30'),
+  std('wunderjesu', 'wunder jesus', 5, 'Worin fiel der mondsüchtige Knabe oft durch sein schweres Leiden, den die Jünger nicht heilen konnten, Jesus aber wohl?', 'Oft ins Feuer und oft ins Wasser', 'Matthäus 17,14–18'),
+  std('wunderjesu', 'wunder jesus', 5, 'Was sagte das staunende Volk in Matthäus 9, nachdem Jesus einen stummen Besessenen geheilt hatte?', '„Solches ist noch nie in Israel gesehen worden.“', 'Matthäus 9,32–33'),
 
   // ---------------------------------------------------------------- Träume und Visionen
   std('traeume', 'vaeter', 1, 'Wer sah im Traum eine Leiter bis in den Himmel?', 'Jakob', '1. Mose 28,12'),
@@ -467,6 +512,13 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('traeume', 'vaeter', 1, 'Welche Pflanzen sah Pharao in seinem zweiten Traum nach den sieben fetten und sieben mageren Kühen?', 'Sieben volle und sieben dünne Ähren', '1. Mose 41,5–7')),
   kids(std('traeume', 'weihnachten', 2, 'Wer erschien Joseph im Traum und sagte ihm, dass Marias Kind Jesus heißen soll?', 'Der Engel des HERRN', 'Matthäus 1,20–21')),
+  // ------ Fragen von agy (Runde 6)
+  std('traeume', 'weihnachten', 2, 'Wohin sollte Joseph laut dem Engel im Traum nach dem Tod des Königs Herodes mit Maria und dem Kind zurückkehren?', 'In das Land Israel', 'Matthäus 2,19–20'),
+  std('traeume', 'paulus', 3, 'Welcher römische Hauptmann in Cäsarea sah um die neunte Stunde in einem Gesicht einen Engel Gottes zu sich hereinkommen?', 'Kornelius', 'Apostelgeschichte 10,1–3'),
+  std('traeume', 'paulus', 4, 'Was sprach der HERR in der Nacht durch ein Gesicht zu Paulus in Korinth, um ihm Mut zu machen?', '„Fürchte dich nicht, sondern rede, und schweige nicht!“', 'Apostelgeschichte 18,9–10'),
+  std('traeume', 'propheten', 4, 'Welche vier Gesichter hatte jedes der vier lebendigen Wesen in Hesekiels Berufungsvision?', 'Mensch, Löwe, Ochse und Adler', 'Hesekiel 1,5–10'),
+  std('traeume', 'propheten', 5, 'Was sah der Prophet Sacharja in seiner Vision zwischen zwei ehernen Bergen hervorkommen?', 'Vier Wagen', 'Sacharja 6,1'),
+  std('traeume', 'propheten', 5, 'Wer kam in Daniels Nachtgesicht in den Wolken des Himmels bis zu dem Alten und erhielt ewige Gewalt?', 'Einer wie eines Menschen Sohn', 'Daniel 7,13–14'),
 
   // ---------------------------------------------------------------- Die Ersten
   std('ersten', 'schoepfung', 1, 'Wer baute nach der Sintflut als Erstes einen Altar?', 'Noah', '1. Mose 8,20'),
@@ -627,6 +679,25 @@ export default [
   kids(choice('essen', 'mose', 2, 'Welches besondere Brot fiel für das Volk Israel jeden Morgen in der Wüste vom Himmel?',
     ['Manna', 'Honigkuchen', 'Fladenbrot', 'Gerstenbrei'],
     'Manna – es schmeckte wie Semmel mit Honig.', '2. Mose 16,14–15.31')),
+  // ------ Fragen von agy (Runde 6)
+  choice('essen', 'jesus', 1, 'Welches Tier ließ der Vater im Gleichnis schlachten, als der verlorene Sohn heimkehrte?',
+    ['Ein gemästetes Kalb', 'Ein junges Lamm', 'Eine fette Ziege', 'Zwei Tauben'],
+    'Das gemästete Kalb – „lasset uns essen und fröhlich sein!“', 'Lukas 15,23'),
+  choice('essen', 'wunder jesus', 2, 'Worüber wunderte sich der Speisemeister bei der Hochzeit zu Kana?',
+    ['Dass der gute Wein bis zuletzt aufgehoben wurde', 'Dass das Brot nicht abnahm', 'Dass der Wein aus Feigen gemacht war', 'Dass alle Krüge aus Gold waren'],
+    'Dass der Bräutigam den guten Wein bis zuletzt behalten hatte.', 'Johannes 2,9–10'),
+  choice('essen', 'koenige propheten', 3, 'Womit versorgte der gottesfürchtige Hofmeister Obadja die hundert versteckten Propheten in den Höhlen?',
+    ['Mit Brot und Wasser', 'Mit Manna und Wachteln', 'Mit Feigen und Milch', 'Mit Wein und Linsen'],
+    'Mit Brot und Wasser – je fünfzig Propheten in einer Höhle.', '1. Könige 18,4'),
+  choice('essen', 'koenige', 4, 'Was schickte Isai seinem Sohn David mit für den Hauptmann im Heerlager (neben Körnern und zehn Broten für die Brüder)?',
+    ['Zehn frische Käse', 'Zehn Krüge Wein', 'Zehn Feigenkuchen', 'Zehn Honigwaben'],
+    'Zehn frische Käse für den Hauptmann (und ein Epha geröstete Körner sowie zehn Brote für die Brüder).', '1. Samuel 17,17–18'),
+  choice('essen', 'propheten wunder', 5, 'Mit wie vielen Gerstenbroten (und neuem Getreide) machte der Prophet Elisa hundert Mann satt?',
+    ['Mit zwanzig Gerstenbroten', 'Mit fünf Gerstenbroten', 'Mit sieben Weizenbroten', 'Mit zwölf Fladenbroten'],
+    'Mit zwanzig Gerstenbroten und neuem Getreide – und es blieb noch übrig.', '2. Könige 4,42–44'),
+  choice('essen', 'mose wunder', 4, 'Womit machte Mose auf Gottes Weisung das bittere Wasser in Mara trinkbar und süß?',
+    ['Mit einem Holz (Baum), das er ins Wasser warf', 'Mit einer Handvoll Salz', 'Mit seinem Hirtenstab', 'Mit einem Krug Öl'],
+    'Der HERR wies ihm ein Holz (Luther 1912: „einen Baum“); als er es ins Wasser tat, wurde es süß.', '2. Mose 15,23–25'),
 
   // ---------------------------------------------------------------- Zahlen der Bibel
   est('zahlen', 'schoepfung bibelkunde', 1, 'Wie alt wurde Methusalah? (Zahlen der Bibel)', '969 Jahre', 969, '1. Mose 5,27'),
@@ -768,6 +839,57 @@ export default [
     ['In welchem Buch steht die Vision der sieben goldenen Leuchter?', 'Offenbarung'],
     ['In welchem Buch steht Elia auf dem Berg Karmel?', '1. Könige'],
     ['In welchem Buch sollte der Prophet die Frau Gomer heiraten?', 'Hosea'],
+  ]),
+  // ------ Fragen von agy (Runde 6)
+  blitz('buecher', 'bibelkunde', 1, [
+    ['Was kommt nach 2. Mose?', '3. Mose'], ['Was kommt nach 3. Mose?', '4. Mose'], ['Was kommt nach 4. Mose?', '5. Mose'],
+    ['Was kommt nach 5. Mose?', 'Josua'], ['Was kommt nach Richter?', 'Ruth'],
+  ]),
+  blitz('buecher', 'bibelkunde', 1, [
+    ['Was kommt vor 3. Mose?', '2. Mose'], ['Was kommt vor 4. Mose?', '3. Mose'], ['Was kommt vor Josua?', '5. Mose'],
+    ['Was kommt vor Richter?', 'Josua'], ['Was kommt vor Ruth?', 'Richter'],
+  ]),
+  blitz('buecher', 'bibelkunde', 2, [
+    ['1. Korinther – AT oder NT?', 'NT'], ['Hohelied – AT oder NT?', 'AT'], ['1. Thessalonicher – AT oder NT?', 'NT'],
+    ['Klagelieder – AT oder NT?', 'AT'], ['2. Johannes – AT oder NT?', 'NT'],
+  ]),
+  blitz('buecher', 'bibelkunde', 2, [
+    ['Micha – AT oder NT?', 'AT'], ['2. Timotheus – AT oder NT?', 'NT'], ['Jona – AT oder NT?', 'AT'],
+    ['1. Petrus – AT oder NT?', 'NT'], ['Sacharja – AT oder NT?', 'AT'],
+  ]),
+  blitz('buecher', 'bibelkunde', 3, [
+    ['Wie viele Kapitel hat das Buch der Psalmen?', '150'], ['Wie viele Bücher der Chronik stehen im AT?', '2'],
+    ['Wie viele Große Propheten werden im AT gezählt (ohne Klagelieder)?', '4'], ['Welches Buch steht direkt nach 1. Korinther?', '2. Korinther'],
+    ['Welches Buch steht direkt nach dem Epheserbrief?', 'Philipper'],
+  ]),
+  blitz('buecher', 'bibelkunde', 3, [
+    ['Welches Evangelium steht als erstes im NT?', 'Matthäus'], ['Welches Evangelium ist das kürzeste?', 'Markus'],
+    ['Welches Evangelium schrieb ein Arzt?', 'Lukas'], ['Welches Evangelium beginnt mit „Im Anfang war das Wort“?', 'Johannes'],
+    ['Welches Evangelium hat die meisten Kapitel (28)?', 'Matthäus'],
+  ]),
+  blitz('buecher', 'bibelkunde', 4, [
+    ['Welches Buch steht zwischen 2. Korinther und Epheser?', 'Galater'], ['Welches Buch steht zwischen 2. Thessalonicher und 2. Timotheus?', '1. Timotheus'],
+    ['Welches Buch steht zwischen Philemon und Jakobus?', 'Hebräer'], ['Welches Buch steht zwischen Sprüche und Hohelied?', 'Prediger'],
+    ['Welches Buch steht zwischen Hesekiel und Hosea?', 'Daniel'],
+  ]),
+  blitz('buecher', 'bibelkunde', 4, [
+    ['Welches Buch steht zwischen Obadja und Micha?', 'Jona'], ['Welches Buch steht zwischen Habakuk und Haggai?', 'Zefanja'],
+    ['Welches Buch steht zwischen Haggai und Maleachi?', 'Sacharja'], ['Welches Buch steht zwischen 2. Petrus und 2. Johannes?', '1. Johannes'],
+    ['Welches Buch beginnt mit „Es ist alles ganz eitel“?', 'Prediger'],
+  ]),
+  blitz('buecher', 'bibelkunde', 5, [
+    ['In welchem Buch steht die Berufung Samuels als Knabe im Tempel?', '1. Samuel'],
+    ['In welchem Buch steht das Gebet des Jaebez?', '1. Chronik'],
+    ['In welchem Buch steht die Geschichte von Königin Esther und Haman?', 'Esther'],
+    ['In welchem Buch steht der Wiederaufbau der Mauer von Jerusalem in 52 Tagen?', 'Nehemia'],
+    ['In welchem Buch steht die Befreiung des Petrus aus dem Gefängnis durch einen Engel?', 'Apostelgeschichte'],
+  ]),
+  blitz('buecher', 'bibelkunde', 5, [
+    ['In welchem Buch steht der Kampf Davids gegen Goliath?', '1. Samuel'],
+    ['In welchem Buch steht die Geschichte vom barmherzigen Samariter?', 'Lukas'],
+    ['In welchem Buch steht die Erweckung des Lazarus nach vier Tagen im Grab?', 'Johannes'],
+    ['In welchem Buch steht die Vision der Bleischnur an einer Mauer?', 'Amos'],
+    ['In welchem Buch steht das Wort „Ein jegliches hat seine Zeit“?', 'Prediger'],
   ]),
 
   // ---------------------------------------------------------------- Ohrwurm: Lied und Vers (Tondateien selbst hochladen)
