@@ -6,7 +6,7 @@
 // Beim Installieren werden alle kleinen Programmteile vorab gespeichert – klappt das nicht vollständig, bleibt die
 // bisherige Version aktiv (deren Zwischenspeicher wird erst gelöscht, wenn die neue komplett ist). Große Dateien
 // (Bibel, pdf.js) und Aktualisierungen lädt die App kurz nach dem Start im Hintergrund nach.
-const CACHE = 'bibelquiz-studio-v4';
+const CACHE = 'bibelquiz-studio-v5';
 const FETCH_TIMEOUT_MS = 4000;
 const PRECACHE_TIMEOUT_MS = 60000;
 const PRECACHE_PARALLEL = 4; // nicht zu viele gleichzeitige Downloads (schwaches WLAN)
@@ -48,6 +48,7 @@ const PRECACHE = [
   'src/shared/pool/extra.js',
   'src/shared/pool/index.js',
   'src/shared/pool/kategorien.js',
+  'src/shared/pool/ki.js',
   'src/shared/pool/seed.js',
   'src/shared/sheet-match.js',
   'src/shared/sounds.js',

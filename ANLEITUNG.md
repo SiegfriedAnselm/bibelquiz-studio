@@ -55,7 +55,8 @@ fragt das Programm: *Abbrechen*, *Als Kopie hinzufügen* oder *Vorhandenes erset
 
 ### ✨ Quiz nach Thema
 
-**✨ Quiz nach Thema** stellt in Sekunden ein fertiges Quiz zusammen – ohne Internet, auf dem Laptop, im Browser und auf dem Tablet.
+**✨ Quiz nach Thema** stellt in Sekunden ein fertiges Quiz zusammen – auf dem Laptop, im Browser und auf dem Tablet.
+Ohne Internet kommen alle Fragen aus dem eingebauten Fragenpool; mit der **KI-Anbindung** schreibt Claude dazu, was im Pool zum Thema fehlt.
 Aufgebaut wie das Quiz „Weihnachtsfeier 2026“: ein paar Kategorien zum Thema, der Rest Querbeet durch die Bibel.
 
 1. **Thema** eingeben – egal welches: *Weihnachten*, *Mose, Wunder*, *David*, *Elia* … oder einen Vorschlag antippen.
@@ -63,7 +64,10 @@ Aufgebaut wie das Quiz „Weihnachtsfeier 2026“: ein paar Kategorien zum Thema
    Antworten und Hinweisen gesucht. Unter den Feldern steht, wie viele passende Fragen es gibt.
 2. **Kategorien zum Thema** (z. B. 2) und **Kategorien insgesamt** (z. B. 8) wählen, Kinderfragen an/aus, wer will einen Titel.
    *Kategorien zum Thema* auf 0 ergibt ein reines Querbeet-Quiz.
-3. **Quiz erstellen** – das Quiz öffnet sich im Editor. Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
+3. Optional **„Fehlende Fragen von der KI schreiben lassen (Internet)“** anhaken und einmal den KI-Schlüssel eintragen
+   (bei console.anthropic.com anmelden → *API Keys* → Schlüssel erstellen, beginnt mit `sk-ant-`; Guthaben aufladen).
+   Der Schlüssel bleibt nur auf diesem Rechner bzw. in diesem Browser. Ein Quiz kostet je nach Lücken nur wenige Cent.
+4. **Quiz erstellen** – das Quiz öffnet sich im Editor (mit KI dauert es etwa eine Minute). Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
 
 So wird das Quiz gebaut:
 - Welche Kategorien vorkommen, ist **bei jedem Quiz zufällig** – so wird jedes Quiz anders.
@@ -71,11 +75,14 @@ So wird das Quiz gebaut:
   Themen-Kategorien (*Wer sagte das?*, *Vers ergänzen*, *Neue Namen*, *Orte der Bibel*, *Frauen der Bibel*,
   *Wer gehört zusammen?*, *Gleichnisse in Emojis*, *Wunder Jesu*, *Träume und Visionen*, *Die Ersten*, *Tiere der Bibel*,
   *Essen und Trinken*, *Zahlen der Bibel*).
-- Die **Kategorien zum Thema** stehen vorn und werden nur mit Fragen zum Thema gefüllt (eine Wissens-Kategorie heißt dann
+- Die **Kategorien zum Thema** stehen vorn und werden mit Fragen zum Thema gefüllt (eine Wissens-Kategorie heißt dann
   wie das Thema, z. B. „Weihnachten“). Die übrigen sind **Querbeet** durch die ganze Bibel, jede Art höchstens einmal.
-- Jede Kategorie hat 100–500 Punkte von leicht nach schwer (Entweder-Oder immer 300, Blitzrunde ⚡ 1–5), bis zu 2 Kinderfragen,
-  und keine Antwort kommt doppelt vor. Jedes Mal entsteht ein etwas anderes Quiz.
-- Gibt es zum Thema zu wenig Fragen, sagt das Programm Bescheid und füllt den Rest mit Querbeet.
+- **Jede Kategorie ist immer voll:** fünf Felder mit 100–500 Punkten von leicht nach schwer (auch Entweder-Oder;
+  Blitzrunde ⚡ 1–5) und – wenn Kinderfragen an sind – immer genau 2 Kinderfragen (100 und 200). Keine Antwort kommt doppelt vor.
+  Jedes Mal entsteht ein etwas anderes Quiz.
+- Fehlen zum Thema Fragen, schreibt sie die **KI** (Fragen von der KI stehen in den Notizen mit „Von der KI geschrieben“ –
+  bitte kurz prüfen). Ohne KI oder ohne Internet werden die Lücken mit Fragen derselben Art aus dem Pool gefüllt; reicht es
+  zum Thema gar nicht, sagt das Programm Bescheid und macht mehr Querbeet-Kategorien.
 - *Ohrwurm: Lied und Vers* kommt nie automatisch ins Quiz, weil die Tondateien fehlen; die Fragen dazu stehen im Pool.
 
 **Mehr Fragen:** Fehlen Fragen zu einem Thema oder einer Kategorie, einfach Claude im Projekt bitten

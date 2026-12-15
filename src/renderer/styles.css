@@ -39,7 +39,7 @@ button.on { border-color: var(--accent); color: var(--accent); }
 button.big { font-size: 1.1rem; padding: 0.7rem 1.6rem; }
 button.icon { padding: 0.3rem 0.6rem; }
 
-input[type='text'], select {
+input[type='text'], input[type='password'], select {
   font: inherit; color: var(--text); background: var(--bg);
   border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.7rem;
 }
@@ -239,7 +239,7 @@ input[type='color'] { width: 2.4rem; height: 2.2rem; border: none; background: n
 .topic-options input[type='text'] { flex: 1 1 220px; min-height: 2.4rem; }
 .topic-options select { min-height: 2.4rem; }
 .topic-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.8rem; }
-.topic-field input[type='text'] { font-size: 1.05rem; min-height: 2.6rem; }
+.topic-field input[type='text'], .topic-field input[type='password'] { font-size: 1.05rem; min-height: 2.6rem; }
 .topic-options .topic-field { margin-bottom: 0; }
 .topic-field input[type='number'] { width: 7rem; min-height: 2.4rem; }
 .topic-info { margin: 0 0 1rem !important; color: var(--accent) !important; }
