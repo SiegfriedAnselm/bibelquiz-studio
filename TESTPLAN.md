@@ -23,7 +23,12 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
    - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
-   - [ ] Jede Kategorie hat 100–500 Punkte (Entweder-Oder: 300, Blitzrunde ⚡ 1–5).
+   - [ ] Jede Kategorie hat alle fünf Felder 100–500 (auch Entweder-Oder; Blitzrunde ⚡ 1–5) und genau 2 Kinderfragen (außer Blitzrunde).
+   - [ ] Thema *Passion & Ostern* (Vorschlag antippen): Die Themen-Kategorie heißt „Passion & Ostern“ (nicht doppelt).
+   - [ ] **Mit KI:** Haken „Fehlende Fragen von der KI schreiben lassen“, Schlüssel eintragen, Thema *Hirten*, 4 zum Thema, 8 insgesamt:
+     Nach etwa einer Minute steht ein volles Quiz da, 4 Kategorien zum Thema; die Meldung nennt die Zahl der KI-Fragen,
+     diese sind in den Notizen markiert. Stichprobe: Stimmen Antwort und Bibelstelle?
+   - [ ] **KI ohne Internet** (WLAN aus) bzw. mit falschem Schlüssel: Es kommt eine verständliche Meldung, das Quiz ist trotzdem voll.
    - [ ] Stichprobe von 5 Fragen: Passen sie? Stimmen Antwort und Bibelstelle?
    - [ ] Freies Thema, z. B. *David* oder *Hirten*: Die Zahl der passenden Fragen erscheint; bei zu wenigen kommt ein Hinweis und der Rest ist Querbeet.
    - [ ] „Kategorien zum Thema“ auf 0: reines Querbeet-Quiz.

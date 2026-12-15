@@ -7,7 +7,7 @@
 // Jeder Eintrag: { id, kind, level (1–5), tags: [Themen], kids?, q: Frage ohne id/points }
 //
 // Läuft im Desktop-Programm, im Browser und in Node (Tests) – keine Node- oder DOM-Funktionen.
-import { createQuiz, createCategory, newId, normalizeQuiz, answerText, CHOICE_POINTS, DEFAULT_COLORS } from '../model.js';
+import { createQuiz, createCategory, newId, normalizeQuiz, answerText, DEFAULT_COLORS } from '../model.js';
 import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
@@ -132,7 +132,10 @@ function haystack(e) {
  * Liefert { label, match(entry) }.
  */
 export function parseTheme(text) {
-  const parts = String(text ?? '').split(/[,;+/]|\s+und\s+|\s+&\s+/i).map((t) => t.trim()).filter(Boolean);
+  const whole = norm(text);
+  // ein Thema mit „&“ im Namen („Passion & Ostern“) nicht in zwei Teile zerlegen
+  const parts = TOPICS.some((t) => norm(t.label) === whole) ? [String(text).trim()]
+    : String(text ?? '').split(/[,;+/]|\s+und\s+|\s+&\s+/i).map((t) => t.trim()).filter(Boolean);
   const tests = parts.map((part) => {
     const key = norm(part);
     const topic = TOPICS.find((t) => norm(t.id) === key || norm(t.label) === key || (SYNONYMS[t.id] || []).includes(key));
@@ -149,9 +152,9 @@ export function parseTheme(text) {
   });
   const label = parts.map((p) => {
     const key = norm(p);
-    const topic = TOPICS.find((t) => norm(t.id) === key || (SYNONYMS[t.id] || []).includes(key));
+    const topic = TOPICS.find((t) => norm(t.id) === key || norm(t.label) === key || (SYNONYMS[t.id] || []).includes(key));
     return topic ? topic.label : p.charAt(0).toUpperCase() + p.slice(1);
-  }).join(' · ');
+  }).filter((l, i, all) => all.indexOf(l) === i).join(' · '); // „Passion und Ostern“ → nur einmal „Passion & Ostern“
   return { label, match: (e) => tests.some((t) => t(e)) };
 }
 
@@ -188,7 +191,7 @@ function shuffle(list, rnd) {
   return a;
 }
 
-const normAnswer = (s) => norm(s).replace(/^(der|die|das|ein|eine|einen|den|dem|des)(?=.)/, '');
+const normAnswer = (s) => norm(s).replace(/^(einen|einem|einer|eines|eine|ein|der|die|das|den|dem|des)(?=.)/, '');
 
 /** Merkt sich Antworten, Fragen und Hinweise, damit im Quiz nichts doppelt vorkommt (wie validateQuiz prüft). */
 function makeUsed() {
@@ -219,32 +222,63 @@ function makeUsed() {
   };
 }
 
-/** Bis zu `size` Fragen mit möglichst passender Schwierigkeit 1, 2, 3 … aus `list` nehmen. */
-function pickLadder(list, used, size = FULL) {
-  const picks = [];
-  for (let level = 1; level <= size; level++) {
-    let best = null;
-    for (const e of list) {
-      if (picks.includes(e) || !used.free(e)) continue;
-      if (!best || Math.abs(e.level - level) < Math.abs(best.level - level)) best = e;
+/** Kategorie-Arten, für die die KI fehlende Fragen schreiben kann (in dieser Reihenfolge bevorzugt, wenn zum Thema gar nichts da ist). */
+export const AI_KINDS = ['wissen', 'werbinich', 'schaetzen', 'choice', 'zitate', 'orte', 'emoji', 'tiere', 'frauenraten', 'ersten',
+  'namen', 'paare', 'wunderjesu', 'traeume', 'zahlen', 'essen', 'verse', 'gleichnisse'];
+
+/** Fragetyp, den eine Kategorie-Art braucht (für Lücken, die die KI füllt). */
+export function kindType(kind) {
+  if (kind === 'werbinich' || kind === 'orte' || kind === 'frauenraten') return 'reveal';
+  if (kind === 'emoji' || kind === 'gleichnisse') return 'emoji';
+  if (kind === 'choice' || kind === 'essen') return 'choice';
+  if (kind === 'schaetzen' || kind === 'zahlen') return 'estimate';
+  return 'standard';
+}
+
+/**
+ * Felder einer Kategorie füllen. `levels` sind die gewünschten Schwierigkeiten (Feld 1 = 100 Punkte …).
+ * Erst aus `sources` (der Reihe nach), dann – ohne KI – aus `fallbacks`.
+ * Mit KI (`ai`) bleiben fehlende Felder als Lücke stehen; als Ersatz, falls die KI nicht antwortet, wird trotzdem
+ * schon eine Frage aus `fallbacks` reserviert.
+ * Liefert ein Feld je Stufe: { level, e } oder { level, gap: true, fallback } – nie weniger Felder als `levels`.
+ */
+function fillSlots(levels, sources, fallbacks, used, ai) {
+  const slots = levels.map((level) => ({ level, e: null }));
+  const fillFrom = (list, free) => {
+    for (const slot of free) {
+      let best = null;
+      for (const e of list) {
+        if (!used.free(e)) continue;
+        if (!best || Math.abs(e.level - slot.level) < Math.abs(best.level - slot.level)) best = e;
+      }
+      if (best) {
+        used.take(best);
+        slot.e = best;
+      }
     }
-    if (!best) break;
-    picks.push(best);
-    used.take(best);
+  };
+  const open = () => slots.filter((s) => !s.e && !s.gap);
+  for (const list of sources) fillFrom(list, open());
+  if (ai) {
+    for (const s of open()) s.gap = true;
+    const reserve = slots.filter((s) => s.gap).map((s) => ({ level: s.level, e: null }));
+    for (const list of fallbacks) fillFrom(list, reserve.filter((r) => !r.e));
+    slots.filter((s) => s.gap).forEach((s, i) => { s.fallback = reserve[i].e; });
+  } else {
+    for (const list of fallbacks) fillFrom(list, open());
   }
-  return picks.sort((a, b) => a.level - b.level);
+  return slots;
 }
 
 const available = (list, used) => used.count(list);
 
-/** Frage aus einem Pool-Eintrag bauen; Entweder-Oder-Möglichkeiten werden gemischt. */
+/** Frage aus einem Pool-Eintrag bauen; Entweder-Oder-Möglichkeiten werden gemischt. Punkte wie das Feld (100–500). */
 function toQuestion(e, points, rnd) {
   const q = { ...structuredClone(e.q), id: newId('q'), points, poolId: e.id };
   if (q.type === 'choice' && q.choice?.options?.length) {
     const right = q.choice.options[q.choice.correct ?? 0];
     q.choice.options = shuffle(q.choice.options, rnd);
     q.choice.correct = q.choice.options.indexOf(right);
-    q.points = CHOICE_POINTS;
   }
   if (q.type === 'blitz') {
     q.points = 0;
@@ -253,17 +287,17 @@ function toQuestion(e, points, rnd) {
   return q;
 }
 
+const LEVELS = [1, 2, 3, 4, 5];
+const KID_LEVELS = [1, 2];
+/** Kinderfragen, die in jede Kategorie passen (Schätzfragen nur in Schätz-Kategorien). */
+const anyKids = (list) => list.filter((e) => !['blitz', 'audio', 'estimate'].includes(e.q.type));
+
 /**
- * Erzeugt ein Quiz wie das „Weihnachtsfeier 2026“-Quiz: einige Kategorien zum Thema, der Rest Querbeet durch die Bibel.
- *  theme   Thema als freier Text, z. B. „Weihnachten“, „Mose, Wunder“ oder „David“
- *  themed  so viele Kategorien werden mit Fragen zum Thema gefüllt (Standard 2)
- *  total   so viele Kategorien hat das Quiz insgesamt (Standard 8)
- *  kids    Kinderfragen mitnehmen (bis zu 2 je Kategorie)
- *  seed    Startwert für den Zufall (gleiches seed → gleiches Quiz)
- * Liefert { quiz, stats: { categories, themed, questions, kids, themeQuestions } }.
- * Gibt es zum Thema zu wenig Fragen, werden weniger Themen-Kategorien gefüllt (stats.themed) und mehr Querbeet.
+ * Plant ein Quiz wie das „Weihnachtsfeier 2026“-Quiz: einige Kategorien zum Thema, der Rest Querbeet durch die Bibel.
+ * Jede Kategorie bekommt immer alle fünf Felder (100–500) und – mit Kinderfragen – immer zwei Kinderfragen.
+ * Mit `ai` werden Themen-Kategorien auch dann angelegt, wenn der Pool zum Thema zu wenig hat: die Lücken füllt später die KI.
  */
-export function generateQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.now(), title = '', pool = POOL } = {}) {
+function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.now(), title = '', pool = POOL, ai = false } = {}) {
   total = Math.max(1, Math.min(12, Math.round(Number(total) || 8)));
   themed = Math.max(0, Math.min(total, Math.round(Number(themed) || 0)));
   const hasTheme = String(theme).trim() !== '';
@@ -278,12 +312,14 @@ export function generateQuiz({ theme = '', themed = 2, total = 8, kids = true, s
   const ofKind = (list, kind) => list.filter((e) => e.kind === kind);
   const themeGrown = grown.filter(match);
   const themeChildren = children.filter(match);
+  const mixed = (list) => list.filter((e) => e.q.type !== 'choice' && e.q.type !== 'blitz' && e.q.type !== 'estimate');
 
   const quiz = createQuiz(String(title || '').trim() || (label ? `Bibelquiz: ${label}` : 'Bibelquiz Querbeet'));
   const nameCount = {};
   const usedColors = new Set();
+  const made = [];
 
-  function addCategory(kind, picks, { onTheme = false } = {}) {
+  function addCategory(kind, slots, { onTheme = false } = {}) {
     const def = KINDS[kind] || { names: ['Querbeet'], color: '#0F8B8D' };
     const named = onTheme && (kind === 'wissen' || kind === 'querbeet'); // heißt wie das Thema
     const i = named ? 0 : (nameCount[kind] = (nameCount[kind] || 0) + 1);
@@ -295,67 +331,222 @@ export function generateQuiz({ theme = '', themed = 2, total = 8, kids = true, s
     const color = !usedColors.has(def.color) ? def.color : DEFAULT_COLORS.find((c) => !usedColors.has(c)) || def.color;
     usedColors.add(color);
     const cat = createCategory(name, color);
-    cat.description = onTheme && (kind === 'wissen' || kind === 'querbeet')
+    cat.description = named
       ? `Alles rund um das Thema „${label}“.`
       : kind === 'wissen' ? 'Quer durch die ganze Bibel – Personen und Geschichten, die nicht jeder sofort weiß.'
         : [def.description, onTheme && `Diesmal alles zum Thema „${label}“.`].filter(Boolean).join(' ');
     if (def.answerMode) cat.answerMode = def.answerMode;
-    cat.questions = picks.map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
     quiz.categories.push(cat);
-    return { cat, kind, onTheme };
+    const m = { cat, kind, onTheme, slots, kidSlots: [] };
+    made.push(m);
+    return m;
   }
-  const made = [];
+  const takenKinds = (onTheme) => new Set(made.filter((m) => m.onTheme === onTheme).map((m) => m.kind));
 
-  // 1) Kategorien zum Thema: je Art eine, erst die klassischen, dann die Themen-Kategorien
-  // Reihenfolge der Kategorie-Arten bei jedem Quiz zufällig – so wird jedes Quiz anders
-  for (const kind of shuffle(THEME_ORDER, rnd)) {
-    if (made.length >= themed) break;
-    if (available(ofKind(themeGrown, kind), used) >= (kind === 'wissen' ? FULL - 1 : MIN)) {
-      made.push(addCategory(kind, pickLadder(ofKind(themeGrown, kind), used), { onTheme: true }));
+  // 1) Kategorien zum Thema – Reihenfolge der Arten bei jedem Quiz zufällig, so wird jedes Quiz anders.
+  //    Zuerst Arten, die zum Thema schon alle fünf Felder haben, dann solche mit mindestens drei (Rest wird ergänzt).
+  const themeOrder = shuffle(THEME_ORDER, rnd);
+  const themeKind = (kind) => addCategory(kind, fillSlots(LEVELS, [ofKind(themeGrown, kind)], [ofKind(grown, kind)], used, ai), { onTheme: true });
+  for (const need of [FULL, MIN]) {
+    for (const kind of themeOrder) {
+      if (made.length >= themed) break;
+      if (takenKinds(true).has(kind)) continue;
+      if (available(ofKind(themeGrown, kind), used) >= need && available(ofKind(grown, kind), used) >= FULL) themeKind(kind);
     }
   }
-  // noch nicht genug: zweite Wissens-Kategorie bzw. gemischte Themen-Kategorie aus den restlichen Fragen
-  while (made.length < themed && available(themeGrown.filter((e) => e.q.type !== 'choice' && e.q.type !== 'blitz'), used) >= MIN) {
-    made.push(addCategory('querbeet', pickLadder(themeGrown.filter((e) => e.q.type !== 'choice' && e.q.type !== 'blitz'), used), { onTheme: true }));
+  // gemischte Themen-Kategorie aus den restlichen Fragen zum Thema
+  const themeMixed = () => addCategory('querbeet', fillSlots(LEVELS, [mixed(themeGrown)], [ofKind(grown, 'wissen'), mixed(grown)], used, ai), { onTheme: true });
+  while (made.length < themed && available(mixed(themeGrown), used) >= MIN && (ai || available(mixed(grown), used) >= FULL)) themeMixed();
+  // mit KI: auch Arten mit wenigen oder ganz ohne Fragen zum Thema – die KI schreibt den Rest dazu
+  if (ai) {
+    const order = [...AI_KINDS].sort((a, b) => available(ofKind(themeGrown, b), used) - available(ofKind(themeGrown, a), used));
+    for (const kind of order) {
+      if (made.length >= themed) break;
+      // nur Arten, die notfalls (KI nicht erreichbar) noch fünf Fragen aus dem Pool haben
+      if (!takenKinds(true).has(kind) && available(ofKind(grown, kind), used) >= FULL) themeKind(kind);
+    }
+    while (made.length < themed && available(mixed(grown), used) >= FULL) themeMixed();
   }
   const themedMade = made.length;
 
-  // 2) Rest Querbeet durch die ganze Bibel: jede Art höchstens einmal, solange es geht
+  // 2) Rest Querbeet durch die ganze Bibel: jede Art höchstens einmal, solange es geht – immer mit fünf Fragen aus dem Pool
   const restOrder = shuffle(Object.keys(KINDS).filter((k) => !KINDS[k].onlyChosen), rnd);
-  for (let round = 0; round < 3 && quiz.categories.length < total; round++) {
+  for (let round = 0; round < 4 && quiz.categories.length < total; round++) {
     for (const kind of restOrder) {
       if (quiz.categories.length >= total) break;
       // die Themen-Wissenskategorie zählt nicht – wie im Weihnachtsquiz gibt es zusätzlich „Bibelwissen“ quer durch die Bibel
       const taken = made.filter((m) => m.kind === kind && !(kind === 'wissen' && m.onTheme)).length;
       if (taken > round || (round === 0 && kind !== 'wissen' && taken)) continue;
       const list = ofKind(grown, kind);
-      if (available(list, used) < (round === 0 ? FULL - 1 : MIN)) continue;
-      made.push(addCategory(kind, pickLadder(list, used)));
+      if (available(list, used) < FULL) continue;
+      addCategory(kind, fillSlots(LEVELS, [list], [], used, false));
     }
+  }
+  // immer noch zu wenige Kategorien (viele Fragen schon vergeben): weitere volle Kategorien der Arten mit den meisten Fragen
+  while (quiz.categories.length < total) {
+    const kind = restOrder.filter((k) => available(ofKind(grown, k), used) >= FULL)
+      .sort((a, b) => available(ofKind(grown, b), used) - available(ofKind(grown, a), used))[0];
+    if (!kind) break;
+    addCategory(kind, fillSlots(LEVELS, [ofKind(grown, kind)], [], used, false));
   }
   if (!quiz.categories.length) throw new Error('Es gibt noch zu wenige Fragen für dieses Quiz.');
 
-  // 3) Kinderfragen: zur Art passend, bei Themen-Kategorien bevorzugt zum Thema
+  // 3) Kinderfragen: immer zwei je Kategorie – zur Art passend, bei Themen-Kategorien bevorzugt zum Thema
   if (kids) {
     for (const m of made) {
       if (m.kind === 'buecher') continue;
-      const same = (list) => (m.kind === 'querbeet' ? list : ofKind(list, m.kind));
-      let picks = m.onTheme ? pickLadder(same(themeChildren), used, 2) : [];
-      if (picks.length < 2) picks = [...picks, ...pickLadder(same(children), used, 2 - picks.length)];
-      m.cat.kidsQuestions = picks.map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+      const same = (list) => (m.kind === 'querbeet' ? anyKids(list) : ofKind(list, m.kind));
+      const fit = (list) => (kindType(m.kind) === 'estimate' ? list.filter((e) => e.q.type === 'estimate') : anyKids(list));
+      const sources = m.onTheme ? [same(themeChildren), fit(themeChildren)] : [same(children)];
+      const fallbacks = m.onTheme ? [same(children), fit(children)] : [fit(children)];
+      // KI nur für Themen-Kategorien – Querbeet-Kategorien bekommen ihre Kinderfragen immer aus dem Pool
+      m.kidSlots = fillSlots(KID_LEVELS, sources, fallbacks, used, ai && m.onTheme);
     }
   }
 
+  return { quiz, made, label, themedMade, themeQuestions: themeGrown.length, rnd, used };
+}
+
+/** Aus dem Plan das fertige Quiz bauen. `extra` ordnet Lücken (Feld-Objekte) eine KI-Frage (Pool-Eintrag) zu. */
+function buildQuiz(plan, extra = new Map()) {
+  const { quiz, made, rnd } = plan;
+  let aiCount = 0;
+  const build = (slots) => slots.map((s) => {
+    if (s.e) return s.e;
+    if (extra.has(s)) {
+      aiCount++;
+      return extra.get(s);
+    }
+    return s.fallback || null;
+  });
+  for (const m of made) {
+    // von leicht nach schwer: 100 Punkte = leichteste Frage (auch wenn Ersatz- oder KI-Fragen dazwischen liegen)
+    const ladder = (slots) => build(slots).filter(Boolean).sort((a, b) => a.level - b.level);
+    m.cat.questions = ladder(m.slots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+    m.cat.kidsQuestions = ladder(m.kidSlots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+  }
   const result = normalizeQuiz(quiz);
   const count = (key) => result.categories.reduce((n, c) => n + c[key].length, 0);
   return {
     quiz: result,
     stats: {
       categories: result.categories.length,
-      themed: themedMade,
+      themed: plan.themedMade,
       questions: count('questions'),
       kids: count('kidsQuestions'),
-      themeQuestions: themeGrown.length,
+      themeQuestions: plan.themeQuestions,
+      ai: aiCount,
     },
   };
+}
+
+/**
+ * Erzeugt ein Quiz nur aus dem Fragenpool (ohne Internet).
+ *  theme   Thema als freier Text, z. B. „Weihnachten“, „Mose, Wunder“ oder „David“
+ *  themed  so viele Kategorien werden mit Fragen zum Thema gefüllt (Standard 2)
+ *  total   so viele Kategorien hat das Quiz insgesamt (Standard 8)
+ *  kids    Kinderfragen mitnehmen (immer 2 je Kategorie, außer Blitzrunde)
+ *  seed    Startwert für den Zufall (gleiches seed → gleiches Quiz)
+ * Jede Kategorie hat immer alle fünf Felder (100–500). Fehlen zum Thema Fragen, wird mit Fragen derselben Art ergänzt;
+ * reicht es gar nicht, gibt es weniger Themen-Kategorien (stats.themed) und mehr Querbeet.
+ * Liefert { quiz, stats: { categories, themed, questions, kids, themeQuestions } }.
+ */
+export function generateQuiz(options = {}) {
+  return buildQuiz(planQuiz({ ...options, ai: false }));
+}
+
+/**
+ * Wie generateQuiz, aber was der Pool zum Thema nicht hergibt, schreibt die KI (Internet nötig).
+ * `ask(requests, context)` bekommt die Lücken [{ id, kind, type, level, kids, category, description }]
+ * und liefert ein Objekt { id: Frage } (Format wie in ki.js beschrieben). Antwortet die KI nicht oder
+ * passt eine Frage nicht, wird die Lücke mit einer Frage aus dem Pool gefüllt – das Quiz ist immer voll.
+ * stats.ai = Zahl der KI-Fragen, stats.aiError = Fehlermeldung, falls die KI nicht erreichbar war.
+ */
+export async function generateQuizAi(options = {}, ask) {
+  const plan = planQuiz({ ...options, ai: true });
+  const gaps = [];
+  for (const m of plan.made) {
+    const add = (s, kidsQ) => {
+      if (!s.gap) return;
+      const kind = kidsQ && m.kind === 'querbeet' ? 'wissen' : m.kind;
+      gaps.push({ slot: s, id: `l${gaps.length + 1}`, kind, type: kidsQ && ['reveal', 'emoji'].includes(kindType(kind)) ? 'standard' : kindType(kind),
+        level: s.level, kids: kidsQ, category: m.cat.name, description: m.cat.description });
+    };
+    m.slots.forEach((s) => add(s, false));
+    m.kidSlots.forEach((s) => add(s, true));
+  }
+  const extra = new Map();
+  let aiError = '';
+  if (gaps.length) {
+    try {
+      // auch die reservierten Ersatzfragen nennen, sonst würden passende KI-Fragen als „doppelt“ verworfen
+      const avoid = plan.made.flatMap((m) => [...m.slots, ...m.kidSlots]).map((s) => s.e || s.fallback).filter(Boolean)
+        .map((e) => answerText(e.q)).filter(Boolean);
+      const answers = await ask(gaps.map(({ slot, ...g }) => g), { theme: plan.label, avoid });
+      for (const g of gaps) {
+        const e = toPoolEntry(answers?.[g.id], g, plan.label);
+        if (e && plan.used.free(e)) {
+          plan.used.take(e);
+          extra.set(g.slot, e);
+        }
+      }
+    } catch (err) {
+      aiError = err?.message || String(err);
+    }
+  }
+  // KI gar nicht erreichbar: lieber das normale Quiz aus dem Pool (Themen-Kategorien nur, wo es Fragen zum Thema gibt)
+  if (aiError) {
+    const out = generateQuiz(options);
+    out.stats.gaps = gaps.length;
+    out.stats.aiError = aiError;
+    return out;
+  }
+  const out = buildQuiz(plan, extra);
+  out.stats.gaps = gaps.length;
+  if (aiError) out.stats.aiError = aiError;
+  return out;
+}
+
+const text = (v) => String(v ?? '').trim();
+
+/** Prüft eine KI-Frage und macht einen Pool-Eintrag daraus (oder null, wenn sie nicht passt). */
+export function toPoolEntry(raw, gap, theme = '') {
+  if (!raw || typeof raw !== 'object') return null;
+  const answer = text(raw.answer);
+  const reference = text(raw.reference);
+  const prompt = text(raw.prompt);
+  const hints = (Array.isArray(raw.hints) ? raw.hints : []).map(text).filter(Boolean);
+  if (!answer || !reference) return null;
+  const note = 'Von der KI geschrieben – bitte vor dem Spielen kurz prüfen.';
+  let q;
+  switch (gap.type) {
+    case 'reveal':
+      if (hints.length < 3) return null;
+      q = { type: 'reveal', prompt: prompt || 'Wer bin ich?', hints: hints.slice(0, 6), answer, reference, othersCanAnswer: true };
+      break;
+    case 'emoji':
+      if (hints.length < 2) return null;
+      q = { type: 'emoji', prompt: prompt || 'Welche Geschichte ist das?', hints: hints.slice(0, 6), answer, reference, othersCanAnswer: true };
+      break;
+    case 'choice': {
+      const options = (Array.isArray(raw.options) ? raw.options : []).map(text).filter(Boolean).slice(0, 4);
+      if (!prompt || options.length < 2 || new Set(options.map(norm)).size < options.length) return null;
+      if (norm(options[0]) !== norm(answer)) return null;
+      q = { type: 'choice', prompt, answer, reference, choice: { options, correct: 0 } };
+      break;
+    }
+    case 'estimate': {
+      // „31.100“ = einunddreißigtausendeinhundert, „2,5“ und „2.5“ = zweieinhalb
+      const digits = String(raw.value ?? '').trim().replace(/[\s’']/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+      const value = digits === '' ? NaN : Number(digits);
+      if (!prompt || !Number.isFinite(value)) return null;
+      q = { type: 'estimate', prompt, answer, reference, estimate: { value } };
+      break;
+    }
+    default:
+      if (!prompt) return null;
+      q = { type: 'standard', prompt, answer, reference, othersCanAnswer: true };
+  }
+  q.notes = note;
+  return { id: `ki/${gap.id}`, kind: gap.kind, level: gap.level, tags: [], kids: Boolean(gap.kids), theme, q };
 }

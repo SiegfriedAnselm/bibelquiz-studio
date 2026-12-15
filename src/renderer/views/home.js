@@ -21,32 +21,56 @@ export async function showHome(root) {
   }
 
   /** Dialog „Quiz nach Thema“: Thema eingeben, Anzahl der Kategorien wählen, Quiz aus dem Fragenpool erzeugen. */
+  let busy = false; // während die KI schreibt, keinen zweiten (kostenpflichtigen) Auftrag starten
   async function topicQuiz() {
+    if (busy) return notify('Das Quiz wird gerade erstellt – bitte einen Moment warten.');
     let pool;
+    let ki;
     try {
-      pool = await loadPool();
+      [pool, ki] = await Promise.all([loadPool(), import('../../shared/pool/ki.js')]);
     } catch (err) {
       console.error(err);
       notify(`Fragenpool konnte nicht geladen werden: ${err.message}`, 'error');
       return;
     }
-    const options = await chooseTopics(pool);
+    const options = await chooseTopics({ ...pool, kiKey: ki.loadKey() });
     if (!options) return;
+    if (!options.kiKey) ki.saveKey(''); // Feld geleert = Schlüssel löschen
+    const startHash = location.hash;
+    busy = true;
     try {
-      const { quiz, stats } = pool.generateQuiz(options);
+      let result;
+      if (options.ai && options.kiKey) {
+        ki.saveKey(options.kiKey);
+        notify('Die KI schreibt die fehlenden Fragen – das dauert etwa eine Minute …');
+        result = await pool.generateQuizAi(options, (gaps, context) => ki.askClaude(gaps, context, { apiKey: options.kiKey }));
+      } else {
+        result = pool.generateQuiz(options);
+      }
+      const { quiz, stats } = result;
       await window.studio.saveQuiz(quiz);
       await addDefaultSounds(window.studio, quiz);
       await window.studio.saveQuiz(quiz);
       notify(`„${quiz.title}“ erstellt: ${stats.categories} Kategorien, ${stats.questions} Fragen` +
-        (stats.kids ? `, ${stats.kids} Kinderfragen` : '') + '. Bitte im Editor kurz durchsehen.', 'ok');
-      if (stats.themed < options.themed) {
-        notify(`Zum Thema „${options.theme}“ gab es nur Fragen für ${stats.themed} von ${options.themed} Kategorien – ` +
-          'der Rest ist Querbeet. Mehr Fragen zum Thema kann Claude in den Fragenpool schreiben.', 'error');
+        (stats.kids ? `, ${stats.kids} Kinderfragen` : '') +
+        (stats.ai ? ` (${stats.ai} davon von der KI – im Editor mit „KI“ in den Notizen markiert)` : '') + '. Bitte im Editor kurz durchsehen.', 'ok');
+      if (stats.categories < options.total) {
+        notify(`Es gab nur noch Fragen für ${stats.categories} volle Kategorien (statt ${options.total}).`, 'error');
       }
-      location.hash = `edit/${quiz.id}`;
+      if (stats.aiError) {
+        notify(`KI nicht erreichbar (${stats.aiError}) – die fehlenden Fragen kommen deshalb aus dem Fragenpool.`, 'error');
+      } else if (stats.themed < options.themed) {
+        notify(`Zum Thema „${options.theme}“ gab es nur Fragen für ${stats.themed} von ${options.themed} Kategorien – ` +
+          'der Rest ist Querbeet. Mit der KI-Anbindung werden auch die übrigen Kategorien zum Thema gefüllt.', 'error');
+      }
+      // nur in den Editor springen, wenn man inzwischen nicht woanders hingegangen ist
+      if (location.hash === startHash) location.hash = `edit/${quiz.id}`;
+      else showHome(root);
     } catch (err) {
       console.error(err);
       notify(`Quiz konnte nicht erstellt werden: ${err.message}`, 'error');
+    } finally {
+      busy = false;
     }
   }
 
@@ -166,8 +190,8 @@ export async function showHome(root) {
   );
 }
 
-/** Auswahl für „Quiz nach Thema“. Liefert { theme, themed, total, kids, title, seed } oder null (abgebrochen). */
-export function chooseTopics({ topicCounts, themeCount }) {
+/** Auswahl für „Quiz nach Thema“. Liefert { theme, themed, total, kids, title, seed, ai, kiKey } oder null (abgebrochen). */
+export function chooseTopics({ topicCounts, themeCount, kiKey = '' }) {
   return new Promise((resolve) => {
     const close = (value) => {
       overlay.remove();
@@ -186,6 +210,11 @@ export function chooseTopics({ topicCounts, themeCount }) {
     const totalInput = number(8, 1, 12);
     const kidsBox = h('input', { type: 'checkbox', checked: true });
     const titleInput = h('input', { type: 'text', placeholder: 'Titel (leer = „Bibelquiz: Thema“)' });
+    const aiBox = h('input', { type: 'checkbox', checked: Boolean(kiKey) });
+    const keyInput = h('input', { type: 'password', value: kiKey, placeholder: 'KI-Schlüssel (sk-ant-…)', autocomplete: 'off' });
+    const keyRow = h('div', {},
+      h('label', { class: 'topic-field' }, h('span', {}, 'KI-Schlüssel'), keyInput),
+      h('p', { class: 'muted small' }, 'Einmal eintragen – wird in diesem Programm bzw. Browser gespeichert (Feld leeren = Schlüssel löschen). Den Schlüssel gibt es unter console.anthropic.com → API Keys. Dort unbedingt ein kleines Ausgabenlimit (z. B. 5 €/Monat) setzen: In der Browser-Version könnten andere Seiten unter github.io den Schlüssel lesen.'));
     const info = h('p', { class: 'small topic-info' });
     const create = h('button', { class: 'primary', onclick: submit }, '✨ Quiz erstellen');
 
@@ -198,17 +227,25 @@ export function chooseTopics({ topicCounts, themeCount }) {
       const { theme, themed, total } = values();
       const count = themeCount(theme);
       const rest = total - themed;
+      keyRow.hidden = !aiBox.checked;
+      const ai = aiBox.checked && keyInput.value.trim();
+      const needsKey = aiBox.checked && !keyInput.value.trim();
       info.textContent = !theme
         ? (themed ? 'Bitte ein Thema eingeben – oder „Kategorien zum Thema“ auf 0 für ein reines Querbeet-Quiz.' : `${total} Kategorien Querbeet durch die Bibel.`)
         : `${count} passende Fragen im Pool. ${themed} Kategorien zum Thema, ${rest} Querbeet.` +
-          (count < themed * 4 ? ' Für so viele Themen-Kategorien reicht es vermutlich nicht – der Rest wird dann Querbeet.' : '');
-      create.disabled = themed > 0 && !theme;
+          (count < themed * 5
+            ? (ai || aiBox.checked ? ' Was fehlt, schreibt die KI dazu.' : ' Für so viele Themen-Kategorien reicht es vermutlich nicht – mit der KI-Anbindung wird trotzdem alles zum Thema gefüllt.')
+            : '') + ' Jede Kategorie bekommt alle fünf Felder (100–500).';
+      if (needsKey) info.textContent = 'Bitte den KI-Schlüssel eintragen – oder den KI-Haken entfernen.';
+      create.disabled = (themed > 0 && !theme) || needsKey;
     }
     function submit() {
       if (create.disabled) return;
-      close({ ...values(), kids: kidsBox.checked, title: titleInput.value, seed: Date.now() });
+      close({ ...values(), kids: kidsBox.checked, title: titleInput.value, seed: Date.now(),
+        ai: aiBox.checked && Boolean(keyInput.value.trim()), kiKey: keyInput.value.trim() });
     }
-    for (const el of [themeInput, themedInput, totalInput]) el.addEventListener('input', update);
+    for (const el of [themeInput, themedInput, totalInput, keyInput]) el.addEventListener('input', update);
+    aiBox.addEventListener('change', update);
     themeInput.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
 
     const topics = topicCounts();
@@ -236,6 +273,9 @@ export function chooseTopics({ topicCounts, themeCount }) {
           h('label', { class: 'parents-toggle' }, kidsBox, 'Kinderfragen mitnehmen'),
         ),
         h('div', { class: 'topic-options' }, titleInput),
+        h('div', { class: 'topic-options' },
+          h('label', { class: 'parents-toggle' }, aiBox, 'Fehlende Fragen von der KI schreiben lassen (Internet)')),
+        keyRow,
         info,
         h('div', { class: 'modal-buttons' },
           h('button', { onclick: () => close(null) }, 'Abbrechen'),

@@ -4079,9 +4079,10 @@ await test('Fragenpool: gültige Einträge, keine doppelte Frage oder Antwort in
 
 await test('Quiz nach Thema: Thema frei eingeben, Themen- und Querbeet-Kategorien', async () => {
   const { generateQuiz, parseTheme, themeCount, TOPICS } = await import('../src/shared/pool/index.js');
-  const { CHOICE_POINTS } = await import('../src/shared/model.js');
   for (const t of TOPICS) assert.ok(themeCount(t.label) >= 10, `Thema ${t.label} hat nur ${themeCount(t.label)} Fragen`);
   assert.equal(parseTheme('weihnacht').label, 'Weihnachten');
+  assert.equal(parseTheme('Passion & Ostern').label, 'Passion & Ostern', 'kein doppelter Titel „Passion & Ostern · Passion & Ostern“');
+  assert.equal(parseTheme('Passion und Ostern').label, 'Passion & Ostern');
   assert.ok(themeCount('David') >= 10, 'Freitext sucht im Fragentext');
   assert.equal(themeCount('Hirte') > 0, true, 'Wortanfang: Hirte findet Hirten');
   assert.equal(themeCount('   '), 0);
@@ -4096,11 +4097,12 @@ await test('Quiz nach Thema: Thema frei eingeben, Themen- und Querbeet-Kategorie
       assert.equal(new Set(quiz.categories.map((c) => c.name)).size, 8, `${theme}: doppelte Kategorienamen`);
       for (const cat of quiz.categories) {
         const pts = cat.questions.map((q) => q.points);
-        if (cat.questions.every((q) => q.type === 'choice')) assert.ok(pts.every((p) => p === CHOICE_POINTS));
-        else if (cat.questions.every((q) => q.type === 'blitz')) assert.ok(pts.every((p) => p === 0));
-        else assert.deepEqual(pts, pts.map((_, i) => (i + 1) * 100), `${theme}: ${cat.name} ${pts}`);
-        assert.ok(cat.questions.length >= 3 && cat.questions.length <= 5, `${theme}: ${cat.name} ${cat.questions.length}`);
-        assert.ok(cat.kidsQuestions.length <= 2);
+        const blitz = cat.questions.every((q) => q.type === 'blitz');
+        if (blitz) assert.ok(pts.every((p) => p === 0));
+        else assert.deepEqual(pts, [100, 200, 300, 400, 500], `${theme}: ${cat.name} ${pts}`); // auch Entweder-Oder gestaffelt
+        assert.equal(cat.questions.length, 5, `${theme}/${seed}: ${cat.name} hat nur ${cat.questions.length} Fragen`);
+        assert.equal(cat.kidsQuestions.length, blitz ? 0 : 2, `${theme}/${seed}: ${cat.name} hat ${cat.kidsQuestions.length} Kinderfragen`);
+        assert.deepEqual(cat.kidsQuestions.map((q) => q.points), blitz ? [] : [100, 200]);
         assert.ok(cat.questions.every((q) => q.type !== 'audio'), 'Ohrwurm nie automatisch');
       }
     }
@@ -4113,9 +4115,9 @@ await test('Quiz nach Thema: wie Weihnachtsfeier 2026 – 2 Kategorien Weihnacht
   assert.equal(quiz.title, 'Bibelquiz: Weihnachten');
   assert.equal(stats.themed, 2);
   const byId = new Map(POOL.map((e) => [e.id, e]));
-  const onTheme = (cat) => cat.questions.every((q) => byId.get(q.poolId).tags.includes('weihnachten'));
-  assert.ok(onTheme(quiz.categories[0]) && onTheme(quiz.categories[1]), 'die ersten zwei Kategorien sind zum Thema');
-  assert.equal(quiz.categories.slice(2).some(onTheme), false, 'der Rest ist Querbeet');
+  const themeShare = (cat) => cat.questions.filter((q) => byId.get(q.poolId).tags.includes('weihnachten')).length;
+  assert.ok(themeShare(quiz.categories[0]) >= 3 && themeShare(quiz.categories[1]) >= 3, 'die ersten zwei Kategorien sind zum Thema');
+  assert.equal(quiz.categories.slice(2).some((c) => themeShare(c) === 5), false, 'der Rest ist Querbeet');
 
   // Kategorien zufällig: verschiedene Startwerte ergeben verschiedene Kategorien
   const names = new Set([1, 2, 3, 4, 5, 6].map((sd) => generateQuiz({ theme: 'Weihnachten', themed: 2, total: 8, seed: sd })
@@ -4146,6 +4148,155 @@ await test('Quiz nach Thema: wie Weihnachtsfeier 2026 – 2 Kategorien Weihnacht
 
   assert.throws(() => generateQuiz({ theme: '', themed: 2 }), /Thema eingeben/);
   assert.throws(() => generateQuiz({ theme: 'Mose', pool: [] }), /zu wenige Fragen/);
+});
+
+await test('Quiz nach Thema: jede Kategorie immer voll, auch bei 12 Kategorien und vielen Themen-Kategorien', async () => {
+  const { generateQuiz, TOPICS } = await import('../src/shared/pool/index.js');
+  for (const theme of [...TOPICS.map((t) => t.label), 'Hirten', 'Elia']) {
+    for (const [themed, total] of [[4, 12], [8, 8], [6, 12]]) {
+      for (const seed of [1, 2, 3]) {
+        const { quiz } = generateQuiz({ theme, themed, total, seed });
+        assert.deepEqual(validateQuiz(quiz), [], `${theme}/${themed}/${total}/${seed}`);
+        assert.equal(quiz.categories.length, total);
+        for (const cat of quiz.categories) {
+          const blitz = cat.questions[0].type === 'blitz';
+          assert.equal(cat.questions.length, 5, `${theme}: ${cat.name}`);
+          assert.equal(cat.kidsQuestions.length, blitz ? 0 : 2, `${theme}: ${cat.name} Kinderfragen`);
+        }
+      }
+    }
+  }
+});
+
+await test('Quiz nach Thema mit KI: Lücken füllt die KI, sonst der Pool – das Quiz ist immer voll', async () => {
+  const { generateQuizAi, toPoolEntry, POOL } = await import('../src/shared/pool/index.js');
+  const byId = new Map(POOL.map((e) => [e.id, e]));
+  let asked = null;
+  let n = 0;
+  const ask = async (gaps, context) => {
+    asked = { gaps, context };
+    const out = {};
+    for (const g of gaps) {
+      n++;
+      const q = { id: g.id, prompt: `Frage ${n} zum Thema?`, answer: `Antwort ${n}`, reference: 'Lukas 2,8', hints: [], options: [], value: '' };
+      if (g.type === 'reveal' || g.type === 'emoji') q.hints = [`a${n}`, `b${n}`, `c${n}`, `d${n}`];
+      if (g.type === 'choice') q.options = [`Antwort ${n}`, `B${n}`, `C${n}`, `D${n}`];
+      if (g.type === 'estimate') q.value = String(n * 10);
+      out[g.id] = q;
+    }
+    return out;
+  };
+  const { quiz, stats } = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 3 }, ask);
+  assert.deepEqual(validateQuiz(quiz), []);
+  assert.equal(stats.themed, 4, 'mit KI gibt es so viele Themen-Kategorien wie gewünscht');
+  assert.ok(stats.ai > 0 && stats.ai === stats.gaps, `${stats.ai} von ${stats.gaps} Lücken von der KI`);
+  assert.equal(asked.context.theme, 'Hirten');
+  assert.ok(asked.gaps.every((g) => g.id && g.type && g.level >= 1 && g.level <= 5 && g.category));
+  assert.ok(asked.context.avoid.length > 0, 'die KI erfährt, welche Antworten es schon gibt');
+  for (const cat of quiz.categories) {
+    assert.equal(cat.questions.length, 5);
+    assert.equal(cat.kidsQuestions.length, cat.questions[0].type === 'blitz' ? 0 : 2);
+  }
+  const fromAi = quiz.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]).filter((q) => q.poolId.startsWith('ki/'));
+  assert.equal(fromAi.length, stats.ai);
+  assert.ok(fromAi.every((q) => /KI/.test(q.notes)), 'KI-Fragen sind in den Notizen markiert');
+
+  // KI nicht erreichbar → trotzdem volles Quiz aus dem Pool
+  const off = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 3 }, async () => { throw new Error('Keine Verbindung'); });
+  assert.equal(off.stats.aiError, 'Keine Verbindung');
+  assert.equal(off.stats.ai, 0);
+  assert.deepEqual(validateQuiz(off.quiz), []);
+  for (const cat of off.quiz.categories) assert.equal(cat.questions.length, 5);
+  assert.ok(off.quiz.categories.flatMap((c) => c.questions).every((q) => byId.has(q.poolId)));
+
+  // unbrauchbare KI-Antworten werden verworfen (und aus dem Pool ersetzt)
+  const gap = (type) => ({ id: 'l1', kind: 'wissen', type, level: 2 });
+  assert.equal(toPoolEntry({ prompt: 'Frage?', answer: '', reference: 'Joh 1,1' }, gap('standard')), null, 'ohne Antwort');
+  assert.equal(toPoolEntry({ prompt: 'Frage?', answer: 'A', reference: '' }, gap('standard')), null, 'ohne Bibelstelle');
+  assert.equal(toPoolEntry({ prompt: 'Frage?', answer: 'A', reference: 'x', options: ['B', 'A', 'C', 'D'] }, gap('choice')), null, 'richtige Möglichkeit nicht vorn');
+  assert.equal(toPoolEntry({ prompt: 'Frage?', answer: 'A', reference: 'x', options: ['A', 'A', 'C', 'D'] }, gap('choice')), null, 'doppelte Möglichkeit');
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: 'viele', reference: 'x', value: 'viele' }, gap('estimate')), null, 'Schätzfrage ohne Zahl');
+  assert.equal(toPoolEntry({ prompt: 'Wer bin ich?', answer: 'A', reference: 'x', hints: ['a'] }, gap('reveal')), null, 'zu wenige Hinweise');
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '1.000 Mann', reference: 'x', value: '1.000' }, gap('estimate')).q.estimate.value, 1000);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2.5' }, gap('estimate')).q.estimate.value, 2.5);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2,5' }, gap('estimate')).q.estimate.value, 2.5);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '31.100', reference: 'x', value: '31.100' }, gap('estimate')).q.estimate.value, 31100);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '5', reference: 'x', value: ' ' }, gap('estimate')), null, 'leerer Schätzwert ist nicht 0');
+
+  // reines Querbeet mit KI: die KI wird gar nicht gefragt
+  let called = false;
+  const plain = await generateQuizAi({ themed: 0, total: 8, seed: 2 }, async () => { called = true; return {}; });
+  assert.equal(called, false, 'Querbeet-Kategorien und ihre Kinderfragen kommen nur aus dem Pool');
+  assert.equal(plain.stats.gaps, 0);
+
+  // von leicht nach schwer, auch mit KI-Fragen dazwischen
+  const { quiz: ordered } = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 5 }, ask);
+  const levelOf = (q) => (q.poolId.startsWith('ki/') ? null : byId.get(q.poolId).level);
+  for (const cat of ordered.categories) {
+    const lv = cat.questions.map(levelOf).filter((l) => l != null);
+    assert.deepEqual(lv, [...lv].sort((a, b) => a - b), `${cat.name}: Schwierigkeit ${lv}`);
+  }
+
+  // KI aus, viele Themen-Kategorien, 12 Kategorien: trotzdem alles voll
+  for (const theme of ['Träume', 'Hirten', 'gibtsnicht', 'Weihnachten']) {
+    for (const [themed, total] of [[8, 8], [6, 12], [12, 12]]) {
+      const r = await generateQuizAi({ theme, themed, total, seed: 4 }, async () => { throw new Error('offline'); });
+      assert.deepEqual(validateQuiz(r.quiz), [], `${theme}/${themed}/${total}`);
+      assert.equal(r.quiz.categories.length, total, `${theme}/${themed}/${total}: ${r.quiz.categories.length} Kategorien`);
+      for (const cat of r.quiz.categories) {
+        assert.equal(cat.questions.length, 5, `${theme}: ${cat.name}`);
+        assert.equal(cat.kidsQuestions.length, cat.questions[0].type === 'blitz' ? 0 : 2, `${theme}: ${cat.name} Kinder`);
+      }
+    }
+  }
+  const big = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 3 },
+    async (gaps) => Object.fromEntries(gaps.map((g) => [g.id, { id: g.id, prompt: 'Kaputt', answer: '', reference: '' }])));
+  assert.equal(big.stats.ai, 0);
+  assert.deepEqual(validateQuiz(big.quiz), []);
+});
+
+await test('KI-Anbindung: Anfrage an Claude und verständliche Fehlermeldungen', async () => {
+  const { askClaude, buildRequest, loadKey, saveKey, KI_MODEL } = await import('../src/shared/pool/ki.js');
+  const gaps = [{ id: 'l1', kind: 'wissen', type: 'standard', level: 2, kids: false, category: 'Hirten', description: '' },
+    { id: 'l2', kind: 'zahlen', type: 'estimate', level: 1, kids: true, category: 'Zahlen der Bibel', description: '' }];
+  const text = buildRequest(gaps, { theme: 'Hirten', avoid: ['Bethlehem'] });
+  assert.match(text, /Thema des Quiz: Hirten/);
+  assert.match(text, /id "l2".*\n.*KINDERFRAGE/);
+  assert.match(text, /Bethlehem/);
+
+  let sent = null;
+  const ok = (body) => async (url, init) => {
+    sent = { url, init, body: JSON.parse(init.body) };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  const answer = { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ questions: [{ id: 'l1', prompt: 'P', answer: 'A', reference: 'R', hints: [], options: [], value: '' }] }) }] };
+  const out = await askClaude(gaps, { theme: 'Hirten' }, { apiKey: 'sk-test', fetchImpl: ok(answer) });
+  assert.equal(out.l1.answer, 'A');
+  assert.equal(sent.url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(sent.init.headers['x-api-key'], 'sk-test');
+  assert.equal(sent.init.headers['anthropic-dangerous-direct-browser-access'], 'true');
+  assert.equal(sent.body.model, KI_MODEL);
+  assert.equal(sent.body.output_config.format.type, 'json_schema');
+
+  const fail = (status, message = '') => async () => ({ ok: false, status, json: async () => ({ error: { message } }) });
+  await assert.rejects(askClaude(gaps, {}, { apiKey: '' }), /Kein KI-Schlüssel/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: fail(401) }), /Schlüssel stimmt nicht/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: fail(429) }), /ausgelastet/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: fail(400, 'Your credit balance is too low') }), /Guthaben/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: async () => { throw new TypeError('Failed to fetch'); } }), /Internet/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: ok({ stop_reason: 'refusal', content: [] }) }), /nicht schreiben/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'kein json' }] }) }), /nicht lesbar/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('<html>'); } }) }), /nicht lesbar/);
+  const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: hang, timeoutMs: 20 }), /zu lange/);
+
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  assert.equal(loadKey(storage), '');
+  saveKey('sk-abc', storage);
+  assert.equal(loadKey(storage), 'sk-abc');
+  saveKey('', storage);
+  assert.equal(loadKey(storage), '');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);
