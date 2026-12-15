@@ -108,6 +108,15 @@ export default [
   std('zitate', 'paulus', 4, '„Ihr Männer, was macht ihr da? Wir sind auch sterbliche Menschen gleichwie ihr …“', 'Barnabas und Paulus (in Lystra)', 'Apostelgeschichte 14,14–15'),
   std('zitate', 'koenige', 5, '„So bin ich ein junger Knabe, weiß weder meinen Ausgang noch Eingang.“', 'Salomo', '1. Könige 3,5–7'),
   std('zitate', 'propheten', 5, '„Ach HERR HERR, ich tauge nicht, zu predigen; denn ich bin zu jung.“', 'Jeremia', 'Jeremia 1,1.6'),
+  // ------ Fragen von agy (Runde 10)
+  std('zitate', 'ostern', 2, '„Bin ich’s, Rabbi?“ (beim letzten Abendmahl)', 'Judas, der ihn verriet', 'Matthäus 26,25'),
+  std('zitate', 'jesus frauen', 3, '„HERR, ja, ich glaube, daß du bist Christus, der Sohn Gottes, der in die Welt gekommen ist.“', 'Martha', 'Johannes 11,21–27'),
+  std('zitate', 'paulus', 3, '„Siehe, da ist Wasser; was hindert’s, daß ich mich taufen lasse?“', 'Der Kämmerer aus dem Mohrenland (Äthiopien)', 'Apostelgeschichte 8,27.36'),
+  std('zitate', 'vaeter frauen', 4, '„Ja, ich will mit ihm.“ (auf die Frage, ob sie mit Abrahams Knecht ziehen wolle)', 'Rebekka', '1. Mose 24,58'),
+  std('zitate', 'propheten frauen', 4, '„So wahr der HERR, dein Gott, lebt, ich habe nichts Gebackenes, nur eine Handvoll Mehl im Kad und ein wenig Öl im Krug.“', 'Die Witwe zu Zarpath', '1. Könige 17,9–12'),
+  std('zitate', 'koenige', 4, '„Warum bist du herabgekommen? und wem hast du die wenigen Schafe dort in der Wüste gelassen?“', 'Eliab (Davids ältester Bruder)', '1. Samuel 17,28'),
+  std('zitate', 'propheten', 5, '„Tekel, das ist: man hat dich in einer Waage gewogen und zu leicht gefunden.“', 'Daniel (zu König Belsazar)', 'Daniel 5,17.27'),
+  std('zitate', 'koenige', 5, '„Die Stadt, da das Begräbnis meiner Väter ist, liegt wüst, und ihre Tore sind mit Feuer verzehrt.“', 'Nehemia (zu König Arthahsastha)', 'Nehemia 1,1; 2,3'),
 
   // ---------------------------------------------------------------- Vers ergänzen
   std('verse', 'bibelkunde', 1, '„Der HERR ist mein Hirte; …“', '„mir wird nichts mangeln.“', 'Psalm 23,1'),
@@ -163,6 +172,15 @@ export default [
   std('verse', 'bibelkunde paulus', 4, '„Die Frucht aber des Geistes ist Liebe, Freude, Friede, …“', '„Geduld, Freundlichkeit, Gütigkeit, Glaube, Sanftmut, Keuschheit.“', 'Galater 5,22'),
   std('verse', 'bibelkunde propheten', 5, '„Siehe, wer halsstarrig ist, der wird keine Ruhe in seinem Herzen haben; der Gerechte aber …“', '„wird seines Glaubens leben.“', 'Habakuk 2,4'),
   std('verse', 'bibelkunde', 5, '„Denn das Wort Gottes ist lebendig und kräftig und schärfer denn …“', '„kein zweischneidig Schwert“', 'Hebräer 4,12'),
+  // ------ Fragen von agy (Runde 10)
+  std('verse', 'bibelkunde', 1, '„Dies ist der Tag, den der HERR macht; …“', '„lasset uns freuen und fröhlich darinnen sein.“', 'Psalm 118,24'),
+  std('verse', 'bibelkunde jesus', 2, '„Also laßt euer Licht leuchten vor den Leuten, …“', '„daß sie eure guten Werke sehen und euren Vater im Himmel preisen.“', 'Matthäus 5,16'),
+  std('verse', 'bibelkunde vaeter', 2, '„Und ich will dich zum großen Volk machen und will dich segnen und …“', '„dir einen großen Namen machen, und sollst ein Segen sein.“', '1. Mose 12,2'),
+  std('verse', 'bibelkunde richter', 3, '„Laß dir nicht grauen und entsetze dich nicht; denn …“', '„der HERR, dein Gott, ist mit dir in allem, was du tun wirst.“', 'Josua 1,9'),
+  std('verse', 'bibelkunde propheten', 3, '„fürchte dich nicht, ich bin mit dir; weiche nicht, …“', '„denn ich bin dein Gott; ich stärke dich, ich helfe dir auch“', 'Jesaja 41,10'),
+  std('verse', 'bibelkunde paulus', 4, '„Darum, ist jemand in Christo, so ist er eine neue Kreatur; …“', '„das Alte ist vergangen, siehe, es ist alles neu geworden!“', '2. Korinther 5,17'),
+  std('verse', 'bibelkunde', 4, '„Wo der HERR nicht das Haus baut, …“', '„so arbeiten umsonst, die daran bauen.“', 'Psalm 127,1'),
+  std('verse', 'bibelkunde', 5, '„Des Menschen Herz erdenkt sich seinen Weg; …“', '„aber der HERR allein gibt, daß er fortgehe.“', 'Sprüche 16,9'),
 
   // ---------------------------------------------------------------- Neue Namen
   std('namen', 'paulus', 1, 'Wie hieß der Apostel Paulus vorher?', 'Saulus', 'Apostelgeschichte 13,9'),
@@ -449,6 +467,13 @@ export default [
   std('paare', 'paulus', 4, 'Paulus und …? (der geliebte Arzt, der ihn begleitete)', 'Lukas', 'Kolosser 4,14'),
   std('paare', 'richter frauen', 5, 'Kaleb und …? (seine Tochter, die er Othniel zur Frau gab)', 'Achsa', 'Josua 15,16–17'),
   std('paare', 'propheten', 5, 'Jeremia und …? (sein treuer Schreiber, der seine Reden aufschrieb)', 'Baruch', 'Jeremia 36,4'),
+  // ------ Fragen von agy (Runde 10)
+  std('paare', 'koenige', 3, 'Haman und …? (der Jude, für den er einen fünfzig Ellen hohen Baum aufrichten ließ)', 'Mardochai', 'Esther 7,9–10'),
+  std('paare', 'propheten', 3, 'Elisa und …? (sein unehrlicher Diener, der Geschenke von Naeman annahm)', 'Gehasi', '2. Könige 5,20'),
+  std('paare', 'paulus', 4, 'Barnabas und …? (sein Neffe, den er mit nach Zypern nahm)', 'Markus (Johannes Markus)', 'Kolosser 4,10; Apostelgeschichte 15,39'),
+  std('paare', 'koenige', 4, 'Nehemia und …? (der persische König, dessen Mundschenk er war)', 'Arthahsastha (Artaxerxes)', 'Nehemia 2,1'),
+  std('paare', 'richter frauen', 5, 'Jael und …? (ihr Mann, der Keniter)', 'Heber', 'Richter 5,24'),
+  std('paare', 'paulus', 5, 'Paulus und …? (der römische Landvogt in Achaja, vor den man ihn in Korinth führte)', 'Gallion', 'Apostelgeschichte 18,12'),
 
   // ---------------------------------------------------------------- Gleichnisse in Emojis
   emoji('gleichnisse', 'jesus', 1, ['🐑×99', '🐑❓', '🔍🏜️', '🤗🎉'], 'Das verlorene Schaf (Gleichnis)', 'Lukas 15,4–7'),
@@ -639,6 +664,13 @@ export default [
   std('ersten', 'koenige', 5, 'Welchen Priester setzte König Salomo als Ersten an die Stelle Abjathars?', 'Zadok', '1. Könige 2,35'),
   std('ersten', 'paulus', 5, 'In welcher mazedonischen Stadt gründete Paulus als Erster eine christliche Gemeinde auf europäischem Boden?', 'Philippi', 'Apostelgeschichte 16,12–15'),
   std('ersten', 'koenige', 4, 'Wer war der erste König des Südreichs Juda nach der Reichsteilung?', 'Rehabeam', '1. Könige 12,17–21'),
+  // ------ Fragen von agy (Runde 10)
+  std('ersten', 'jesus', 2, 'Welche beiden Brüder berief Jesus nach Matthäus 4 als Erste am Galiläischen Meer?', 'Simon Petrus und Andreas', 'Matthäus 4,18–20'),
+  std('ersten', 'schoepfung', 3, 'Wer war laut 1. Mose 4 der erste Stammvater derer, „die in Hütten wohnten und Vieh zogen“?', 'Jabal', '1. Mose 4,20'),
+  std('ersten', 'koenige', 4, 'Wie hieß der erstgeborene Sohn Isais, also der älteste Bruder Davids?', 'Eliab', '1. Samuel 17,13'),
+  std('ersten', 'richter', 4, 'Welche Stadt erhielt Kaleb als Erstes zum eigenen Erbteil im Land Kanaan?', 'Hebron', 'Josua 14,13–14'),
+  std('ersten', 'paulus', 5, 'Welcher Synagogenvorsteher in Korinth kam als Erster mit seinem ganzen Haus zum Glauben an den HERRN?', 'Krispus', 'Apostelgeschichte 18,8'),
+  std('ersten', 'schoepfung', 5, 'Welche beiden Baustoffe nahmen die Menschen beim ersten großen Turmbau in Babel statt Stein und Kalk?', 'Ziegel und Erdharz', '1. Mose 11,3'),
 
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'schoepfung', 1, 'Welcher Vogel brachte Noah ein Ölblatt?', 'Die Taube', '1. Mose 8,10–11'),
@@ -688,6 +720,13 @@ export default [
   std('tiere', 'koenige propheten', 4, 'Welche Tiere fraßen nach Elias Ankündigung den Leichnam der Königin Isebel auf dem Acker Jesreel?', 'Hunde', '2. Könige 9,35–36'),
   std('tiere', 'bibelkunde', 5, 'Welcher Laufvogel wird in Hiob 39,13 genannt, der „dem frommen Storch gleicht an Flügeln und Federn“?', 'Der Strauß', 'Hiob 39,13'),
   std('tiere', 'jesus', 3, 'Mit welchen Raubtieren vergleicht Jesus in der Bergpredigt die falschen Propheten in Schafskleidern?', 'Mit reißenden Wölfen', 'Matthäus 7,15'),
+  // ------ Fragen von agy (Runde 10)
+  std('tiere', 'jesus', 2, 'Wie welche beiden Tiere sollen die Jünger laut Matthäus 10,16 sein – klug und ohne Falsch?', 'Klug wie die Schlangen und ohne Falsch wie die Tauben', 'Matthäus 10,16'),
+  std('tiere', 'propheten', 3, 'Welche Tiere wohnen laut Jesaja 11,6 im Friedensreich friedlich beieinander (wie „die … bei den Lämmern“)?', 'Wölfe und Lämmer (sowie Parder und Böcke)', 'Jesaja 11,6'),
+  std('tiere', 'mose', 3, 'Welche tödlichen Tiere sandte Gott in der Wüste unter das murrende Volk, bis Mose eine eherne Nachbildung aufrichtete?', 'Feurige Schlangen', '4. Mose 21,6–9'),
+  std('tiere', 'bibelkunde', 4, 'Auf welchem Tier reitet der „Treu und Wahrhaftig“ in Offenbarung 19,11, als der Himmel sich auftut?', 'Auf einem weißen Pferd', 'Offenbarung 19,11'),
+  std('tiere', 'propheten', 4, 'Mit wie vielen Jochen (Gespannen) Rinder pflügte Elisa, als Elia seinen Mantel auf ihn warf?', 'Mit zwölf Jochen Rinder', '1. Könige 19,19'),
+  std('tiere', 'mose', 5, 'Welches Jungtier sollte Israel nach dem Gesetz in 2. Mose 23,19 „nicht kochen in seiner Mutter Milch“?', 'Ein Böcklein', '2. Mose 23,19'),
 
   // ---------------------------------------------------------------- Essen und Trinken
   choice('essen', 'vaeter', 1, 'Wofür verkaufte Esau sein Erstgeburtsrecht?',
@@ -1007,6 +1046,57 @@ export default [
     ['In welchem Buch steht die Erweckung des Lazarus nach vier Tagen im Grab?', 'Johannes'],
     ['In welchem Buch steht die Vision der Bleischnur an einer Mauer?', 'Amos'],
     ['In welchem Buch steht das Wort „Ein jegliches hat seine Zeit“?', 'Prediger'],
+  ]),
+  // ------ Fragen von agy (Runde 10)
+  blitz('buecher', 'bibelkunde', 1, [
+    ['Was kommt nach 1. Samuel?', '2. Samuel'], ['Was kommt nach 1. Könige?', '2. Könige'], ['Was kommt nach 1. Chronik?', '2. Chronik'],
+    ['Was kommt nach 1. Korinther?', '2. Korinther'], ['Was kommt nach 1. Petrus?', '2. Petrus'],
+  ]),
+  blitz('buecher', 'bibelkunde', 1, [
+    ['Was kommt vor 2. Samuel?', '1. Samuel'], ['Was kommt vor 2. Könige?', '1. Könige'], ['Was kommt vor 2. Korinther?', '1. Korinther'],
+    ['Was kommt vor 2. Timotheus?', '1. Timotheus'], ['Was kommt vor 2. Petrus?', '1. Petrus'],
+  ]),
+  blitz('buecher', 'bibelkunde', 2, [
+    ['Römer – AT oder NT?', 'NT'], ['Hesekiel – AT oder NT?', 'AT'], ['Hebräerbrief – Evangelium oder Brief?', 'Brief'],
+    ['Joel – AT oder NT?', 'AT'], ['Offenbarung – AT oder NT?', 'NT'],
+  ]),
+  blitz('buecher', 'bibelkunde', 2, [
+    ['Prediger – AT oder NT?', 'AT'], ['1. Johannes – AT oder NT?', 'NT'], ['Daniel – AT oder NT?', 'AT'],
+    ['2. Thessalonicher – AT oder NT?', 'NT'], ['Jeremia – AT oder NT?', 'AT'],
+  ]),
+  blitz('buecher', 'bibelkunde', 3, [
+    ['Welches Buch steht direkt nach 2. Samuel?', '1. Könige'], ['Welches Buch steht direkt nach 2. Könige?', '1. Chronik'],
+    ['Welches Buch steht direkt nach Jesaja?', 'Jeremia'], ['Welches Buch steht direkt nach Galater?', 'Epheser'],
+    ['Welches Buch steht direkt nach Jakobus?', '1. Petrus'],
+  ]),
+  blitz('buecher', 'bibelkunde', 3, [
+    ['Welches Buch der Bibel trägt den Namen einer Moabiterin?', 'Ruth'], ['Welches Buch der Bibel trägt den Namen einer jüdischen Königin in Persien?', 'Esther'],
+    ['Welches Buch der Bibel trägt den Namen des Nachfolgers von Mose?', 'Josua'], ['Welches Buch im NT trägt den Namen eines entlaufenen Sklaven-Besitzers?', 'Philemon'],
+    ['Welches Buch im NT richtet sich an die Gemeinde in Philippi?', 'Philipper'],
+  ]),
+  blitz('buecher', 'bibelkunde', 4, [
+    ['Welches Buch steht zwischen 2. Chronik und Nehemia?', 'Esra'], ['Welches Buch steht zwischen Esther und Psalmen?', 'Hiob'],
+    ['Welches Buch steht zwischen Klagelieder und Daniel?', 'Hesekiel'], ['Welches Buch steht zwischen Amos und Jona?', 'Obadja'],
+    ['Welches Buch steht zwischen 1. Timotheus und Titus?', '2. Timotheus'],
+  ]),
+  blitz('buecher', 'bibelkunde', 4, [
+    ['Welches Buch hat genau 150 Kapitel?', 'Psalmen'], ['Welches Buch hat genau 66 Kapitel?', 'Jesaja'],
+    ['Welches Evangelium hat nur 16 Kapitel?', 'Markus'], ['Welches Buch beginnt mit „Es war ein Mann im Lande Uz“?', 'Hiob'],
+    ['Welches Buch beginnt mit „Die Worte des Predigers, des Sohnes Davids“?', 'Prediger'],
+  ]),
+  blitz('buecher', 'bibelkunde', 5, [
+    ['In welchem Buch steht der Durchzug durch den Jordan und der Fall Jerichos?', 'Josua'],
+    ['In welchem Buch steht die Heilung des Feldhauptmanns Naeman im Jordan?', '2. Könige'],
+    ['In welchem Buch steht die Berufung Jesajas mit den Seraphim im Tempel?', 'Jesaja'],
+    ['In welchem Buch steht die Predigt des Paulus auf dem Areopag in Athen?', 'Apostelgeschichte'],
+    ['In welchem Buch steht das Wort „Der Gerechte wird seines Glaubens leben“ zuerst?', 'Habakuk'],
+  ]),
+  blitz('buecher', 'bibelkunde', 5, [
+    ['In welchem Buch steht der Kampf Jakobs am Jabbok?', '1. Mose'],
+    ['In welchem Buch stehen die sieben Plagen der Endzeit mit den sieben Schalen?', 'Offenbarung'],
+    ['In welchem Buch steht die Geschichte von Simson und Delila?', 'Richter'],
+    ['In welchem Buch steht die Geschichte von den drei Männern im Feuerofen?', 'Daniel'],
+    ['In welchem Buch steht der Satz „Ich vermag alles durch den, der mich mächtig macht, Christus“?', 'Philipper'],
   ]),
 
   // ---------------------------------------------------------------- Ohrwurm: Lied und Vers (Tondateien selbst hochladen)

@@ -1029,4 +1029,18 @@ export default [
     'Sie nahmen alte Säcke, zerrissene Weinschläuche, geflickte Schuhe und hartes, schimmliges Brot, als kämen sie aus fernem Land.', 'Josua 9,3–6'),
   est('bibelkunde', 4, 'Wie viele Schafe besaß Hiob am Anfang der Geschichte, bevor das Unglück über ihn kam?', '7000 Schafe (am Ende bekam er doppelt so viele: 14.000)', 7000, 'Hiob 1,3'),
   est('schoepfung', 5, 'Wie alt wurde Jared, der Vater Henochs und der zweitälteste Mensch der Bibel nach Methusalah?', '962 Jahre', 962, '1. Mose 5,20'),
+
+  // ------ Fragen von agy (15.12.2026) – Runde 10
+  std('schoepfung', 3, 'Welche beiden Baustoffe nahmen die Menschen beim Turmbau zu Babel statt Stein und Kalk?', 'Ziegel und Erdharz', '1. Mose 11,3'),
+  std('mose', 3, 'Aus welchem Holz sollte die Bundeslade laut 2. Mose 25 gebaut werden?', 'Aus Akazienholz', '2. Mose 25,10'),
+  std('koenige', 3, 'Welches Amt hatte Nehemia am Hof des persischen Königs Arthahsastha, bevor er nach Jerusalem reiste?', 'Schenke (Mundschenk)', 'Nehemia 1,11; 2,1'),
+  std('propheten wunder', 3, 'Womit machte der Prophet Elisa die böse Wasserquelle von Jericho gesund?', 'Mit einer neuen Schale voller Salz', '2. Könige 2,19–21'),
+  std('richter', 4, 'Wie hieß der Vater des Richters Simson aus dem Stamm Dan?', 'Manoah', 'Richter 13,2'),
+  std('koenige', 4, 'Wie hieß der älteste Bruder Davids, der ihm im Heerlager zornig Vorwürfe machte?', 'Eliab', '1. Samuel 17,13.28'),
+  std('ostern frauen', 4, 'Welche Frau stand nach Markus 15,40 neben Maria Magdalena und Maria (der Mutter des Jakobus) unter dem Kreuz?', 'Salome', 'Markus 15,40'),
+  std('jesus', 4, 'Wie viele weitere Jünger sandte Jesus in Lukas 10 je zwei und zwei vor sich her in alle Städte und Orte?', 'Siebzig Jünger', 'Lukas 10,1'),
+  std('paulus', 5, 'In wessen Schule lehrte Paulus in Ephesus täglich, nachdem er sich von der Synagoge getrennt hatte?', 'In der Schule des Tyrannus', 'Apostelgeschichte 19,9'),
+  std('paulus', 5, 'Wie hieß der römische Landvogt (Statthalter) in Achaja, vor dessen Richtstuhl die Juden Paulus in Korinth führten?', 'Gallion', 'Apostelgeschichte 18,12'),
+  std('paulus', 5, 'Welche beiden Männer nennt Paulus in 1. Korinther 1,14 als die einzigen, die er in Korinth persönlich getauft habe (neben dem Haus des Stephanas)?', 'Krispus und Gajus', '1. Korinther 1,14'),
+  std('bibelkunde', 5, 'An welchen Mann mit dem Zusatz „dem Lieben“ ist der 3. Johannesbrief gerichtet?', 'Gajus', '3. Johannes 1,1'),
 ];
