@@ -97,6 +97,17 @@ export default [
   std('zitate', 'propheten wunder', 5, '„Sind nicht die Wasser Amana und Pharphar zu Damaskus besser denn alle Wasser in Israel …?“', 'Naeman', '2. Könige 5,11–12'),
   std('zitate', 'paulus', 5, '„Paulus, du rasest! Die große Kunst macht dich rasend.“', 'Festus (der Landpfleger)', 'Apostelgeschichte 26,24'),
   std('zitate', 'koenige frauen', 5, '„Und wer weiß, ob du nicht um dieser Zeit willen zur königlichen Würde gekommen bist?“', 'Mardachai (zu Esther)', 'Esther 4,13–14'),
+  // ------ Fragen von agy (Runde 8)
+  std('zitate', 'weihnachten', 2, '„HERR, nun läßt du deinen Diener in Frieden fahren, wie du gesagt hast; denn meine Augen haben deinen Heiland gesehen“', 'Simeon', 'Lukas 2,25–30'),
+  std('zitate', 'weihnachten frauen', 2, '„Gebenedeit bist du unter den Weibern, und gebenedeit ist die Frucht deines Leibes!“', 'Elisabeth', 'Lukas 1,41–42'),
+  std('zitate', 'richter frauen', 3, '„Heißt mich nicht Naemi, sondern Mara; denn der Allmächtige hat mich sehr betrübt.“', 'Naemi (Noomi)', 'Ruth 1,20'),
+  std('zitate', 'richter', 3, '„HERR HERR, gedenke mein und stärke mich doch, Gott, diesmal, daß ich für meine beiden Augen mich einmal räche an den Philistern!“', 'Simson', 'Richter 16,28'),
+  std('zitate', 'paulus', 3, '„Denn Christus ist mein Leben, und Sterben ist mein Gewinn.“', 'Paulus', 'Philipper 1,1.21'),
+  std('zitate', 'richter frauen', 4, '„Auf! das ist der Tag, da dir der HERR den Sisera hat in deine Hand gegeben; denn der HERR wird vor dir her ausziehen.“', 'Debora', 'Richter 4,14'),
+  std('zitate', 'richter', 4, '„Mein Herr, womit soll ich Israel erlösen? Siehe, meine Freundschaft ist die geringste in Manasse, und ich bin der Kleinste in meines Vaters Hause.“', 'Gideon', 'Richter 6,11–15'),
+  std('zitate', 'paulus', 4, '„Ihr Männer, was macht ihr da? Wir sind auch sterbliche Menschen gleichwie ihr …“', 'Barnabas und Paulus (in Lystra)', 'Apostelgeschichte 14,14–15'),
+  std('zitate', 'koenige', 5, '„So bin ich ein junger Knabe, weiß weder meinen Ausgang noch Eingang.“', 'Salomo', '1. Könige 3,5–7'),
+  std('zitate', 'propheten', 5, '„Ach HERR HERR, ich tauge nicht, zu predigen; denn ich bin zu jung.“', 'Jeremia', 'Jeremia 1,1.6'),
 
   // ---------------------------------------------------------------- Vers ergänzen
   std('verse', 'bibelkunde', 1, '„Der HERR ist mein Hirte; …“', '„mir wird nichts mangeln.“', 'Psalm 23,1'),
@@ -143,6 +154,15 @@ export default [
   std('verse', 'bibelkunde propheten', 4, '„Denn ich weiß wohl, was ich für Gedanken über euch habe, spricht der HERR: …“', '„Gedanken des Friedens und nicht des Leidens“', 'Jeremia 29,11'),
   std('verse', 'bibelkunde propheten ostern', 5, '„Die Strafe liegt auf ihm, auf daß wir Frieden hätten, …“', '„und durch seine Wunden sind wir geheilt.“', 'Jesaja 53,5'),
   std('verse', 'bibelkunde', 5, '„und Gott wird abwischen alle Tränen von ihren Augen, und …“', '„der Tod wird nicht mehr sein, noch Leid noch Geschrei noch Schmerz wird mehr sein“', 'Offenbarung 21,4'),
+  // ------ Fragen von agy (Runde 8)
+  std('verse', 'bibelkunde', 1, '„Lasset uns ihn lieben; …“', '„denn er hat uns zuerst geliebt.“', '1. Johannes 4,19'),
+  std('verse', 'bibelkunde mose', 2, '„Der HERR segne dich und behüte dich; …“', '„der HERR lasse sein Angesicht leuchten über dir und sei dir gnädig“', '4. Mose 6,24–25'),
+  std('verse', 'bibelkunde', 3, '„Befiehl dem HERRN deine Wege und hoffe auf ihn; …“', '„er wird’s wohl machen.“', 'Psalm 37,5'),
+  std('verse', 'bibelkunde paulus', 3, '„Seid fröhlich in Hoffnung, geduldig in Trübsal, …“', '„haltet an am Gebet.“', 'Römer 12,12'),
+  std('verse', 'bibelkunde', 4, '„Des HERRN Furcht ist …“', '„Anfang der Erkenntnis.“', 'Sprüche 1,7'),
+  std('verse', 'bibelkunde paulus', 4, '„Die Frucht aber des Geistes ist Liebe, Freude, Friede, …“', '„Geduld, Freundlichkeit, Gütigkeit, Glaube, Sanftmut, Keuschheit.“', 'Galater 5,22'),
+  std('verse', 'bibelkunde propheten', 5, '„Siehe, wer halsstarrig ist, der wird keine Ruhe in seinem Herzen haben; der Gerechte aber …“', '„wird seines Glaubens leben.“', 'Habakuk 2,4'),
+  std('verse', 'bibelkunde', 5, '„Denn das Wort Gottes ist lebendig und kräftig und schärfer denn …“', '„kein zweischneidig Schwert“', 'Hebräer 4,12'),
 
   // ---------------------------------------------------------------- Neue Namen
   std('namen', 'paulus', 1, 'Wie hieß der Apostel Paulus vorher?', 'Saulus', 'Apostelgeschichte 13,9'),
@@ -392,6 +412,15 @@ export default [
   std('paare', 'koenige', 5, 'Absalom und …? (der kluge Ratgeber, dessen Rat David zur Narrheit betete)', 'Ahithophel', '2. Samuel 15,31'),
   std('paare', 'koenige propheten', 5, 'König Ahab und …? (sein gottesfürchtiger Hofmeister, der hundert Propheten versteckte)', 'Obadja', '1. Könige 18,3–4'),
   std('paare', 'paulus', 5, 'Philemon und …? (der entlaufene Sklave, für den Paulus den Philemonbrief schrieb)', 'Onesimus', 'Philemon 1,1.10'),
+  // ------ Fragen von agy (Runde 8)
+  std('paare', 'koenige', 2, 'Saul und …? (der Prophet, der ihn zum ersten König Israels salbte)', 'Samuel', '1. Samuel 10,1'),
+  std('paare', 'vaeter', 2, 'Abraham und …? (sein Neffe, mit dem er nach Kanaan zog)', 'Lot', '1. Mose 12,4–5'),
+  std('paare', 'mose richter', 3, 'Mose und …? (sein Diener und Nachfolger)', 'Josua', '2. Mose 33,11; Josua 1,1'),
+  std('paare', 'mose', 3, 'Mose und …? (sein Schwiegervater, der Priester in Midian)', 'Jethro', '2. Mose 3,1'),
+  std('paare', 'paulus', 4, 'Paulus und …? (sein junger Mitarbeiter aus Lystra, an den er zwei Briefe schrieb)', 'Timotheus', 'Apostelgeschichte 16,1–3; 1. Timotheus 1,2'),
+  std('paare', 'paulus', 4, 'Paulus und …? (der geliebte Arzt, der ihn begleitete)', 'Lukas', 'Kolosser 4,14'),
+  std('paare', 'richter frauen', 5, 'Kaleb und …? (seine Tochter, die er Othniel zur Frau gab)', 'Achsa', 'Josua 15,16–17'),
+  std('paare', 'propheten', 5, 'Jeremia und …? (sein treuer Schreiber, der seine Reden aufschrieb)', 'Baruch', 'Jeremia 36,4'),
 
   // ---------------------------------------------------------------- Gleichnisse in Emojis
   emoji('gleichnisse', 'jesus', 1, ['🐑×99', '🐑❓', '🔍🏜️', '🤗🎉'], 'Das verlorene Schaf (Gleichnis)', 'Lukas 15,4–7'),
@@ -557,6 +586,14 @@ export default [
   std('ersten', 'weihnachten', 3, 'Wem verkündigte der Engel in der Weihnachtsnacht als Erstem die Geburt Jesu?', 'Den Hirten auf dem Felde', 'Lukas 2,8–11'),
   std('ersten', 'koenige', 5, 'Welcher König Israels kaufte den Berg von Semer und erbaute als Erster die Stadt Samaria?', 'Omri', '1. Könige 16,23–24'),
   std('ersten', 'bibelkunde paulus', 5, 'An welche der sieben Gemeinden in Kleinasien ist das erste Sendschreiben in der Offenbarung gerichtet?', 'Ephesus', 'Offenbarung 2,1'),
+  // ------ Fragen von agy (Runde 8)
+  std('ersten', 'mose wunder', 2, 'Was war die allererste der zehn ägyptischen Plagen?', 'Alles Wasser im Strom ward in Blut verwandelt', '2. Mose 7,20'),
+  std('ersten', 'richter', 3, 'Welche befestigte Stadt eroberten die Israeliten als Erste nach dem Durchzug durch den Jordan?', 'Jericho', 'Josua 6,1–20'),
+  std('ersten', 'ostern', 3, 'An welchem Tag der Woche kamen die Frauen früh zum Grab und fanden es leer?', 'Am ersten Tag der Woche (Sonntag)', 'Markus 16,2; Johannes 20,1'),
+  std('ersten', 'mose', 4, 'Welcher König der Amoriter zu Hesbon war der Erste, den Israel noch vor dem Einzug ins Land Kanaan besiegte?', 'Sihon', '4. Mose 21,21–24'),
+  std('ersten', 'koenige', 5, 'Welchen Priester setzte König Salomo als Ersten an die Stelle Abjathars?', 'Zadok', '1. Könige 2,35'),
+  std('ersten', 'paulus', 5, 'In welcher mazedonischen Stadt gründete Paulus als Erster eine christliche Gemeinde auf europäischem Boden?', 'Philippi', 'Apostelgeschichte 16,12–15'),
+  std('ersten', 'koenige', 4, 'Wer war der erste König des Südreichs Juda nach der Reichsteilung?', 'Rehabeam', '1. Könige 12,17–21'),
 
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'schoepfung', 1, 'Welcher Vogel brachte Noah ein Ölblatt?', 'Die Taube', '1. Mose 8,10–11'),
@@ -597,6 +634,15 @@ export default [
   std('tiere', 'koenige', 5, 'Welche zwei Tiere spannten die Philister vor den neuen Wagen mit der Bundeslade, um sie nach Beth-Semes ziehen zu lassen?', 'Zwei junge, säugende Kühe', '1. Samuel 6,7–12'),
   std('tiere', 'bibelkunde', 5, 'Welches gewaltige Tier beschreibt Gott im Buch Hiob Kapitel 40 mit „er frißt Gras wie ein Ochse“?', 'Den Behemoth', 'Hiob 40,15'),
   std('tiere', 'bibelkunde', 5, 'Welches mächtige Meerestier nennt Gott im Buch Hiob Kapitel 40, das man nicht mit einem Haken ziehen kann?', 'Den Leviathan', 'Hiob 40,25'),
+  // ------ Fragen von agy (Runde 8)
+  std('tiere', 'jesus', 2, 'Welches große Lasttier nannte Jesus im Wort: „Es ist leichter, daß ein … durch ein Nadelöhr gehe“?', 'Ein Kamel', 'Matthäus 19,24'),
+  std('tiere', 'propheten weihnachten', 2, 'Welches Tier steht in Jesaja 1,3 neben dem Esel („Ein … kennt seinen Herrn und ein Esel die Krippe seines Herrn“)?', 'Ein Ochse', 'Jesaja 1,3'),
+  std('tiere', 'bibelkunde', 3, 'Mit welchem brüllenden Raubtier vergleicht 1. Petrus 5 den Widersacher, den Teufel?', 'Mit einem brüllenden Löwen', '1. Petrus 5,8'),
+  std('tiere', 'jesus', 3, 'Mit welchem Vogel verglich Jesus sich, als er über Jerusalem weinte („wie eine … versammelt ihre Küchlein unter ihre Flügel“)?', 'Mit einer Henne', 'Matthäus 23,37'),
+  std('tiere', 'propheten', 4, 'Welcher große Vogel wird in Jesaja 40,31 genannt („daß sie auffahren mit Flügeln wie …“)?', 'Adler', 'Jesaja 40,31'),
+  std('tiere', 'koenige propheten', 4, 'Welche Tiere fraßen nach Elias Ankündigung den Leichnam der Königin Isebel auf dem Acker Jesreel?', 'Hunde', '2. Könige 9,35–36'),
+  std('tiere', 'bibelkunde', 5, 'Welcher Laufvogel wird in Hiob 39,13 genannt, der „dem frommen Storch gleicht an Flügeln und Federn“?', 'Der Strauß', 'Hiob 39,13'),
+  std('tiere', 'jesus', 3, 'Mit welchen Raubtieren vergleicht Jesus in der Bergpredigt die falschen Propheten in Schafskleidern?', 'Mit reißenden Wölfen', 'Matthäus 7,15'),
 
   // ---------------------------------------------------------------- Essen und Trinken
   choice('essen', 'vaeter', 1, 'Wofür verkaufte Esau sein Erstgeburtsrecht?',
@@ -738,6 +784,16 @@ export default [
   est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Lot (Schekel) Erz wog der Schuppenpanzer des Riesen Goliath?', '5000 Lot Erz', 5000, '1. Samuel 17,5'),
   est('zahlen', 'bibelkunde', 5, 'Wie viele Schafe bekam Hiob am Ende, als Gott ihn doppelt segnete?', '14.000 Schafe', 14000, 'Hiob 42,12'),
   est('zahlen', 'mose bibelkunde', 5, 'Wie viele kriegsfähige Männer zählte Israel bei der zweiten Volkszählung im Gefilde der Moabiter?', '601.730 Mann', 601730, '4. Mose 26,51'),
+  // ------ Fragen von agy (Runde 8)
+  est('zahlen', 'vaeter bibelkunde', 3, 'Wie alt wurde Isaak insgesamt laut 1. Mose 35,28?', '180 Jahre', 180, '1. Mose 35,28'),
+  est('zahlen', 'vaeter bibelkunde', 3, 'Wie alt wurde Jakob insgesamt, als er in Ägypten starb?', '147 Jahre', 147, '1. Mose 47,28'),
+  est('zahlen', 'mose bibelkunde', 4, 'Wie viele Ellen lang war der Vorhof der Stiftshütte?', '100 Ellen (und 50 Ellen breit)', 100, '2. Mose 27,18'),
+  est('zahlen', 'richter bibelkunde', 4, 'Wie viele Söhne hatte der Richter Gideon laut Richter 8,30?', '70 Söhne', 70, 'Richter 8,30'),
+  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Mann zählte Joab bei Davids Volkszählung allein in Israel (ohne Juda)?', '800.000 Mann (in Juda dazu 500.000)', 800000, '2. Samuel 24,9'),
+  est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Fronarbeiter hob König Salomo aus ganz Israel für die Arbeit auf dem Libanon aus?', '30.000 Mann', 30000, '1. Könige 5,27'),
+  est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Männer hieben laut 1. Könige 5,29 im Gebirge Steine für Salomos Tempel?', '80.000 Mann (und 70.000 Lastträger)', 80000, '1. Könige 5,29'),
+  est('zahlen', 'bibelkunde', 5, 'Wie viele Feldwegs (Stadien) lang und breit ist das Neue Jerusalem laut Offenbarung 21,16?', '12.000 Feldwegs (Stadien)', 12000, 'Offenbarung 21,16'),
+  est('zahlen', 'bibelkunde', 5, 'Wie viele Verse hat die ganze Lutherbibel 1912 (AT und NT zusammen)?', '31.097 Verse (23.141 im AT und 7956 im NT in der Lutherbibel 1912 gezählt)', 31097, 'Lutherbibel 1912 (gezählt)'),
 
   // ---------------------------------------------------------------- Bibelbücher (Blitzrunden)
   blitz('buecher', 'bibelkunde', 1, [
