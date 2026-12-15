@@ -569,6 +569,11 @@ export default [
   std('wunderjesu', 'wunder jesus', 4, 'Wie viele Körbe voller Brocken blieben bei der Speisung der Viertausend übrig?', 'Sieben Körbe', 'Markus 8,8'),
   std('wunderjesu', 'wunder jesus', 4, 'Welche beiden Gebrechen hatte der Besessene in Matthäus 12,22, den Jesus heilte, sodass er wieder redete und sah?', 'Er war blind und stumm', 'Matthäus 12,22'),
   std('wunderjesu', 'wunder jesus', 5, 'Was geschah nach Johannes 6,21 augenblicklich mit dem Schiff, als die Jünger Jesus nach dem Gang auf dem Wasser hineinnehmen wollten?', 'Alsbald war das Schiff am Lande, da sie hinfuhren', 'Johannes 6,21'),
+  // ------ Fragen von agy (Runde 11)
+  std('wunderjesu', 'wunder jesus', 1, 'Mit welchen drei Worten rief Jesus mit lauter Stimme seinen verstorbenen Freund aus dem Grab?', '„Lazarus, komm heraus!“', 'Johannes 11,43'),
+  std('wunderjesu', 'wunder jesus', 2, 'Was tat die Schwiegermutter des Petrus sofort, nachdem Jesus ihr Fieber vertrieben hatte?', 'Sie stand auf und diente ihnen', 'Matthäus 8,14–15'),
+  std('wunderjesu', 'wunder jesus', 3, 'Was baten die zwei Blinden am Weg bei Jericho Jesus, als er fragte „Was wollt ihr, daß ich euch tun soll?“', '„HERR, daß unsere Augen aufgetan werden.“', 'Matthäus 20,30–34'),
+  std('wunderjesu', 'wunder jesus', 4, 'Wie fanden die Leute aus der Gegend den geheilten Besessenen („Legion“), als sie zu Jesus kamen?', 'Er saß zu Jesu Füßen, bekleidet und vernünftig', 'Lukas 8,35'),
 
   // ---------------------------------------------------------------- Träume und Visionen
   std('traeume', 'vaeter', 1, 'Wer sah im Traum eine Leiter bis in den Himmel?', 'Jakob', '1. Mose 28,12'),
@@ -618,6 +623,11 @@ export default [
   std('traeume', 'bibelkunde', 4, 'Wie viele Älteste mit weißen Kleidern und goldenen Kronen sah Johannes in Offenbarung 4 um den himmlischen Thron sitzen?', 'Vierundzwanzig Älteste', 'Offenbarung 4,2–4'),
   std('traeume', 'koenige propheten', 5, 'Welcher Prophet sagte König Ahab, er habe den HERRN auf seinem Stuhl gesehen und das ganze himmlische Heer zu seiner Rechten und Linken?', 'Micha (der Sohn Jimlas)', '1. Könige 22,8.19'),
   std('traeume', 'propheten', 5, 'An welchem großen Wasser (Fluss) stand Daniel, als er in einer Vision den Mann in Leinwand mit goldenem Gürtel sah?', 'Am Wasser Hiddekel (Tigris)', 'Daniel 10,4–5'),
+  // ------ Fragen von agy (Runde 11)
+  std('traeume', 'bibelkunde', 2, 'Was sah Johannes in Offenbarung 21 vom Himmel herabfahren, bereitet als eine geschmückte Braut ihrem Mann?', 'Die heilige Stadt, das neue Jerusalem', 'Offenbarung 21,1–2'),
+  std('traeume', 'vaeter', 3, 'Was versprach Gott Jakob nachts im Gesicht zu Beer-Seba, bevor dieser nach Ägypten hinabzog?', '„Fürchte dich nicht, nach Ägypten hinabzuziehen … Ich will mit dir hinab nach Ägypten ziehen“', '1. Mose 46,2–4'),
+  std('traeume', 'paulus', 4, 'Zu welchem Jünger in Damaskus sprach der HERR im Gesicht, er solle in die Gasse „die gerade“ zu Saulus gehen?', 'Ananias', 'Apostelgeschichte 9,10–11'),
+  std('traeume', 'koenige propheten', 5, 'Welchem Propheten offenbarte der HERR nachts im Gesicht die große Verheißung für das Haus und Königreich Davids?', 'Nathan', '2. Samuel 7,4.17'),
 
   // ---------------------------------------------------------------- Die Ersten
   std('ersten', 'schoepfung', 1, 'Wer baute nach der Sintflut als Erstes einen Altar?', 'Noah', '1. Mose 8,20'),
@@ -844,6 +854,19 @@ export default [
   choice('essen', 'bibelkunde', 5, 'Wie wirkte das Büchlein aus der Hand des Engels in Offenbarung 10, nachdem Johannes es verschlungen hatte?',
     ['Im Mund süß wie Honig, aber im Bauch grimmte es', 'Im Mund bitter wie Wermut, aber im Bauch warm', 'Im Mund salzig, aber im Bauch wie Brot', 'Im Mund wie Essig und im Bauch wie Feuer'],
     'Es war süß in seinem Munde wie Honig, und da er es gegessen hatte, grimmte es ihn im Bauch.', 'Offenbarung 10,9–10'),
+  // ------ Fragen von agy (Runde 11)
+  choice('essen', 'jesus', 1, 'Wie nannte Jesus sich selbst in Johannes 6,35 nach der Speisung der Fünftausend?',
+    ['Das Brot des Lebens', 'Das Manna vom Himmel', 'Der Wein der Freude', 'Das Salz der Erde'],
+    '„Ich bin das Brot des Lebens. Wer zu mir kommt, den wird nicht hungern.“', 'Johannes 6,35'),
+  choice('essen', 'ostern', 2, 'Wobei wurden den beiden Emmausjüngern die Augen geöffnet, sodass sie den Auferstandenen erkannten?',
+    ['Als er das Brot nahm, dankte, es brach und ihnen gab', 'Als er ihnen gebratenen Fisch reichte', 'Als er Wasser in Wein verwandelte', 'Als er mit ihnen ungesäuertes Brot und Kräuter aß'],
+    'Als er das Brot nahm, dankte, brach’s und gab’s ihnen.', 'Lukas 24,30–31'),
+  choice('essen', 'mose', 3, 'Wonach sehnten sich die murrenden Israeliten in der Wüste Sin in 2. Mose 16,3 zurück?',
+    ['Nach den Fleischtöpfen Ägyptens und Brot in Fülle', 'Nach Milch und Honig aus Kanaan', 'Nach Wein und Feigen aus Midian', 'Nach gebratenen Fischen vom Nil'],
+    'Nach den Fleischtöpfen Ägyptens, wo sie Brot in Fülle zu essen hatten.', '2. Mose 16,3'),
+  choice('essen', 'schoepfung', 3, 'Was pflanzte Noah nach der Sintflut als Ackermann als Erstes an – und trank auch davon?',
+    ['Weinberge (Wein)', 'Einen Olivenhain (Öl)', 'Einen Feigengarten', 'Gerstenfelder'],
+    'Er pflanzte Weinberge und trank von dem Wein.', '1. Mose 9,20–21'),
 
   // ---------------------------------------------------------------- Zahlen der Bibel
   est('zahlen', 'schoepfung bibelkunde', 1, 'Wie alt wurde Methusalah? (Zahlen der Bibel)', '969 Jahre', 969, '1. Mose 5,27'),
