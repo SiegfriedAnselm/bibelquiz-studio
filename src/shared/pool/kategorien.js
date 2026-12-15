@@ -85,6 +85,18 @@ export default [
   kids(std('zitate', 'schoepfung', 1, '„Ja, sollte Gott gesagt haben: Ihr sollt nicht essen von den Früchten der Bäume im Garten?“', 'Die Schlange', '1. Mose 3,1')),
   kids(std('zitate', 'jesus', 1, '„Lasset die Kindlein zu mir kommen und wehret ihnen nicht; denn solcher ist das Reich Gottes.“', 'Jesus (zu den Jüngern)', 'Markus 10,14')),
   kids(std('zitate', 'weihnachten', 2, '„Wo ist der neugeborene König der Juden? Wir haben seinen Stern gesehen im Morgenland …“', 'Die Weisen aus dem Morgenland', 'Matthäus 2,2')),
+  // ------ Fragen von agy (Runde 4)
+  std('zitate', 'koenige propheten', 2, '„Du bist der Mann!“', 'Nathan (zu David)', '2. Samuel 12,7'),
+  std('zitate', 'ostern', 2, '„HERR, gedenke an mich, wenn du in dein Reich kommst!“', 'Der Übeltäter (Schächer) am Kreuz', 'Lukas 23,39–42'),
+  std('zitate', 'paulus', 3, '„HERR, behalte ihnen diese Sünde nicht!“', 'Stephanus', 'Apostelgeschichte 7,59–60'),
+  std('zitate', 'mose', 3, '„Und ich warf’s ins Feuer; daraus ist das Kalb geworden.“', 'Aaron', '2. Mose 32,22–24'),
+  std('zitate', 'vaeter frauen', 3, '„Du Gott siehst mich.“', 'Hagar', '1. Mose 16,13–15'),
+  std('zitate', 'jesus', 4, '„Was kann von Nazareth Gutes kommen?“', 'Nathanael', 'Johannes 1,46'),
+  std('zitate', 'mose wunder', 4, '„Was habe ich dir getan, daß du mich geschlagen hast nun dreimal?“', 'Bileams Eselin', '4. Mose 22,28'),
+  std('zitate', 'mose', 4, '„Laßt uns hinaufziehen und das Land einnehmen; denn wir können es überwältigen.“', 'Kaleb', '4. Mose 13,30'),
+  std('zitate', 'propheten wunder', 5, '„Sind nicht die Wasser Amana und Pharphar zu Damaskus besser denn alle Wasser in Israel …?“', 'Naeman', '2. Könige 5,11–12'),
+  std('zitate', 'paulus', 5, '„Paulus, du rasest! Die große Kunst macht dich rasend.“', 'Festus (der Landpfleger)', 'Apostelgeschichte 26,24'),
+  std('zitate', 'koenige frauen', 5, '„Und wer weiß, ob du nicht um dieser Zeit willen zur königlichen Würde gekommen bist?“', 'Mardachai (zu Esther)', 'Esther 4,13–14'),
 
   // ---------------------------------------------------------------- Vers ergänzen
   std('verse', 'bibelkunde', 1, '„Der HERR ist mein Hirte; …“', '„mir wird nichts mangeln.“', 'Psalm 23,1'),
@@ -120,6 +132,17 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('verse', 'schoepfung bibelkunde', 1, '„Und Gott sprach: Es werde Licht! …“', '„und es ward Licht.“', '1. Mose 1,3')),
   kids(std('verse', 'bibelkunde', 2, '„Lobe den HERRN, meine Seele, und vergiß nicht, …“', '„was er dir Gutes getan hat.“', 'Psalm 103,2')),
+  // ------ Fragen von agy (Runde 4)
+  std('verse', 'bibelkunde', 2, '„Der HERR ist mein Licht und mein Heil; …“', '„vor wem sollte ich mich fürchten!“', 'Psalm 27,1'),
+  std('verse', 'bibelkunde', 2, '„Wer nicht liebhat, der kennt Gott nicht; …“', '„denn Gott ist Liebe.“', '1. Johannes 4,8'),
+  std('verse', 'bibelkunde paulus', 3, '„Ich vermag alles durch den, …“', '„der mich mächtig macht, Christus.“', 'Philipper 4,13'),
+  std('verse', 'bibelkunde', 3, '„Wohl dem, der nicht wandelt im Rat der Gottlosen …“', '„noch tritt auf den Weg Sünder noch sitzt, da die Spötter sitzen“', 'Psalm 1,1'),
+  std('verse', 'bibelkunde', 3, '„Wer unter dem Schirm des Höchsten sitzt …“', '„und unter dem Schatten des Allmächtigen bleibt“', 'Psalm 91,1'),
+  std('verse', 'bibelkunde paulus', 4, '„Denn der Tod ist der Sünde Sold; aber …“', '„die Gabe Gottes ist das ewige Leben in Christo Jesu, unserm HERRN.“', 'Römer 6,23'),
+  std('verse', 'bibelkunde paulus', 4, '„Denn aus Gnade seid ihr selig geworden durch den Glauben, …“', '„und das nicht aus euch: Gottes Gabe ist es“', 'Epheser 2,8'),
+  std('verse', 'bibelkunde propheten', 4, '„Denn ich weiß wohl, was ich für Gedanken über euch habe, spricht der HERR: …“', '„Gedanken des Friedens und nicht des Leidens“', 'Jeremia 29,11'),
+  std('verse', 'bibelkunde propheten ostern', 5, '„Die Strafe liegt auf ihm, auf daß wir Frieden hätten, …“', '„und durch seine Wunden sind wir geheilt.“', 'Jesaja 53,5'),
+  std('verse', 'bibelkunde', 5, '„und Gott wird abwischen alle Tränen von ihren Augen, und …“', '„der Tod wird nicht mehr sein, noch Leid noch Geschrei noch Schmerz wird mehr sein“', 'Offenbarung 21,4'),
 
   // ---------------------------------------------------------------- Neue Namen
   std('namen', 'paulus', 1, 'Wie hieß der Apostel Paulus vorher?', 'Saulus', 'Apostelgeschichte 13,9'),
@@ -328,6 +351,15 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('paare', 'koenige', 1, 'David und …? (der riesengroße Philister, gegen den er kämpfte)', 'Goliath', '1. Samuel 17,4.48–50')),
   kids(std('paare', 'richter frauen', 2, 'Ruth und …? (ihre Schwiegermutter, mit der sie nach Bethlehem ging)', 'Naemi (Noomi)', 'Ruth 1,16–19')),
+  // ------ Fragen von agy (Runde 4)
+  std('paare', 'richter frauen', 3, 'Debora und …? (der Heerführer, der nur mit ihr in den Kampf zog)', 'Barak', 'Richter 4,6–8'),
+  std('paare', 'koenige frauen', 3, 'David und …? (die Frau des Uria, Mutter Salomos)', 'Bath-Seba', '2. Samuel 11,3; 12,24'),
+  std('paare', 'mose frauen', 4, 'Amram und …? (die Eltern von Mose, Aaron und Mirjam)', 'Jochebed', '4. Mose 26,59'),
+  std('paare', 'paulus frauen', 4, 'Lois und …? (Großmutter und Mutter des Timotheus)', 'Eunike', '2. Timotheus 1,5'),
+  std('paare', 'koenige frauen', 4, 'David und …? (die kluge Frau, die zuvor mit Nabal verheiratet war)', 'Abigail', '1. Samuel 25,3.42'),
+  std('paare', 'koenige', 5, 'Absalom und …? (der kluge Ratgeber, dessen Rat David zur Narrheit betete)', 'Ahithophel', '2. Samuel 15,31'),
+  std('paare', 'koenige propheten', 5, 'König Ahab und …? (sein gottesfürchtiger Hofmeister, der hundert Propheten versteckte)', 'Obadja', '1. Könige 18,3–4'),
+  std('paare', 'paulus', 5, 'Philemon und …? (der entlaufene Sklave, für den Paulus den Philemonbrief schrieb)', 'Onesimus', 'Philemon 1,1.10'),
 
   // ---------------------------------------------------------------- Gleichnisse in Emojis
   emoji('gleichnisse', 'jesus', 1, ['🐑×99', '🐑❓', '🔍🏜️', '🤗🎉'], 'Das verlorene Schaf (Gleichnis)', 'Lukas 15,4–7'),
@@ -464,6 +496,15 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(std('ersten', 'schoepfung frauen', 1, 'Wer war die allererste Frau auf der Erde?', 'Eva', '1. Mose 3,20')),
   kids(std('ersten', 'schoepfung', 2, 'Welchen Vogel ließ Noah zuerst aus dem Fenster der Arche fliegen?', 'Einen Raben', '1. Mose 8,6–7')),
+  // ------ Fragen von agy (Runde 4)
+  std('ersten', 'schoepfung', 3, 'Wer war laut 1. Mose 4 der erste Stammvater aller Musiker („Geiger und Pfeifer“)?', 'Jubal', '1. Mose 4,21'),
+  std('ersten', 'schoepfung', 3, 'Wer war laut 1. Mose 10 der erste „gewaltige Herr auf Erden“ und ein gewaltiger Jäger vor dem HERRN?', 'Nimrod', '1. Mose 10,8–9'),
+  std('ersten', 'schoepfung', 4, 'Wer wird in 1. Mose 4 als erster „Meister in allerlei Erz- und Eisenwerk“ genannt?', 'Thubalkain', '1. Mose 4,22'),
+  std('ersten', 'vaeter', 4, 'Welcher König von Salem wird in der Bibel als allererster „Priester Gottes des Höchsten“ genannt?', 'Melchisedek', '1. Mose 14,18'),
+  std('ersten', 'mose', 4, 'Wer war der erste Mensch, von dem die Bibel ausdrücklich sagt, Gott habe ihn mit dem Geist Gottes erfüllt (für den Bau der Stiftshütte)?', 'Bezaleel', '2. Mose 31,2–3'),
+  std('ersten', 'weihnachten', 3, 'Wem verkündigte der Engel in der Weihnachtsnacht als Erstem die Geburt Jesu?', 'Den Hirten auf dem Felde', 'Lukas 2,8–11'),
+  std('ersten', 'koenige', 5, 'Welcher König Israels kaufte den Berg von Semer und erbaute als Erster die Stadt Samaria?', 'Omri', '1. Könige 16,23–24'),
+  std('ersten', 'bibelkunde paulus', 5, 'An welche der sieben Gemeinden in Kleinasien ist das erste Sendschreiben in der Offenbarung gerichtet?', 'Ephesus', 'Offenbarung 2,1'),
 
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'schoepfung', 1, 'Welcher Vogel brachte Noah ein Ölblatt?', 'Die Taube', '1. Mose 8,10–11'),
@@ -495,6 +536,15 @@ export default [
   kids(std('tiere', 'mose', 1, 'Welche hüpfenden Tiere kamen als zweite Plage über ganz Ägypten?', 'Frösche', '2. Mose 8,2')),
   kids(std('tiere', 'jesus', 1, 'Welches verlorene Tier suchte der gute Hirte im Gleichnis, bis er es fand und auf seine Schultern legte?', 'Ein Schaf', 'Lukas 15,4–6')),
   kids(std('tiere', 'jesus', 2, 'Welcher kleine Vogel fällt laut Jesus nicht auf die Erde ohne den Vater im Himmel?', 'Ein Sperling (Spatz)', 'Matthäus 10,29')),
+  // ------ Fragen von agy (Runde 4)
+  std('tiere', 'bibelkunde', 3, 'Zu welchem kleinen Tier schickt das Buch der Sprüche den Faulen, um weise zu werden?', 'Zur Ameise', 'Sprüche 6,6'),
+  std('tiere', 'mose', 3, 'Welche winzigen Insekten wurden aus allem Staub Ägyptens bei der dritten Plage?', 'Stechmücken (Mücken)', '2. Mose 8,12–13'),
+  std('tiere', 'koenige', 4, 'Auf welchem Tier ritt Absalom, als sein Haupt in den Zweigen einer großen Eiche hängenblieb?', 'Auf einem Maultier', '2. Samuel 18,9'),
+  std('tiere', 'mose', 4, 'Welche zwei Tiere wurden am großen Versöhnungstag durch das Los bestimmt – eines als Sündopfer, das andere für Asasel in die Wüste?', 'Zwei Böcke', '3. Mose 16,8–10'),
+  std('tiere', 'jesus', 4, 'Welche zwei Tiere nannte Jesus den Pharisäern im Bild „die ihr … seihet und … verschluckt“?', 'Mücken und Kamele', 'Matthäus 23,24'),
+  std('tiere', 'koenige', 5, 'Welche zwei Tiere spannten die Philister vor den neuen Wagen mit der Bundeslade, um sie nach Beth-Semes ziehen zu lassen?', 'Zwei junge, säugende Kühe', '1. Samuel 6,7–12'),
+  std('tiere', 'bibelkunde', 5, 'Welches gewaltige Tier beschreibt Gott im Buch Hiob Kapitel 40 mit „er frißt Gras wie ein Ochse“?', 'Den Behemoth', 'Hiob 40,15'),
+  std('tiere', 'bibelkunde', 5, 'Welches mächtige Meerestier nennt Gott im Buch Hiob Kapitel 40, das man nicht mit einem Haken ziehen kann?', 'Den Leviathan', 'Hiob 40,25'),
 
   // ---------------------------------------------------------------- Essen und Trinken
   choice('essen', 'vaeter', 1, 'Wofür verkaufte Esau sein Erstgeburtsrecht?',
@@ -608,6 +658,15 @@ export default [
   // ------ Kinderfragen von agy (Runde 2)
   kids(est('zahlen', 'richter bibelkunde', 1, 'Wie viele Tage zogen die Israeliten insgesamt um Jericho, bis die Mauern fielen?', '7 Tage', 7, 'Josua 6,15–20')),
   kids(est('zahlen', 'koenige bibelkunde', 2, 'Wie viele glatte Steine suchte sich David im Bach, bevor er gegen Goliath ging?', '5 glatte Steine', 5, '1. Samuel 17,40')),
+  // ------ Fragen von agy (Runde 4)
+  est('zahlen', 'koenige bibelkunde', 3, 'In wie vielen Tagen baute Nehemia mit dem Volk die Stadtmauer von Jerusalem wieder auf?', '52 Tage', 52, 'Nehemia 6,15'),
+  est('zahlen', 'ostern paulus bibelkunde', 3, 'Von mehr als wie vielen Brüdern auf einmal wurde der Auferstandene laut 1. Korinther 15 gesehen?', 'Mehr als 500 Brüder', 500, '1. Korinther 15,6'),
+  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Zentner Gold bekam König Salomo laut 1. Könige 10 in einem einzigen Jahr?', '666 Zentner Gold', 666, '1. Könige 10,14'),
+  est('zahlen', 'koenige propheten bibelkunde', 4, 'Wie viele assyrische Soldaten schlug der Engel des HERRN in einer Nacht vor Jerusalem unter König Hiskia?', '185.000 Mann', 185000, '2. Könige 19,35'),
+  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Tage dauerte das große Festmahl des Königs Ahasveros im Buch Esther?', '180 Tage', 180, 'Esther 1,4'),
+  est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Lot (Schekel) Erz wog der Schuppenpanzer des Riesen Goliath?', '5000 Lot Erz', 5000, '1. Samuel 17,5'),
+  est('zahlen', 'bibelkunde', 5, 'Wie viele Schafe bekam Hiob am Ende, als Gott ihn doppelt segnete?', '14.000 Schafe', 14000, 'Hiob 42,12'),
+  est('zahlen', 'mose bibelkunde', 5, 'Wie viele kriegsfähige Männer zählte Israel bei der zweiten Volkszählung im Gefilde der Moabiter?', '601.730 Mann', 601730, '4. Mose 26,51'),
 
   // ---------------------------------------------------------------- Bibelbücher (Blitzrunden)
   blitz('buecher', 'bibelkunde', 1, [
