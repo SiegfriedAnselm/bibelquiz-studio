@@ -763,7 +763,7 @@ export default [
   "q": {
    "type": "standard",
    "prompt": "Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?",
-   "answer": "Jitro (auch Reguël genannt)",
+   "answer": "Jitro (auch Reguël genannt; Schlachter: Jethro)",
    "reference": "2. Mose 3,1; 2,18",
    "othersCanAnswer": true,
    "passage": "2. Mose 2,16–18; 3,1",

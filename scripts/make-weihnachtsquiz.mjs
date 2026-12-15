@@ -127,7 +127,7 @@ const bibelwissen = {
   id: 'cat_bibelwissen', name: 'Bibelwissen', color: '#0070C0',
   description: 'Quer durch die ganze Bibel – Personen und Geschichten, die nicht jeder sofort weiß.',
   questions: [
-    std(100, 'Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?', 'Jitro (auch Reguël genannt)', '2. Mose 3,1; 2,18'),
+    std(100, 'Wie hieß der Schwiegervater von Mose, dessen Schafe Mose hütete?', 'Jitro (auch Reguël genannt; Schlachter: Jethro)', '2. Mose 3,1; 2,18'),
     std(200, 'Welcher Prophet sollte auf Gottes Befehl eine Hure heiraten – als Bild für Israels Untreue?', 'Hosea (seine Frau hieß Gomer)', 'Hosea 1,2–3'),
     std(300, 'Welcher Richter war Linkshänder und tötete den dicken Moabiterkönig Eglon mit einem Dolch?', 'Ehud', 'Richter 3,15–22'),
     std(400, 'Wie hießen die drei Freunde, die Hiob in seinem Leid besuchten?', 'Elifas, Bildad und Zofar', 'Hiob 2,11',

@@ -2178,6 +2178,11 @@ await test('Phase 2A.10 – Antwortabgleich: Füllwort „auch“, Zahlwörter, 
   assert.equal(answerMatches('Elymas (auch Bar-Jesus); der Statthalter Sergius Paulus', 'Bar-Jesus'), true);
   assert.equal(answerMatches('Elymas (auch Bar-Jesus); der Statthalter Sergius Paulus', 'Elymas'), true);
   assert.equal(answerMatches('Zwei', '2'), true);
+  // Schlachter-Namensform in Klammern zählt auch
+  assert.equal(answerMatches('Mardochai (Schlachter: Mordechai)', 'Mordechai'), true);
+  assert.equal(answerMatches('Mardochai (Schlachter: Mordechai)', 'Mardochai'), true);
+  assert.equal(answerMatches('Füchse (Schlachter: Schakale)', 'Schakale'), true);
+  assert.equal(answerMatches('Mardochai (Schlachter: Mordechai)', 'Schlachter'), false);
   assert.equal(answerMatches('2', 'Zwei'), true);
   assert.equal(answerMatches('Zwölf Stämme', '12'), true);
   assert.equal(answerMatches('Vierzig Tage', '40 Tage'), true);

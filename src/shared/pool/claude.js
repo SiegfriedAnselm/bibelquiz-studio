@@ -101,7 +101,7 @@ export default [
   choice('choice', 'koenige', 3, 'Wie starb König Saul?', ['Er fiel in sein eigenes Schwert', 'Er wurde im Schlaf ermordet', 'Er wurde gesteinigt', 'Er ertrank im Jordan'], 'Er nahm sein Schwert und fiel hinein.', '1. Samuel 31,4'),
   choice('choice', 'koenige frauen', 3, 'Wie half Michal David, vor Saul zu fliehen?', ['Sie ließ ihn durchs Fenster hinab', 'Sie versteckte ihn in einem Weinfass', 'Sie gab ihm ein Pferd des Königs', 'Sie verkleidete ihn als Magd'], 'Sie ließ ihn durchs Fenster hinab.', '1. Samuel 19,12'),
   choice('choice', 'koenige', 3, 'Wie starb der Priester Eli?', ['Er fiel rückwärts vom Stuhl und brach sich das Genick', 'Ein Löwe tötete ihn', 'Er starb an der Pest', 'Er fiel im Krieg gegen die Philister'], 'Er fiel rückwärts vom Stuhl und brach den Hals.', '1. Samuel 4,18'),
-  choice('choice', 'richter', 3, 'Womit erschlug Samgar 600 Philister?', ['mit einem Ochsenstecken', 'mit einem Eselskinnbacken', 'mit einer Schleuder', 'mit einem Zeltpflock'], 'Mit einem Ochsenstecken.', 'Richter 3,31'),
+  choice('choice', 'richter', 3, 'Womit erschlug Samgar 600 Philister?', ['mit einem Ochsenstecken', 'mit einem Eselskinnbacken', 'mit einer Schleuder', 'mit einem Zeltpflock'], 'Mit einem Ochsenstecken (Schlachter: mit einem Rinderstachel).', 'Richter 3,31'),
   choice('choice', 'koenige', 3, 'Was geschah mit Usa, als er die Bundeslade festhielt?', ['Gott schlug ihn, und er starb', 'Er wurde aussätzig', 'Er wurde blind', 'Ihm geschah nichts'], 'Gott schlug ihn, und er starb bei der Lade.', '2. Samuel 6,6–7'),
 
   // ---------------------------------------------------------------- Die Ersten
@@ -169,7 +169,7 @@ export default [
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'paulus koenige', 4, 'Von welchen Tieren wurde Herodes gefressen, weil er Gott nicht die Ehre gab?', 'Von Würmern', 'Apostelgeschichte 12,21–23'),
   std('tiere', 'mose', 5, 'Welche Tiere kamen bei der dritten Plage über Ägypten, als Aaron in den Staub schlug?', 'Stechmücken (Mücken)', '2. Mose 8,12–13'),
-  std('tiere', 'mose', 3, 'Welche Tiere schickte Gott als Strafe unter das murrende Volk in der Wüste, die das Volk bissen?', 'Feurige Schlangen', '4. Mose 21,6'),
+  std('tiere', 'mose', 3, 'Welche Tiere schickte Gott als Strafe unter das murrende Volk in der Wüste, die das Volk bissen?', 'Feurige Schlangen (Schlachter: Seraph-Schlangen)', '4. Mose 21,6'),
   std('tiere', 'koenige propheten', 5, 'Welches Tier tötete den ungehorsamen Propheten aus Juda – und blieb dann neben dem Esel stehen?', 'Ein Löwe', '1. Könige 13,24'),
   std('tiere', 'koenige', 4, 'Welche Tiere leckten das Blut von König Ahab auf?', 'Hunde', '1. Könige 22,38'),
 
@@ -177,7 +177,7 @@ export default [
 
   // ---------------------------------------------------------------- Essen und Trinken
   choice('essen', 'propheten', 5, 'Was brachte „den Tod in den Topf“ der Prophetenjünger?',
-    ['Koloquinten (wilde Ranken)', 'verdorbenes Fleisch', 'giftige Pilze', 'bittere Kräuter'], 'Koloquinten von wilden Ranken.', '2. Könige 4,38–41'),
+    ['Koloquinten (wilde Ranken)', 'verdorbenes Fleisch', 'giftige Pilze', 'bittere Kräuter'], 'Koloquinten von wilden Ranken (Schlachter: wilde Gurken).', '2. Könige 4,38–41'),
   choice('essen', 'propheten', 5, 'Was sollte Hesekiel als Zeichen essen – gebacken auf Mist?',
     ['Gerstenkuchen', 'Rosinenkuchen', 'Honigkuchen', 'Feigenkuchen'], 'Gerstenkuchen – auf Kuhmist gebacken (Gott erlaubte ihm Kuhmist statt Menschenmist).', 'Hesekiel 4,12–15'),
   choice('essen', 'bibelkunde', 5, 'Was musste Johannes in seiner Offenbarung aufessen?',
@@ -219,7 +219,7 @@ export default [
   est('zahlen', 'richter', 4, 'Wie alt wurde Josua?', '110 Jahre', 110, 'Josua 24,29'),
   est('zahlen', 'vaeter', 5, 'Mit wie vielen bewaffneten Knechten jagte Abram den Königen nach, die Lot gefangen hatten?', '318 Knechte', 318, '1. Mose 14,14'),
   est('schaetzen', 'koenige', 5, 'Wie viele Wagenpferde hatte König Salomo laut 1. Könige 5?', '40.000 Wagenpferde (und 12.000 Reiter)', 40000, '1. Könige 5,6', { notes: 'In der Parallelstelle 2. Chronik 9,25 werden 4.000 genannt.' }),
-  est('zahlen', 'koenige', 5, 'Wie viele Zentner Gold bekam Salomo in einem Jahr?', '666 Zentner', 666, '1. Könige 10,14'),
+  est('zahlen', 'koenige', 5, 'Wie viele Zentner Gold bekam Salomo in einem Jahr?', '666 Zentner (Schlachter: 666 Talente)', 666, '1. Könige 10,14'),
   est('schaetzen', 'koenige propheten', 5, 'Wie viele Assyrer erschlug der Engel des HERRN in einer Nacht vor Jerusalem?', '185.000 Mann', 185000, '2. Könige 19,35'),
   est('zahlen', 'koenige', 4, 'Wie viele Finger und Zehen zusammen hatte der lange Mann aus Gath?', '24 (je sechs an Händen und Füßen)', 24, '2. Samuel 21,20'),
   est('zahlen', 'koenige', 5, 'Wie viele Feinde erschlug Davids Held Jasobeam laut 2. Samuel 23 auf einmal mit seinem Spieß?', '800', 800, '2. Samuel 23,8', { notes: 'In der Parallelstelle 1. Chronik 11,11 werden 300 genannt.' }),
@@ -227,9 +227,9 @@ export default [
 
   // Bibelwissen
   std('wissen', 'koenige', 5, 'In wessen Haus blieb die Bundeslade drei Monate – und das ganze Haus wurde gesegnet?', 'Obed-Edom, der Gathiter', '2. Samuel 6,10–11'),
-  std('wissen', 'koenige', 5, 'Wer erschlug Lahemi, den Bruder Goliaths?', 'Elhanan, der Sohn Jairs', '1. Chronik 20,5'),
+  std('wissen', 'koenige', 5, 'Wer erschlug Lahemi, den Bruder Goliaths?', 'Elhanan, der Sohn Jairs (Schlachter: Elchanan, der Sohn Jairs)', '1. Chronik 20,5'),
   std('wissen', 'koenige', 5, 'Welchem König von Juda trat nach zwei Jahren Krankheit das Eingeweide heraus, so dass er starb?', 'Joram', '2. Chronik 21,5.18–19'),
-  std('wissen', 'koenige', 5, 'Welcher Hohepriester fand unter König Josia das Gesetzbuch im Tempel?', 'Hilkia', '2. Könige 22,8'),
+  std('wissen', 'koenige', 5, 'Welcher Hohepriester fand unter König Josia das Gesetzbuch im Tempel?', 'Hilkia (Schlachter: Hilkija)', '2. Könige 22,8'),
   std('wissen', 'bibelkunde', 5, 'Welcher der Freunde Hiobs redete als Erster?', 'Eliphas von Theman', 'Hiob 4,1'),
   std('wissen', 'bibelkunde', 5, 'Wie hieß der junge Mann, der nach den drei Freunden zornig auf Hiob wurde und lange redete?', 'Elihu', 'Hiob 32,2–6'),
   std('wissen', 'paulus', 5, 'Wie heißt die Insel Malta in der Lutherbibel 1912?', 'Melite', 'Apostelgeschichte 28,1'),
@@ -250,7 +250,7 @@ export default [
   std('paare', 'koenige frauen', 3, 'Mardochai und …? (seine Pflegetochter)', 'Esther (Hadassa)', 'Esther 2,7'),
   std('paare', 'mose', 3, 'Josua und …? (die zwei treuen Kundschafter)', 'Kaleb', '4. Mose 14,6'),
   std('paare', 'vaeter', 3, 'Manasse und …? (die Söhne Josephs)', 'Ephraim', '1. Mose 41,51–52'),
-  std('paare', 'vaeter', 5, 'Perez und …? (die Zwillinge der Thamar)', 'Serah', '1. Mose 38,27–30'),
+  std('paare', 'vaeter', 5, 'Perez und …? (die Zwillinge der Thamar)', 'Serah (Schlachter: Serach)', '1. Mose 38,27–30'),
   std('paare', 'mose paulus', 5, 'Jannes und …? (die Zauberer, die Mose widerstanden)', 'Jambres', '2. Timotheus 3,8'),
   std('paare', 'mose', 5, 'Eldad und …? (die im Lager weissagten)', 'Medad', '4. Mose 11,26'),
   std('paare', 'paulus frauen', 5, 'Evodia und …? (die Paulus ermahnte, eines Sinnes zu sein)', 'Syntyche', 'Philipper 4,2'),
