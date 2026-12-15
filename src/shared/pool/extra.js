@@ -258,7 +258,7 @@ export default [
   std('koenige', 4, 'Unter welchem König zerbrach das Reich in Israel und Juda?', 'Rehabeam, der Sohn Salomos', '1. Könige 12,1–20'),
   std('koenige', 5, 'Wie hieß Davids Feldhauptmann, der Absalom tötete?', 'Joab', '2. Samuel 18,14'),
   std('koenige frauen', 2, 'Wie hieß die Mutter von Samuel, die im Tempel um ein Kind betete?', 'Hanna', '1. Samuel 1,9–20'),
-  est('koenige', 2, 'Wie groß war Goliat ungefähr (in Metern)? Die Bibel sagt: sechs Ellen und eine Handbreit.', 'Etwa 3 Meter', 3, '1. Samuel 17,4'),
+  est('koenige', 2, 'Wie groß war Goliat ungefähr (in Metern)? Die Bibel sagt: sechs Ellen und eine Spanne (Luther: Handbreit).', 'Etwa 3 Meter', 3, '1. Samuel 17,4'),
   est('koenige', 3, 'Wie viele Jahre baute Salomo am Tempel?', '7 Jahre', 7, '1. Könige 6,37–38'),
   est('koenige', 4, 'Wie viele Frauen hatte Salomo – ohne die Nebenfrauen?', '700 Frauen (und 300 Nebenfrauen)', 700, '1. Könige 11,3'),
   choice('koenige', 'Was nahm David dem ahnungslosen Saul in der Höhle bei En-Gedi?',

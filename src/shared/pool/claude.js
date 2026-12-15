@@ -222,7 +222,7 @@ export default [
   est('zahlen', 'koenige', 5, 'Wie viele Zentner Gold bekam Salomo in einem Jahr?', '666 Zentner (Schlachter: 666 Talente)', 666, '1. Könige 10,14'),
   est('schaetzen', 'koenige propheten', 5, 'Wie viele Assyrer erschlug der Engel des HERRN in einer Nacht vor Jerusalem?', '185.000 Mann', 185000, '2. Könige 19,35'),
   est('zahlen', 'koenige', 4, 'Wie viele Finger und Zehen zusammen hatte der lange Mann aus Gath?', '24 (je sechs an Händen und Füßen)', 24, '2. Samuel 21,20'),
-  est('zahlen', 'koenige', 5, 'Wie viele Feinde erschlug Davids Held Jasobeam laut 2. Samuel 23 auf einmal mit seinem Spieß?', '800', 800, '2. Samuel 23,8', { notes: 'In der Parallelstelle 1. Chronik 11,11 werden 300 genannt.' }),
+  est('zahlen', 'koenige', 5, 'Wie viele Feinde erschlug Davids Held Jasobeam (in neueren Übersetzungen Jischbaal oder Joscheb-Baschebet) laut 2. Samuel 23 auf einmal mit seinem Spieß?', '800', 800, '2. Samuel 23,8', { notes: 'In der Parallelstelle 1. Chronik 11,11 werden 300 genannt.' }),
   est('zahlen', 'richter', 5, 'Auf wie vielen Eselsfüllen ritten die Söhne und Enkel des Richters Abdon?', 'Auf 70 Eselsfüllen (40 Söhne und 30 Enkel)', 70, 'Richter 12,13–14'),
 
   // Bibelwissen
