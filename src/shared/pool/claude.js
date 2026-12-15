@@ -265,4 +265,68 @@ export default [
     ['In welchem Buch steht das Wort „Schiboleth“?', 'Richter'], ['Was steht zwischen Haggai und Maleachi?', 'Sacharja'],
     ['In welchem Buch steht der Brief an die Gemeinde in Laodizea?', 'Offenbarung'],
   ]),
+  // ---------------------------------------------------------------- Runde 2 (15.12.2026)
+  // Schätzen: unbekannte Zahlen
+  est('schaetzen', 'bibelkunde', 4, 'Wie viele Verse hat das Alte Testament?', '23.141 Verse (in der Lutherbibel 1912 gezählt)', 23141, GEZAEHLT),
+  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Engel“ in der Bibel vor?', '266-mal (nur genau „Engel“)', 266, GEZAEHLT),
+  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Gnade“ in der Bibel vor?', '253-mal', 253, GEZAEHLT),
+  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Teufel“ in der Bibel vor?', '90-mal (nur genau „Teufel“)', 90, GEZAEHLT),
+  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Himmel“ in der Bibel vor?', '606-mal (nur genau „Himmel“)', 606, GEZAEHLT),
+  est('zahlen', 'schoepfung', 4, 'Wie alt wurde Adam?', '930 Jahre', 930, '1. Mose 5,5'),
+  est('zahlen', 'schoepfung', 4, 'Wie viele Jahre lebte Henoch, bevor Gott ihn wegnahm?', '365 Jahre', 365, '1. Mose 5,23–24'),
+  est('zahlen', 'vaeter', 4, 'Wie alt wurde Isaak?', '180 Jahre', 180, '1. Mose 35,28'),
+  est('zahlen', 'vaeter frauen', 4, 'Wie alt wurde Sara?', '127 Jahre', 127, '1. Mose 23,1'),
+  est('zahlen', 'mose', 5, 'Wie alt war Aaron, als er auf dem Berg Hor starb?', '123 Jahre', 123, '4. Mose 33,39'),
+  est('zahlen', 'richter', 4, 'Wie alt wurde Josua?', '110 Jahre', 110, 'Josua 24,29'),
+  est('schaetzen', 'propheten', 5, 'Wie viele Menschen kehrten mit Serubabel aus Babel zurück (die ganze Gemeinde, ohne Knechte)?', '42.360', 42360, 'Esra 2,64'),
+  est('zahlen', 'vaeter', 5, 'Mit wie vielen bewaffneten Knechten jagte Abram den Königen nach, die Lot gefangen hatten?', '318 Knechte', 318, '1. Mose 14,14'),
+  est('schaetzen', 'koenige', 5, 'Wie viele Wagenpferde hatte König Salomo?', '40.000 Wagenpferde (und 12.000 Reiter)', 40000, '1. Könige 5,6'),
+  est('zahlen', 'koenige', 5, 'Wie viele Zentner Gold bekam Salomo in einem Jahr?', '666 Zentner', 666, '1. Könige 10,14'),
+  est('schaetzen', 'koenige propheten', 5, 'Wie viele Assyrer erschlug der Engel des HERRN in einer Nacht vor Jerusalem?', '185.000 Mann', 185000, '2. Könige 19,35'),
+  est('zahlen', 'koenige', 4, 'Wie viele Finger und Zehen zusammen hatte der lange Mann aus Gath?', '24 (je sechs an Händen und Füßen)', 24, '2. Samuel 21,20'),
+  est('zahlen', 'koenige', 5, 'Wie viele Feinde erschlug Davids Held Jasobeam auf einmal mit seinem Spieß?', '800', 800, '2. Samuel 23,8'),
+  est('zahlen', 'richter', 5, 'Auf wie vielen Eselsfüllen ritten die Söhne und Enkel des Richters Abdon?', 'Auf 70 Eselsfüllen (40 Söhne und 30 Enkel)', 70, 'Richter 12,13–14'),
+
+  // Bibelwissen
+  std('wissen', 'koenige', 5, 'In wessen Haus blieb die Bundeslade drei Monate – und das ganze Haus wurde gesegnet?', 'Obed-Edom, der Gathiter', '2. Samuel 6,10–11'),
+  std('wissen', 'koenige', 5, 'Wer erschlug Lahemi, den Bruder Goliaths?', 'Elhanan, der Sohn Jairs', '1. Chronik 20,5'),
+  std('wissen', 'koenige', 5, 'Welchem König von Juda trat nach zwei Jahren Krankheit das Eingeweide heraus, so dass er starb?', 'Joram', '2. Chronik 21,5.18–19'),
+  std('wissen', 'koenige', 5, 'Welcher Hohepriester fand unter König Josia das Gesetzbuch im Tempel?', 'Hilkia', '2. Könige 22,8'),
+  std('wissen', 'bibelkunde', 5, 'Welcher der Freunde Hiobs redete als Erster?', 'Eliphas von Theman', 'Hiob 4,1'),
+  std('wissen', 'bibelkunde', 5, 'Wie hieß der junge Mann, der nach den drei Freunden zornig auf Hiob wurde und lange redete?', 'Elihu', 'Hiob 32,2–6'),
+  std('wissen', 'paulus', 5, 'Wie heißt die Insel Malta in der Lutherbibel 1912?', 'Melite', 'Apostelgeschichte 28,1'),
+  std('wissen', 'richter', 4, 'Was trug Simson um Mitternacht auf seinen Schultern auf einen Berg?', 'Die Türen des Stadttors von Gaza – samt Pfosten und Riegeln', 'Richter 16,1–3'),
+  std('wissen', 'richter frauen', 4, 'Wie starb Abimelech, der Sohn Gideons, vor der Burg von Thebez?', 'Eine Frau warf ihm einen Mühlstein auf den Kopf', 'Richter 9,50–54'),
+  std('wissen', 'koenige', 4, 'Wie wurde Ahab tödlich verwundet, obwohl er sich verkleidet hatte?', 'Ein Mann schoss aufs Geratewohl einen Pfeil zwischen Panzer und Wehrgehänge', '1. Könige 22,30–35'),
+
+  // Wer sagte das?
+  std('zitate', 'jesus wunder', 3, '„Was ist das für ein Mann, daß ihm Wind und Meer gehorsam ist?“', 'Die Menschen im Schiff (die Jünger)', 'Matthäus 8,23–27'),
+  std('zitate', 'jesus frauen', 3, '„Gib mir zu trinken!“ (am Brunnen)', 'Jesus (zur Frau aus Samarien)', 'Johannes 4,7'),
+  std('zitate', 'weihnachten frauen', 3, '„Meine Seele erhebt den HERRN …“', 'Maria (bei Elisabeth)', 'Lukas 1,46'),
+  std('zitate', 'bibelkunde', 4, '„Ich weiß, daß mein Erlöser lebt.“', 'Hiob (mitten in seinem Leiden)', 'Hiob 19,25'),
+  std('zitate', 'vaeter', 5, '„Sollte dem HERRN etwas unmöglich sein?“', 'Der HERR (zu Abraham, weil Sara lachte)', '1. Mose 18,13–14'),
+  std('zitate', 'ostern', 3, '„Nicht mein, sondern dein Wille geschehe!“', 'Jesus (am Ölberg, in Gethsemane)', 'Lukas 22,39–42'),
+  std('zitate', 'ostern', 4, '„Ich habe übel getan, daß ich unschuldig Blut verraten habe.“', 'Judas Ischariot', 'Matthäus 27,3–4'),
+
+  // Wer gehört zusammen?
+  std('paare', 'koenige frauen', 3, 'Mardochai und …? (seine Pflegetochter)', 'Esther (Hadassa)', 'Esther 2,7'),
+  std('paare', 'mose', 3, 'Josua und …? (die zwei treuen Kundschafter)', 'Kaleb', '4. Mose 14,6'),
+  std('paare', 'vaeter', 3, 'Manasse und …? (die Söhne Josephs)', 'Ephraim', '1. Mose 41,51–52'),
+  std('paare', 'vaeter', 5, 'Perez und …? (die Zwillinge der Thamar)', 'Serah', '1. Mose 38,27–30'),
+  std('paare', 'mose paulus', 5, 'Jannes und …? (die Zauberer, die Mose widerstanden)', 'Jambres', '2. Timotheus 3,8'),
+  std('paare', 'mose', 5, 'Eldad und …? (die im Lager weissagten)', 'Medad', '4. Mose 11,26'),
+  std('paare', 'paulus frauen', 5, 'Evodia und …? (die Paulus ermahnte, eines Sinnes zu sein)', 'Syntyche', 'Philipper 4,2'),
+
+  // Die Ersten
+  std('ersten', 'koenige', 4, 'Wer war der erste König von Juda nach der Teilung des Reiches?', 'Rehabeam', '1. Könige 12,17'),
+  std('ersten', 'paulus', 4, 'In welcher Stadt in Mazedonien predigte Paulus als Erstes in Europa?', 'Philippi', 'Apostelgeschichte 16,11–14'),
+  std('ersten', 'mose', 2, 'Was war die erste Plage in Ägypten?', 'Das Wasser wurde zu Blut', '2. Mose 7,20'),
+  std('ersten', 'schoepfung', 3, 'Welchen Vogel ließ Noah zuerst aus der Arche fliegen?', 'Einen Raben', '1. Mose 8,6–7'),
+  std('ersten', 'paulus', 5, 'Welches ist laut Paulus das erste Gebot, das eine Verheißung hat?', '„Ehre Vater und Mutter“', 'Epheser 6,2'),
+
+  // Tiere der Bibel
+  std('tiere', 'koenige', 5, 'Welche goldenen Tiere schickten die Philister mit der Bundeslade zurück?', 'Fünf goldene Mäuse (dazu fünf goldene Beulen)', '1. Samuel 6,4'),
+  std('tiere', 'propheten', 4, 'Welches Tier ließ den Rizinus von Jona verdorren?', 'Ein Wurm', 'Jona 4,7'),
+  std('tiere', 'koenige', 4, 'Auf welchem Tier ritt Absalom, als er mit dem Kopf in der Eiche hängen blieb?', 'Auf einem Maultier', '2. Samuel 18,9'),
+  kids(std('tiere', 'mose', 2, 'Welches Tier schlachtete jede Familie beim ersten Passa?', 'Ein Lamm (ein Männlein ohne Fehler)', '2. Mose 12,3–5')),
 ];
