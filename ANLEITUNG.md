@@ -91,7 +91,9 @@ So wird das Quiz gebaut:
 („Schreib 20 Fragen zum Thema Hirten“). Die Fragen kommen in den Fragenpool und sind nach dem nächsten Update dabei.
 
 Für Entwickler: Der Pool liegt in `src/shared/pool/`. `kategorien.js` hat je Kategorie einen Abschnitt – neue Fragen
-einfach dort anhängen; sonstige Fragen kommen nach `extra.js`. Die Fragen der Vorlagen holt `node scripts/make-pool.mjs`
+einfach dort anhängen; sonstige Fragen kommen nach `extra.js`. `claude.js` enthält weitere Fragen aller Arten von Claude,
+agy schreibt nach dem Auftrag in `AGY-FRAGENPOOL.md`. Schätzfragen sollen Zahlen sein, die man nicht wissen kann
+(z. B. „Wie viele Verse hat das NT?“) – solche Zahlen sind in der eingebauten Lutherbibel nachgezählt. Die Fragen der Vorlagen holt `node scripts/make-pool.mjs`
 nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen – `npm test` meldet es sonst).
 `node scripts/pruefe-pool.mjs` prüft neue Fragen gegen die eingebaute Lutherbibel 1912: Ist die Bibelstelle vorhanden,
 und steht ein Stichwort der Antwort (bzw. die Zahl beim Schätzen) im Text? Mit `-v` zeigt es zu jeder Frage den Bibeltext.

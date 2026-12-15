@@ -4,6 +4,7 @@
 //  - seed.js        Fragen aus den Vorlagen (erzeugt von scripts/make-pool.mjs, nicht von Hand ändern)
 //  - extra.js       zusätzliche, von Hand gepflegte Fragen
 //  - kategorien.js  Fragen für die Themen-Kategorien (Wer sagte das?, Tiere der Bibel …) – je Kategorie ein Abschnitt
+//  - claude.js      weitere Fragen aller Arten, von Claude geschrieben und gegen Luther 1912 geprüft
 // Jeder Eintrag: { id, kind, level (1–5), tags: [Themen], kids?, q: Frage ohne id/points }
 //
 // Läuft im Desktop-Programm, im Browser und in Node (Tests) – keine Node- oder DOM-Funktionen.
@@ -11,8 +12,9 @@ import { createQuiz, createCategory, newId, normalizeQuiz, answerText, DEFAULT_C
 import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
+import claude from './claude.js';
 
-export const POOL = [...seed, ...extra, ...kategorien];
+export const POOL = [...seed, ...extra, ...kategorien, ...claude];
 
 /** Themen zur Auswahl. „alle“ nimmt den ganzen Pool. */
 export const TOPICS = [
@@ -326,8 +328,10 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
     let name = def.names[i - 1] || `${def.names[0]} ${i}`;
     if (named) {
       name = label;
-      for (let k = 2; quiz.categories.some((c) => c.name === name); k++) name = `${label} ${k}`;
     }
+    // kein Name doppelt – auch nicht, wenn das Thema wie eine Kategorie heißt („Frauen der Bibel“)
+    const base = name;
+    for (let k = 2; quiz.categories.some((c) => c.name === name); k++) name = `${base} ${k}`;
     const color = !usedColors.has(def.color) ? def.color : DEFAULT_COLORS.find((c) => !usedColors.has(c)) || def.color;
     usedColors.add(color);
     const cat = createCategory(name, color);

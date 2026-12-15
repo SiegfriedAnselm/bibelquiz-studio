@@ -67,7 +67,8 @@ for (const e of entries) {
       const answer = q.type === 'choice' ? q.choice.options[q.choice.correct] : q.type === 'audio' ? (q.bonus?.answer || '') : q.answer;
       const num = q.type === 'estimate' ? Number(q.estimate.value) : NaN;
       if (num > 0) {
-        if (!t.includes(String(num)) && ![numberWord(num), numberWord(num).replace(/^ein(hundert|tausend)/, '$1')].some((w) => squashNum(t).includes(squashNum(w)))) problems.push(`Zahl ${num} nicht im Text`);
+        const asWords = Number.isInteger(num) ? [numberWord(num), numberWord(num).replace(/^ein(hundert|tausend)/, '$1')] : []; // 2,5 → nur als Ziffer gesucht
+        if (!t.includes(String(num)) && !asWords.some((w) => squashNum(t).includes(squashNum(w)))) problems.push(`Zahl ${num} nicht im Text`);
       } else if (!found(answer, t) && (q.type === 'audio' || !found(q.answer, t))) problems.push(`Antwort-Stichwort nicht im Text: „${q.answer}“`);
     }
   }
