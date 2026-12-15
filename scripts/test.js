@@ -4221,6 +4221,21 @@ await test('Quiz nach Thema mit KI: Lücken füllt die KI, sonst der Pool – da
   assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2.5' }, gap('estimate')).q.estimate.value, 2.5);
   assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2,5' }, gap('estimate')).q.estimate.value, 2.5);
   assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '31.100', reference: 'x', value: '31.100' }, gap('estimate')).q.estimate.value, 31100);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '5', reference: 'x', value: ' ' }, gap('estimate')), null, 'leerer Schätzwert ist nicht 0');
+
+  // reines Querbeet mit KI: die KI wird gar nicht gefragt
+  let called = false;
+  const plain = await generateQuizAi({ themed: 0, total: 8, seed: 2 }, async () => { called = true; return {}; });
+  assert.equal(called, false, 'Querbeet-Kategorien und ihre Kinderfragen kommen nur aus dem Pool');
+  assert.equal(plain.stats.gaps, 0);
+
+  // von leicht nach schwer, auch mit KI-Fragen dazwischen
+  const { quiz: ordered } = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 5 }, ask);
+  const levelOf = (q) => (q.poolId.startsWith('ki/') ? null : byId.get(q.poolId).level);
+  for (const cat of ordered.categories) {
+    const lv = cat.questions.map(levelOf).filter((l) => l != null);
+    assert.deepEqual(lv, [...lv].sort((a, b) => a - b), `${cat.name}: Schwierigkeit ${lv}`);
+  }
 
   // KI aus, viele Themen-Kategorien, 12 Kategorien: trotzdem alles voll
   for (const theme of ['Träume', 'Hirten', 'gibtsnicht', 'Weihnachten']) {
@@ -4271,6 +4286,9 @@ await test('KI-Anbindung: Anfrage an Claude und verständliche Fehlermeldungen',
   await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: async () => { throw new TypeError('Failed to fetch'); } }), /Internet/);
   await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: ok({ stop_reason: 'refusal', content: [] }) }), /nicht schreiben/);
   await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: ok({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'kein json' }] }) }), /nicht lesbar/);
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('<html>'); } }) }), /nicht lesbar/);
+  const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  await assert.rejects(askClaude(gaps, {}, { apiKey: 'x', fetchImpl: hang, timeoutMs: 20 }), /zu lange/);
 
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };

@@ -91,55 +91,72 @@ export function buildRequest(gaps, { theme = '', avoid = [] } = {}) {
  * Fragt Claude nach Fragen für die Lücken. Liefert { id: Frage }.
  * Wirft einen Fehler mit deutscher Meldung, wenn es nicht klappt (kein Schlüssel, kein Internet …).
  */
-export async function askClaude(gaps, context, { apiKey = loadKey(), fetchImpl = globalThis.fetch, model = KI_MODEL, signal } = {}) {
+export async function askClaude(gaps, context, { apiKey = loadKey(), fetchImpl = globalThis.fetch, model = KI_MODEL, timeoutMs = 180000 } = {}) {
   if (!apiKey) throw new Error('Kein KI-Schlüssel eingetragen.');
-  let res;
+  // hängt die Verbindung, nach drei Minuten aufgeben – dann kommen die Fragen aus dem Pool
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    res = await fetchImpl(API_URL, {
-      method: 'POST',
-      signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2026-10-21',
-        'anthropic-beta': 'server-side-fallback-2026-07-01',
-        // der Schlüssel gehört dem Nutzer selbst und bleibt auf seinem Rechner
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 16000,
-        system: SYSTEM,
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-        fallbacks: 'default',
-        messages: [{ role: 'user', content: buildRequest(gaps, context) }],
-      }),
-    });
-  } catch (err) {
-    if (err?.name === 'AbortError') throw new Error('Abgebrochen.');
-    throw new Error('Keine Verbindung zur KI (Internet?).');
+    return await request();
+  } finally {
+    clearTimeout(timer);
   }
-  if (!res.ok) {
-    let detail = '';
+
+  async function request() {
+    const signal = ctrl.signal;
+    let res;
     try {
-      detail = (await res.json())?.error?.message || '';
-    } catch { /* egal */ }
-    if (res.status === 401) throw new Error('Der KI-Schlüssel stimmt nicht.');
-    if (res.status === 429) throw new Error('Die KI ist gerade ausgelastet – bitte gleich noch einmal versuchen.');
-    if (res.status === 400 && /credit|balance/i.test(detail)) throw new Error('Das KI-Guthaben ist aufgebraucht.');
-    throw new Error(`Die KI hat mit Fehler ${res.status} geantwortet${detail ? `: ${detail}` : ''}.`);
+      res = await fetchImpl(API_URL, {
+        method: 'POST',
+        signal,
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2026-10-21',
+          'anthropic-beta': 'server-side-fallback-2026-07-01',
+          // der Schlüssel gehört dem Nutzer selbst und bleibt auf seinem Rechner
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 16000,
+          system: SYSTEM,
+          output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+          fallbacks: 'default',
+          messages: [{ role: 'user', content: buildRequest(gaps, context) }],
+        }),
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw new Error('Die KI hat zu lange gebraucht.');
+      throw new Error('Keine Verbindung zur KI (Internet?).');
+    }
+    if (!res.ok) {
+      let detail = '';
+      try {
+        detail = (await res.json())?.error?.message || '';
+      } catch { /* egal */ }
+      if (res.status === 401) throw new Error('Der KI-Schlüssel stimmt nicht.');
+      if (res.status === 429) throw new Error('Die KI ist gerade ausgelastet – bitte gleich noch einmal versuchen.');
+      if (res.status === 400 && /credit|balance/i.test(detail)) throw new Error('Das KI-Guthaben ist aufgebraucht.');
+      throw new Error(`Die KI hat mit Fehler ${res.status} geantwortet${detail ? `: ${detail}` : ''}.`);
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error('Die Antwort der KI war nicht lesbar (Internet-Anmeldeseite?).');
+    }
+    if (data.stop_reason === 'refusal') throw new Error('Die KI wollte diese Fragen nicht schreiben.');
+    if (data.stop_reason === 'max_tokens') throw new Error('Die Antwort der KI war zu lang.');
+    const textBlock = (data.content || []).find((b) => b.type === 'text');
+    let parsed;
+    try {
+      parsed = JSON.parse(textBlock?.text || '');
+    } catch {
+      throw new Error('Die Antwort der KI war nicht lesbar.');
+    }
+    const out = {};
+    for (const q of parsed?.questions || []) if (q && typeof q.id === 'string') out[q.id] = q;
+    return out;
   }
-  const data = await res.json();
-  if (data.stop_reason === 'refusal') throw new Error('Die KI wollte diese Fragen nicht schreiben.');
-  if (data.stop_reason === 'max_tokens') throw new Error('Die Antwort der KI war zu lang.');
-  const textBlock = (data.content || []).find((b) => b.type === 'text');
-  let parsed;
-  try {
-    parsed = JSON.parse(textBlock?.text || '');
-  } catch {
-    throw new Error('Die Antwort der KI war nicht lesbar.');
-  }
-  const out = {};
-  for (const q of parsed?.questions || []) if (q && typeof q.id === 'string') out[q.id] = q;
-  return out;
 }

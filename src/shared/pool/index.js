@@ -356,7 +356,7 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
   }
   // gemischte Themen-Kategorie aus den restlichen Fragen zum Thema
   const themeMixed = () => addCategory('querbeet', fillSlots(LEVELS, [mixed(themeGrown)], [ofKind(grown, 'wissen'), mixed(grown)], used, ai), { onTheme: true });
-  while (made.length < themed && available(mixed(themeGrown), used) >= MIN) themeMixed();
+  while (made.length < themed && available(mixed(themeGrown), used) >= MIN && (ai || available(mixed(grown), used) >= FULL)) themeMixed();
   // mit KI: auch Arten mit wenigen oder ganz ohne Fragen zum Thema – die KI schreibt den Rest dazu
   if (ai) {
     const order = [...AI_KINDS].sort((a, b) => available(ofKind(themeGrown, b), used) - available(ofKind(themeGrown, a), used));
@@ -399,7 +399,8 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
       const fit = (list) => (kindType(m.kind) === 'estimate' ? list.filter((e) => e.q.type === 'estimate') : anyKids(list));
       const sources = m.onTheme ? [same(themeChildren), fit(themeChildren)] : [same(children)];
       const fallbacks = m.onTheme ? [same(children), fit(children)] : [fit(children)];
-      m.kidSlots = fillSlots(KID_LEVELS, sources, fallbacks, used, ai);
+      // KI nur für Themen-Kategorien – Querbeet-Kategorien bekommen ihre Kinderfragen immer aus dem Pool
+      m.kidSlots = fillSlots(KID_LEVELS, sources, fallbacks, used, ai && m.onTheme);
     }
   }
 
@@ -419,8 +420,10 @@ function buildQuiz(plan, extra = new Map()) {
     return s.fallback || null;
   });
   for (const m of made) {
-    m.cat.questions = build(m.slots).filter(Boolean).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
-    m.cat.kidsQuestions = build(m.kidSlots).filter(Boolean).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+    // von leicht nach schwer: 100 Punkte = leichteste Frage (auch wenn Ersatz- oder KI-Fragen dazwischen liegen)
+    const ladder = (slots) => build(slots).filter(Boolean).sort((a, b) => a.level - b.level);
+    m.cat.questions = ladder(m.slots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+    m.cat.kidsQuestions = ladder(m.kidSlots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
   }
   const result = normalizeQuiz(quiz);
   const count = (key) => result.categories.reduce((n, c) => n + c[key].length, 0);
@@ -476,7 +479,9 @@ export async function generateQuizAi(options = {}, ask) {
   let aiError = '';
   if (gaps.length) {
     try {
-      const avoid = plan.made.flatMap((m) => [...m.slots, ...m.kidSlots]).filter((s) => s.e).map((s) => answerText(s.e.q)).filter(Boolean);
+      // auch die reservierten Ersatzfragen nennen, sonst würden passende KI-Fragen als „doppelt“ verworfen
+      const avoid = plan.made.flatMap((m) => [...m.slots, ...m.kidSlots]).map((s) => s.e || s.fallback).filter(Boolean)
+        .map((e) => answerText(e.q)).filter(Boolean);
       const answers = await ask(gaps.map(({ slot, ...g }) => g), { theme: plan.label, avoid });
       for (const g of gaps) {
         const e = toPoolEntry(answers?.[g.id], g, plan.label);
@@ -488,6 +493,13 @@ export async function generateQuizAi(options = {}, ask) {
     } catch (err) {
       aiError = err?.message || String(err);
     }
+  }
+  // KI gar nicht erreichbar: lieber das normale Quiz aus dem Pool (Themen-Kategorien nur, wo es Fragen zum Thema gibt)
+  if (aiError) {
+    const out = generateQuiz(options);
+    out.stats.gaps = gaps.length;
+    out.stats.aiError = aiError;
+    return out;
   }
   const out = buildQuiz(plan, extra);
   out.stats.gaps = gaps.length;
@@ -525,7 +537,8 @@ export function toPoolEntry(raw, gap, theme = '') {
     }
     case 'estimate': {
       // „31.100“ = einunddreißigtausendeinhundert, „2,5“ und „2.5“ = zweieinhalb
-      const value = Number(String(raw.value ?? '').trim().replace(/[\s’']/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+      const digits = String(raw.value ?? '').trim().replace(/[\s’']/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+      const value = digits === '' ? NaN : Number(digits);
       if (!prompt || !Number.isFinite(value)) return null;
       q = { type: 'estimate', prompt, answer, reference, estimate: { value } };
       break;
