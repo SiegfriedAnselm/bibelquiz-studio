@@ -976,7 +976,7 @@ export default [
     'In Lystra – nachdem Paulus dort einen von Geburt an gelähmten Mann geheilt hatte.', 'Apostelgeschichte 14,8–13'),
   choice('bibelkunde', 'In welchem dieser Bücher des Alten Testaments kommt der Name Gottes („Gott“ oder „HERR“) kein einziges Mal ausdrücklich vor?',
     ['Esther', 'Ruth', 'Prediger', 'Jona'],
-    'Im Buch Esther (in der Lutherbibel 1912 gilt das übrigens auch für das Hohelied).', 'Esther 1–10'),
+    'Im Buch Esther – es ist in der Lutherbibel 1912 das einzige Bibelbuch, in dem weder „Gott“ noch „HERR“ vorkommt.', 'Esther 1–10'),
 
   // Schätzen (echte Schätzzahlen)
   est('bibelkunde', 3, 'Wie viele Verse hat das Alte Testament in der Lutherbibel 1912?', '23.141 Verse (alle 39 Bücher des AT in der Lutherbibel 1912 gezählt)', 23141, 'Lutherbibel 1912 (gezählt)'),
