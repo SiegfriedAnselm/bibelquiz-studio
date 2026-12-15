@@ -5,9 +5,15 @@
 Claude hat neue Fragen für den Fragenpool geschrieben, in src/shared/pool/claude.js. Deine Aufgabe: jede dieser Fragen kritisch prüfen, wie ein strenger Lektor. Schreib selbst KEINE neuen Fragen.
 
 ## 1. Vorbereitung
+Arbeite NUR im Ordner /Users/sigi/Projekte/Bibelquizz/bibelquiz-pruefung (eigener Arbeitsordner für den Branch claude/project-thread-oekusl). Im Ordner bibelquiz-studio läuft parallel ein anderer agy – dort nichts anfassen, keinen Branch wechseln.
+Falls der Ordner noch nicht existiert:
     cd /Users/sigi/Projekte/Bibelquizz/bibelquiz-studio
     git fetch origin
-    git switch claude/project-thread-oekusl && git pull --ff-only
+    git worktree add ../bibelquiz-pruefung claude/project-thread-oekusl
+    ln -s ../bibelquiz-studio/node_modules ../bibelquiz-pruefung/node_modules
+Dann:
+    cd /Users/sigi/Projekte/Bibelquizz/bibelquiz-pruefung
+    git pull --no-rebase origin claude/project-thread-oekusl
 Lies src/shared/pool/claude.js ganz, dazu src/shared/pool/index.js (KINDS, TOPICS) und die Regeln in AGY-FRAGENPOOL.md (Abschnitt 3).
 
 ## 2. Für jede Frage in claude.js prüfen
