@@ -4218,6 +4218,22 @@ await test('Quiz nach Thema mit KI: Lücken füllt die KI, sonst der Pool – da
   assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: 'viele', reference: 'x', value: 'viele' }, gap('estimate')), null, 'Schätzfrage ohne Zahl');
   assert.equal(toPoolEntry({ prompt: 'Wer bin ich?', answer: 'A', reference: 'x', hints: ['a'] }, gap('reveal')), null, 'zu wenige Hinweise');
   assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '1.000 Mann', reference: 'x', value: '1.000' }, gap('estimate')).q.estimate.value, 1000);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2.5' }, gap('estimate')).q.estimate.value, 2.5);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '2,5 Ellen', reference: 'x', value: '2,5' }, gap('estimate')).q.estimate.value, 2.5);
+  assert.equal(toPoolEntry({ prompt: 'Wie viele?', answer: '31.100', reference: 'x', value: '31.100' }, gap('estimate')).q.estimate.value, 31100);
+
+  // KI aus, viele Themen-Kategorien, 12 Kategorien: trotzdem alles voll
+  for (const theme of ['Träume', 'Hirten', 'gibtsnicht', 'Weihnachten']) {
+    for (const [themed, total] of [[8, 8], [6, 12], [12, 12]]) {
+      const r = await generateQuizAi({ theme, themed, total, seed: 4 }, async () => { throw new Error('offline'); });
+      assert.deepEqual(validateQuiz(r.quiz), [], `${theme}/${themed}/${total}`);
+      assert.equal(r.quiz.categories.length, total, `${theme}/${themed}/${total}: ${r.quiz.categories.length} Kategorien`);
+      for (const cat of r.quiz.categories) {
+        assert.equal(cat.questions.length, 5, `${theme}: ${cat.name}`);
+        assert.equal(cat.kidsQuestions.length, cat.questions[0].type === 'blitz' ? 0 : 2, `${theme}: ${cat.name} Kinder`);
+      }
+    }
+  }
   const big = await generateQuizAi({ theme: 'Hirten', themed: 4, total: 8, seed: 3 },
     async (gaps) => Object.fromEntries(gaps.map((g) => [g.id, { id: g.id, prompt: 'Kaputt', answer: '', reference: '' }])));
   assert.equal(big.stats.ai, 0);

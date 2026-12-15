@@ -67,6 +67,8 @@ Aufgebaut wie das Quiz „Weihnachtsfeier 2026“: ein paar Kategorien zum Thema
 3. Optional **„Fehlende Fragen von der KI schreiben lassen (Internet)“** anhaken und einmal den KI-Schlüssel eintragen
    (bei console.anthropic.com anmelden → *API Keys* → Schlüssel erstellen, beginnt mit `sk-ant-`; Guthaben aufladen).
    Der Schlüssel bleibt nur auf diesem Rechner bzw. in diesem Browser. Ein Quiz kostet je nach Lücken nur wenige Cent.
+   In der Konsole unter *Limits* ein kleines monatliches Ausgabenlimit setzen (z. B. 5 €): In der Browser-Version könnten
+   andere Seiten unter derselben github.io-Adresse den gespeicherten Schlüssel lesen – mit Limit kann das nie teuer werden.
 4. **Quiz erstellen** – das Quiz öffnet sich im Editor (mit KI dauert es etwa eine Minute). Bitte kurz durchsehen und anpassen, wie jedes andere Quiz.
 
 So wird das Quiz gebaut:

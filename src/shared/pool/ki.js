@@ -3,6 +3,8 @@
 // Läuft im Desktop-Programm und im Browser. Es gibt hier keinen Build-Schritt, darum wird die Messages-API direkt
 // per fetch aufgerufen (statt über das npm-Paket @anthropic-ai/sdk).
 // Den API-Schlüssel gibt man einmal im Dialog „Quiz nach Thema“ ein; er bleibt nur auf diesem Rechner (localStorage).
+// Achtung Browser-Version: Andere Seiten unter derselben github.io-Adresse könnten ihn auslesen. Darum in der
+// Anthropic-Konsole ein niedriges Ausgabenlimit setzen (Anleitung) – dann kann ein Schlüssel nie viel kosten.
 
 export const KI_MODEL = 'claude-opus-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';

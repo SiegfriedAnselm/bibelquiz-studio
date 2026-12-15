@@ -49,6 +49,9 @@ export async function showHome(root) {
       notify(`„${quiz.title}“ erstellt: ${stats.categories} Kategorien, ${stats.questions} Fragen` +
         (stats.kids ? `, ${stats.kids} Kinderfragen` : '') +
         (stats.ai ? ` (${stats.ai} davon von der KI – im Editor mit „KI“ in den Notizen markiert)` : '') + '. Bitte im Editor kurz durchsehen.', 'ok');
+      if (stats.categories < options.total) {
+        notify(`Es gab nur noch Fragen für ${stats.categories} volle Kategorien (statt ${options.total}).`, 'error');
+      }
       if (stats.aiError) {
         notify(`KI nicht erreichbar (${stats.aiError}) – die fehlenden Fragen kommen deshalb aus dem Fragenpool.`, 'error');
       } else if (stats.themed < options.themed) {
@@ -202,7 +205,7 @@ export function chooseTopics({ topicCounts, themeCount, kiKey = '' }) {
     const keyInput = h('input', { type: 'password', value: kiKey, placeholder: 'KI-Schlüssel (sk-ant-…)', autocomplete: 'off' });
     const keyRow = h('div', {},
       h('label', { class: 'topic-field' }, h('span', {}, 'KI-Schlüssel'), keyInput),
-      h('p', { class: 'muted small' }, 'Einmal eintragen – bleibt nur auf diesem Rechner. Den Schlüssel bekommst du unter console.anthropic.com → API Keys.'));
+      h('p', { class: 'muted small' }, 'Einmal eintragen – bleibt nur auf diesem Rechner. Den Schlüssel bekommst du unter console.anthropic.com → API Keys; dort am besten ein kleines Ausgabenlimit (z. B. 5 €/Monat) setzen.'));
     const info = h('p', { class: 'small topic-info' });
     const create = h('button', { class: 'primary', onclick: submit }, '✨ Quiz erstellen');
 

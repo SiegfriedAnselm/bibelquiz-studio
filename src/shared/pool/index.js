@@ -355,16 +355,17 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
     }
   }
   // gemischte Themen-Kategorie aus den restlichen Fragen zum Thema
-  const themeMixed = () => addCategory('querbeet', fillSlots(LEVELS, [mixed(themeGrown)], [ofKind(grown, 'wissen')], used, ai), { onTheme: true });
+  const themeMixed = () => addCategory('querbeet', fillSlots(LEVELS, [mixed(themeGrown)], [ofKind(grown, 'wissen'), mixed(grown)], used, ai), { onTheme: true });
   while (made.length < themed && available(mixed(themeGrown), used) >= MIN) themeMixed();
   // mit KI: auch Arten mit wenigen oder ganz ohne Fragen zum Thema – die KI schreibt den Rest dazu
   if (ai) {
     const order = [...AI_KINDS].sort((a, b) => available(ofKind(themeGrown, b), used) - available(ofKind(themeGrown, a), used));
     for (const kind of order) {
       if (made.length >= themed) break;
-      if (!takenKinds(true).has(kind)) themeKind(kind);
+      // nur Arten, die notfalls (KI nicht erreichbar) noch fünf Fragen aus dem Pool haben
+      if (!takenKinds(true).has(kind) && available(ofKind(grown, kind), used) >= FULL) themeKind(kind);
     }
-    while (made.length < themed) themeMixed();
+    while (made.length < themed && available(mixed(grown), used) >= FULL) themeMixed();
   }
   const themedMade = made.length;
 
@@ -380,6 +381,13 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
       if (available(list, used) < FULL) continue;
       addCategory(kind, fillSlots(LEVELS, [list], [], used, false));
     }
+  }
+  // immer noch zu wenige Kategorien (viele Fragen schon vergeben): weitere volle Kategorien der Arten mit den meisten Fragen
+  while (quiz.categories.length < total) {
+    const kind = restOrder.filter((k) => available(ofKind(grown, k), used) >= FULL)
+      .sort((a, b) => available(ofKind(grown, b), used) - available(ofKind(grown, a), used))[0];
+    if (!kind) break;
+    addCategory(kind, fillSlots(LEVELS, [ofKind(grown, kind)], [], used, false));
   }
   if (!quiz.categories.length) throw new Error('Es gibt noch zu wenige Fragen für dieses Quiz.');
 
@@ -516,7 +524,8 @@ export function toPoolEntry(raw, gap, theme = '') {
       break;
     }
     case 'estimate': {
-      const value = Number(String(raw.value ?? '').replace(/\./g, '').replace(',', '.'));
+      // „31.100“ = einunddreißigtausendeinhundert, „2,5“ und „2.5“ = zweieinhalb
+      const value = Number(String(raw.value ?? '').trim().replace(/[\s’']/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
       if (!prompt || !Number.isFinite(value)) return null;
       q = { type: 'estimate', prompt, answer, reference, estimate: { value } };
       break;
