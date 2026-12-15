@@ -122,17 +122,6 @@ export default [
   kids(std('ersten', 'schoepfung', 1, 'Was schuf Gott ganz am Anfang?', 'Himmel und Erde', '1. Mose 1,1')),
   kids(std('ersten', 'schoepfung', 2, 'Wer war die erste Frau?', 'Eva', '1. Mose 3,20')),
 
-  // ---------------------------------------------------------------- Gleichnisse in Emojis
-  emoji('gleichnisse', 'jesus', 4, GLEICHNIS, ['🌳🍂', '🧑‍🌾🔍', '3️⃣📅❌', '🪓❓', '⏳💩'], 'Der unfruchtbare Feigenbaum', 'Lukas 13,6–9'),
-  emoji('gleichnisse', 'jesus', 5, GLEICHNIS, ['👨‍👦‍👦', '🍇', '🙅‍♂️➡️✅', '🙋‍♂️➡️❌'], 'Die zwei ungleichen Söhne', 'Matthäus 21,28–31'),
-  emoji('gleichnisse', 'jesus', 4, GLEICHNIS, ['🍇🏰', '🧑‍🌾🧑‍🌾', '📨👊👊', '👑👦', '👦⚰️'], 'Die bösen Weingärtner', 'Matthäus 21,33–41'),
-  emoji('gleichnisse', 'jesus', 5, GLEICHNIS, ['🧔📜💰', '📉😬', '✏️ 100 ➡️ 50', '🤝🏠'], 'Der ungerechte Haushalter', 'Lukas 16,1–8'),
-  emoji('gleichnisse', 'jesus', 5, GLEICHNIS, ['🎣🕸️', '🐟🐟🐟', '👍🧺', '👎🗑️'], 'Das Netz im Meer', 'Matthäus 13,47–50'),
-  emoji('gleichnisse', 'jesus', 4, GLEICHNIS, ['🌙🕛', '🚪✊✊', '🍞🍞🍞', '🛏️😴', '🙄✅'], 'Der bittende Freund um Mitternacht', 'Lukas 11,5–8'),
-  emoji('gleichnisse', 'jesus', 3, GLEICHNIS, ['🧔💰👘', '🍷🎉', '🧍🩹🐕', '⚰️⚰️', '🔥 ↔️ 🤗'], 'Der reiche Mann und der arme Lazarus', 'Lukas 16,19–31'),
-  emoji('gleichnisse', 'jesus', 5, GLEICHNIS, ['🌱🌍', '😴☀️😴', '🌿➡️🌾', '🔪'], 'Die selbstwachsende Saat', 'Markus 4,26–29'),
-  emoji('gleichnisse', 'jesus', 5, GLEICHNIS, ['👑💒', '📨🙅🙅', '🛣️👥', '👔❌', '🌑😭'], 'Die königliche Hochzeit (das hochzeitliche Kleid)', 'Matthäus 22,1–14'),
-
   // ---------------------------------------------------------------- Orte der Bibel
   reveal('orte', 'richter koenige', 5, ORT, [
     'Meine Bewohner kamen mit alten Schuhen und schimmligem Brot, um Josua zu täuschen.',
@@ -194,7 +183,6 @@ export default [
   kids(std('paare', 'weihnachten', 1, 'Maria und …? (ihr Verlobter)', 'Joseph', 'Matthäus 1,18')),
 
   // ---------------------------------------------------------------- Wunder Jesu
-  std('wunderjesu', 'wunder jesus', 5, 'Was sah der Blinde bei Bethsaida, nachdem Jesus ihn zum ersten Mal berührt hatte?', 'Menschen, als sähe er Bäume gehen', 'Markus 8,22–24'),
   std('wunderjesu', 'wunder jesus', 4, 'Wie viele Körbe blieben bei der Speisung der Viertausend übrig?', 'Sieben Körbe', 'Markus 8,8–9'),
   std('wunderjesu', 'wunder jesus', 4, 'Was rief Jesus der toten Tochter des Jairus zu?', '„Talitha kumi!“ (Mägdlein, stehe auf!)', 'Markus 5,41'),
   std('wunderjesu', 'wunder jesus', 5, 'Welches Wort sprach Jesus, als er den Taubstummen heilte?', '„Hephatha!“ (Tu dich auf!)', 'Markus 7,34'),
@@ -212,12 +200,8 @@ export default [
   kids(std('tiere', 'schoepfung', 2, 'Was sollte Adam mit allen Tieren machen, die Gott zu ihm brachte?', 'Ihnen Namen geben', '1. Mose 2,19–20')),
 
   // ---------------------------------------------------------------- Essen und Trinken
-  choice('essen', 'richter', 5, 'Was setzte Gideon dem Engel unter der Eiche vor?',
-    ['Fleisch und ungesäuerte Kuchen', 'Feigen und Rosinen', 'Linsen und Brot', 'Wein und Öl'], 'Ein Ziegenböcklein und ungesäuerte Kuchen.', 'Richter 6,19'),
   choice('essen', 'propheten', 5, 'Was brachte „den Tod in den Topf“ der Prophetenjünger?',
     ['Koloquinten (wilde Ranken)', 'verdorbenes Fleisch', 'giftige Pilze', 'bittere Kräuter'], 'Koloquinten von wilden Ranken.', '2. Könige 4,38–41'),
-  choice('essen', 'koenige frauen', 5, 'Was brachte Abigail unter anderem zu David?',
-    ['200 Feigenkuchen', '100 Kamele voll Weizen', 'ein gemästetes Kalb', 'zehn Krüge Öl'], 'Unter anderem 200 Feigenkuchen.', '1. Samuel 25,18'),
   choice('essen', 'propheten', 5, 'Was sollte Hesekiel als Zeichen essen – gebacken auf Mist?',
     ['Gerstenkuchen', 'Weizenbrot mit Honig', 'ungesäuerte Fladen aus Hirse', 'Feigenkuchen'], 'Gerstenkuchen – auf Kuhmist gebacken (Gott erlaubte ihm Kuhmist statt Menschenmist).', 'Hesekiel 4,12–15'),
   choice('essen', 'bibelkunde', 5, 'Was musste Johannes in seiner Offenbarung aufessen?',
@@ -249,10 +233,7 @@ export default [
   std('verse', 'bibelkunde jesus', 3, '„Selig sind, die reines Herzens sind; …“', '„denn sie werden Gott schauen.“', 'Matthäus 5,8'),
 
   // ---------------------------------------------------------------- Neue Namen
-  std('namen', 'koenige', 5, 'Welchen neuen Namen gab Pharao Necho dem König Eljakim?', 'Jojakim', '2. Könige 23,34'),
-  std('namen', 'koenige propheten', 5, 'Welchen neuen Namen gab Nebukadnezar dem König Matthanja?', 'Zedekia', '2. Könige 24,17'),
   std('namen', 'paulus', 5, 'Welchen Beinamen hatte Joseph Barsabas, der mit Matthias zur Wahl stand?', 'Just (Justus)', 'Apostelgeschichte 1,23'),
-  std('namen', 'propheten', 5, 'Welchen Namen sollte Hosea seinem Sohn geben – „denn ihr seid nicht mein Volk“?', 'Lo-Ammi', 'Hosea 1,9'),
 
   // ---------------------------------------------------------------- Blitzrunden: Bibelbücher
   blitz('bibelkunde', 1, [
@@ -261,16 +242,18 @@ export default [
     ['In welchem Buch stehen die meisten Lieder Davids?', 'Psalmen'],
   ]),
   blitz('bibelkunde', 2, [
-    ['Was kommt nach 2. Mose?', '3. Mose'], ['Was kommt nach Markus?', 'Lukas'], ['Was kommt nach den Psalmen?', 'Sprüche'],
-    ['Was kommt nach dem Johannesevangelium?', 'Apostelgeschichte'], ['Was kommt vor Josua?', '5. Mose'],
+    ['Wer ist die Hauptperson im Buch Ruth – Ruth oder Esther?', 'Ruth'], ['Welches Evangelium hat die wenigsten Kapitel?', 'Markus'],
+    ['Wie heißt das Buch mit den Sprüchen Salomos?', 'Sprüche'], ['In welchem Buch steht die Arche Noah?', '1. Mose'],
+    ['In welchem Buch steht die Geburt von Mose?', '2. Mose'],
   ]),
   blitz('bibelkunde', 3, [
-    ['Was kommt vor Ruth?', 'Richter'], ['Was kommt nach Jesaja?', 'Jeremia'], ['Was kommt nach Galater?', 'Epheser'],
-    ['Was kommt nach Daniel?', 'Hosea'], ['Was kommt nach Esra?', 'Nehemia'],
+    ['In welchem Buch steht die Geschichte von Ehud und Eglon?', 'Richter'], ['In welchem Buch fällt Eutychus aus dem Fenster?', 'Apostelgeschichte'],
+    ['In welchem Buch steht der Psalm „Der HERR ist mein Hirte“?', 'Psalmen'], ['In welchem Buch steht „Alles hat seine Zeit“?', 'Prediger'],
+    ['In welchem Buch wird Jerusalems Mauer neu gebaut?', 'Nehemia'],
   ]),
   blitz('bibelkunde', 4, [
     ['In welchem Buch stehen die drei Männer im Feuerofen?', 'Daniel'], ['In welchem Buch wird Saulus bekehrt?', 'Apostelgeschichte'],
-    ['In welchem Buch kämpft Simson?', 'Richter'], ['In welchem Buch spricht Bileams Eselin?', '4. Mose'],
+    ['In welchem Buch kämpft Simson?', 'Richter'], ['In welchem Buch steht die Hexe (Wahrsagerin) von Endor?', '1. Samuel'],
     ['In welchem Buch wird Naeman gesund?', '2. Könige'],
   ]),
   blitz('bibelkunde', 5, [
