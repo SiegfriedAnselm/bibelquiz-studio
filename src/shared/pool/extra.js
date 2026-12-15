@@ -980,8 +980,6 @@ export default [
   // ------ Fragen von agy (15.12.2026) – Runde 11
   std('weihnachten', 3, 'Nach wie vielen Tagen wurde das Jesuskind beschnitten und erhielt seinen Namen?', 'Nach acht Tagen', 'Lukas 2,21'),
   std('ostern', 3, 'Welche zwei Jünger liefen am Ostermorgen gemeinsam zum leeren Grab, wobei der andere schneller lief als Petrus?', 'Petrus und der andere Jünger, den Jesus liebhatte (Johannes)', 'Johannes 20,2–4'),
-  std('weihnachten', 4, 'Unter welchem Landpfleger in Syrien geschah laut Lukas 2,2 die erste Schätzung?', 'Cyrenius (Quirinius)', 'Lukas 2,2'),
-  std('ostern', 4, 'Was sprach der römische Hauptmann unter dem Kreuz nach Markus 15,39, als Jesus verschied?', '„Wahrlich, dieser Mensch ist Gottes Sohn gewesen!“', 'Markus 15,39'),
   std('schoepfung', 4, 'Wie hieß der Sohn Seths, zu dessen Zeit man anfing, von des HERRN Namen zu predigen?', 'Enos', '1. Mose 4,26'),
   std('richter', 4, 'Wie hieß der Vater des Richters Gideon aus dem Stamm Manasse?', 'Joas', 'Richter 6,11'),
   std('richter', 5, 'Wie hieß der jüngste Sohn Gideons, der dem Mord Abimelechs entkam und die Fabel von den Bäumen erzählte?', 'Jotham', 'Richter 9,5–15'),
