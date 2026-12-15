@@ -397,7 +397,6 @@ export default [
   std('wunderjesu', 'wunder jesus', 5, 'Mit welchen Worten trieb Jesus den unsauberen Geist in der Synagoge zu Kapernaum aus?', '„Verstumme und fahre aus von ihm!“', 'Markus 1,23–26'),
   std('wunderjesu', 'wunder jesus', 3, 'Mit welchen Worten reinigte Jesus den Aussätzigen, der ihn bat: „HERR, so du willst, kannst du mich wohl reinigen“?', '„Ich will’s tun; sei gereinigt!“', 'Matthäus 8,2–3'),
   // ------ Kinderfragen von agy (Runde 2)
-  kids(std('wunderjesu', 'wunder jesus', 1, 'Welchen Freund weckte Jesus nach vier Tagen aus dem Grab wieder zum Leben auf?', 'Lazarus', 'Johannes 11,43–44')),
   kids(std('wunderjesu', 'wunder jesus', 2, 'Auf welchem See ging Jesus mitten in der Nacht auf dem Wasser zum Boot seiner Jünger?', 'Auf dem Galiläischen Meer (See Genezareth)', 'Johannes 6,1.19; Matthäus 14,25')),
 
   // ---------------------------------------------------------------- Träume und Visionen
@@ -462,7 +461,6 @@ export default [
   std('ersten', 'koenige', 3, 'Welcher König baute den ersten Tempel in Jerusalem?', 'Salomo', '1. Könige 6,1'),
   std('ersten', 'paulus', 5, 'Wer wurde als Erster in Europa (Philippi) gläubig und getauft?', 'Lydia', 'Apostelgeschichte 16,12–15'),
   // ------ Kinderfragen von agy (Runde 2)
-  kids(std('ersten', 'schoepfung frauen', 1, 'Wer war die allererste Frau auf der Erde?', 'Eva', '1. Mose 3,20')),
   kids(std('ersten', 'schoepfung', 2, 'Welchen Vogel ließ Noah zuerst aus dem Fenster der Arche fliegen?', 'Einen Raben', '1. Mose 8,6–7')),
 
   // ---------------------------------------------------------------- Tiere der Bibel
@@ -571,12 +569,6 @@ export default [
     ['Fleisch von einem Ziegenböcklein, ungesäuerte Brote und Brühe', 'Gebratenes Lamm, Wein und Feigen', 'Geröstete Körner, Milch und Honig', 'Fisch, Gerstenbrot und Olivenöl'],
     'Ein Ziegenböcklein, ungesäuerte Brote und die Brühe im Topf.', 'Richter 6,19'),
   // ------ Kinderfragen von agy (Runde 2)
-  kids(choice('essen', 'wunder jesus', 1, 'Welche zwei Lebensmittel hatte der kleine Junge dabei, mit denen Jesus 5000 Männer satt machte?',
-    ['Fünf Gerstenbrote und zwei Fische', 'Drei Äpfel und ein Brot', 'Sieben Feigen und Milch', 'Zehn Fladenbrote und Trauben'],
-    'Fünf Gerstenbrote und zwei Fische.', 'Johannes 6,9')),
-  kids(choice('essen', 'mose', 2, 'Welches besondere Brot fiel für das Volk Israel jeden Morgen in der Wüste vom Himmel?',
-    ['Manna', 'Honigkuchen', 'Fladenbrot', 'Gerstenbrei'],
-    'Manna – es schmeckte wie Semmel mit Honig.', '2. Mose 16,14–15.31')),
 
   // ---------------------------------------------------------------- Zahlen der Bibel
   est('zahlen', 'schoepfung bibelkunde', 1, 'Wie alt wurde Methusalah? (Zahlen der Bibel)', '969 Jahre', 969, '1. Mose 5,27'),
@@ -597,7 +589,6 @@ export default [
   est('zahlen', 'mose bibelkunde', 3, 'Wie alt wurde Mose?', '120 Jahre', 120, '5. Mose 34,7'),
   est('zahlen', 'koenige bibelkunde', 3, 'Wie viele Frauen (Fürstinnen) hatte König Salomo?', '700 (dazu 300 Kebsweiber)', 700, '1. Könige 11,3'),
   est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Ellen groß war Goliath?', 'Sechs Ellen und eine Handbreit (gut 3 Meter)', 6, '1. Samuel 17,4'),
-  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Jahre baute Salomo am Haus des HERRN?', '7 Jahre', 7, '1. Könige 6,38'),
   est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Jahre regierte König Manasse in Jerusalem (am längsten von allen)?', '55 Jahre', 55, '2. Könige 21,1'),
   est('zahlen', 'paulus bibelkunde', 5, 'Wie viele Menschen waren mit Paulus auf dem Schiff, das vor Malta strandete?', '276', 276, 'Apostelgeschichte 27,37'),
   est('zahlen', 'mose bibelkunde', 2, 'Wie viele Jahre zogen die Israeliten durch die Wüste?', '40 Jahre', 40, '4. Mose 14,33'),
@@ -607,7 +598,6 @@ export default [
   est('zahlen', 'koenige bibelkunde', 5, 'Wie viele Sprüche redete Salomo?', '3000', 3000, '1. Könige 5,12'),
   // ------ Kinderfragen von agy (Runde 2)
   kids(est('zahlen', 'richter bibelkunde', 1, 'Wie viele Tage zogen die Israeliten insgesamt um Jericho, bis die Mauern fielen?', '7 Tage', 7, 'Josua 6,15–20')),
-  kids(est('zahlen', 'koenige bibelkunde', 2, 'Wie viele glatte Steine suchte sich David im Bach, bevor er gegen Goliath ging?', '5 glatte Steine', 5, '1. Samuel 17,40')),
 
   // ---------------------------------------------------------------- Bibelbücher (Blitzrunden)
   blitz('buecher', 'bibelkunde', 1, [

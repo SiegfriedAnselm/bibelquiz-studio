@@ -40,7 +40,6 @@ export default [
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Esel“ in der Bibel vor?', '86-mal (nur genau „Esel“, ohne Eselin)', 86, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Liebe“ in der Bibel vor?', '183-mal (nur genau „Liebe“)', 183, GEZAEHLT),
   est('zahlen', 'mose bibelkunde', 4, 'Wie viele wehrfähige Männer zählte Mose bei der ersten Volkszählung in der Wüste?', '603.550 Männer', 603550, '4. Mose 1,45–46'),
-  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Sprüche hat Salomo gedichtet?', '3.000 Sprüche', 3000, '1. Könige 5,12'),
   est('schaetzen', 'koenige', 5, 'Wie viele Lieder hat Salomo gedichtet?', '1.005 Lieder', 1005, '1. Könige 5,12'),
   est('zahlen', 'koenige frauen', 4, 'Über wie viele Länder herrschte König Ahasveros (im Buch Esther)?', '127 Länder', 127, 'Esther 1,1'),
   est('schaetzen', 'koenige', 5, 'Wie viele Tage lang zeigte König Ahasveros den Fürsten seinen Reichtum?', '180 Tage', 180, 'Esther 1,3–4'),
@@ -99,14 +98,12 @@ export default [
 
   // ---------------------------------------------------------------- Emojis
   emoji('emoji', 'mose', 3, GESCHICHTE, ['🧙‍♂️🫏', '👼🗡️', '🫏🛑', '🫏💬'], 'Bileam und seine Eselin', '4. Mose 22,21–31'),
-  emoji('emoji', 'paulus', 5, GESCHICHTE, ['🧑🪟', '🗣️⏳', '😴💤', '⬇️💥', '🙏❤️'], 'Eutychus fällt aus dem Fenster', 'Apostelgeschichte 20,7–12'),
   emoji('emoji', 'propheten', 4, GESCHICHTE, ['👑🍷🎉', '✋🧱', '😱', '📖❓', '💀🌙'], 'Belsazars Gastmahl und die Schrift an der Wand', 'Daniel 5,1–30'),
   emoji('emoji', 'paulus', 4, GESCHICHTE, ['⛓️😴', '🌙👼', '⛓️💥', '🚪✊', '👧😃🏃‍♀️'], 'Petrus wird aus dem Gefängnis befreit', 'Apostelgeschichte 12,6–16'),
 
   // ---------------------------------------------------------------- Entweder-Oder
   choice('choice', 'paulus', 3, 'Was war Lukas von Beruf?', ['Arzt', 'Zöllner', 'Fischer', 'Teppichmacher'], 'Arzt.', 'Kolosser 4,14'),
   choice('choice', 'paulus', 3, 'Was war Paulus von Beruf?', ['Teppichmacher', 'Zimmermann', 'Gerber', 'Fischer'], 'Teppichmacher (Zeltmacher).', 'Apostelgeschichte 18,3'),
-  choice('choice', 'propheten wunder', 3, 'Wie oft musste Naeman im Jordan untertauchen?', ['siebenmal', 'dreimal', 'zwölfmal', 'einmal'], 'Siebenmal.', '2. Könige 5,14'),
   choice('choice', 'koenige', 3, 'Wie starb König Saul?', ['Er fiel in sein eigenes Schwert', 'Ein Pfeil traf ihn ins Herz', 'Er wurde gesteinigt', 'Er ertrank im Jordan'], 'Er nahm sein Schwert und fiel hinein.', '1. Samuel 31,4'),
   choice('choice', 'koenige frauen', 3, 'Wie half Michal David, vor Saul zu fliehen?', ['Sie ließ ihn durchs Fenster hinab', 'Sie versteckte ihn in einem Weinfass', 'Sie gab ihm ein Pferd des Königs', 'Sie verkleidete ihn als Magd'], 'Sie ließ ihn durchs Fenster hinab.', '1. Samuel 19,12'),
   choice('choice', 'koenige', 3, 'Wie starb der Priester Eli?', ['Er fiel rückwärts vom Stuhl und brach sich das Genick', 'Ein Löwe tötete ihn', 'Er starb an der Pest', 'Er fiel im Krieg gegen die Philister'], 'Er fiel rückwärts vom Stuhl und brach den Hals.', '1. Samuel 4,18'),
@@ -120,7 +117,6 @@ export default [
   std('ersten', 'schoepfung', 3, 'Wer pflanzte als Erster einen Weinberg – und wurde davon betrunken?', 'Noah (nach der Sintflut)', '1. Mose 9,20–21'),
   std('ersten', 'schoepfung', 5, 'Wer baute die erste Stadt – und wie hieß sie?', 'Kain; die Stadt hieß Henoch (nach seinem Sohn)', '1. Mose 4,17', { notes: 'Volle Punkte für beides, halbe für Kain allein.' }),
   kids(std('ersten', 'schoepfung', 1, 'Was schuf Gott ganz am Anfang?', 'Himmel und Erde', '1. Mose 1,1')),
-  kids(std('ersten', 'schoepfung', 2, 'Wer war die erste Frau?', 'Eva', '1. Mose 3,20')),
 
   // ---------------------------------------------------------------- Orte der Bibel
   reveal('orte', 'richter koenige', 5, ORT, [
@@ -142,17 +138,8 @@ export default [
     'Zauberer verbrannten hier ihre Bücher.',
     'Paulus schrieb dieser Gemeinde einen Brief über die geistliche Waffenrüstung.',
   ], 'Ephesus', 'Apostelgeschichte 19,19–34; Epheser 6,11'),
-  kids(std('orte', 'jesus', 1, 'In welchem Fluss wurde Jesus getauft?', 'Im Jordan', 'Matthäus 3,13')),
-  kids(std('orte', 'ostern', 1, 'In welche Stadt ritt Jesus auf einem Esel ein?', 'Jerusalem', 'Matthäus 21,1–10')),
 
   // ---------------------------------------------------------------- Frauen der Bibel
-  reveal('frauenraten', 'koenige frauen', 5, WER, [
-    'Ich war eine Nebenfrau von König Saul.',
-    'Meine beiden Söhne wurden mit anderen auf einem Berg aufgehängt.',
-    'Ich breitete einen Sack auf einem Felsen aus.',
-    'Von der Ernte bis zum Regen ließ ich weder Vögel noch Tiere an die Toten.',
-    'König David hörte davon und ließ die Gebeine begraben.',
-  ], 'Rizpa', '2. Samuel 21,8–14'),
   reveal('frauenraten', 'richter frauen', 4, WER, [
     'Ich war eine Moabiterin.',
     'Mein Mann starb früh, ebenso sein Bruder und sein Vater.',
@@ -187,7 +174,6 @@ export default [
   std('wunderjesu', 'wunder jesus', 4, 'Was rief Jesus der toten Tochter des Jairus zu?', '„Talitha kumi!“ (Mägdlein, stehe auf!)', 'Markus 5,41'),
   std('wunderjesu', 'wunder jesus', 5, 'Welches Wort sprach Jesus, als er den Taubstummen heilte?', '„Hephatha!“ (Tu dich auf!)', 'Markus 7,34'),
   kids(std('wunderjesu', 'wunder jesus', 1, 'Worauf ging Jesus in der Nacht zu seinen Jüngern?', 'Auf dem Wasser (auf dem See)', 'Matthäus 14,25')),
-  kids(std('wunderjesu', 'wunder jesus', 1, 'Wie viele Männer machte Jesus mit fünf Broten und zwei Fischen satt?', 'Etwa 5000 Männer (dazu Frauen und Kinder)', 'Matthäus 14,17–21')),
 
   // ---------------------------------------------------------------- Tiere der Bibel
   std('tiere', 'paulus koenige', 4, 'Von welchen Tieren wurde Herodes gefressen, weil er Gott nicht die Ehre gab?', 'Von Würmern', 'Apostelgeschichte 12,21–23'),
@@ -196,7 +182,6 @@ export default [
   std('tiere', 'koenige propheten', 5, 'Welches Tier tötete den ungehorsamen Propheten aus Juda – und blieb dann neben dem Esel stehen?', 'Ein Löwe', '1. Könige 13,24'),
   std('tiere', 'koenige', 4, 'Welche Tiere leckten das Blut von König Ahab auf?', 'Hunde', '1. Könige 22,38'),
 
-  kids(std('tiere', 'jesus', 1, 'Welches Tier suchte der Hirte im Gleichnis, bis er es fand?', 'Ein verlorenes Schaf', 'Lukas 15,4–6')),
   kids(std('tiere', 'schoepfung', 2, 'Was sollte Adam mit allen Tieren machen, die Gott zu ihm brachte?', 'Ihnen Namen geben', '1. Mose 2,19–20')),
 
   // ---------------------------------------------------------------- Essen und Trinken
@@ -206,10 +191,6 @@ export default [
     ['Gerstenkuchen', 'Weizenbrot mit Honig', 'ungesäuerte Fladen aus Hirse', 'Feigenkuchen'], 'Gerstenkuchen – auf Kuhmist gebacken (Gott erlaubte ihm Kuhmist statt Menschenmist).', 'Hesekiel 4,12–15'),
   choice('essen', 'bibelkunde', 5, 'Was musste Johannes in seiner Offenbarung aufessen?',
     ['ein Büchlein', 'einen glühenden Stein', 'eine Handvoll Manna', 'einen Honigkuchen'], 'Ein Büchlein – süß wie Honig im Mund, bitter im Bauch.', 'Offenbarung 10,9–10'),
-  kids(choice('essen', 'jesus wunder', 1, 'Was wurde bei der Hochzeit zu Kana aus dem Wasser?',
-    ['Wein', 'Milch', 'Saft', 'Öl'], 'Wein.', 'Johannes 2,9')),
-  kids(choice('essen', 'mose', 1, 'Wie hieß das Brot vom Himmel in der Wüste?',
-    ['Manna', 'Matze', 'Mehlbrei', 'Honigkuchen'], 'Manna (bei Luther 1912: „Man“).', '2. Mose 16,31')),
 
   // ---------------------------------------------------------------- Wer sagte das?
   std('zitate', 'koenige', 3, '„Du bist der Mann!“', 'Nathan (zu David)', '2. Samuel 12,7'),
@@ -223,12 +204,10 @@ export default [
   std('zitate', 'koenige propheten', 5, '„Bist du, der Israel verwirrt?“', 'Ahab (zu Elia)', '1. Könige 18,17'),
   std('zitate', 'koenige propheten', 4, '„Wie lange hinkt ihr auf beide Seiten?“', 'Elia (auf dem Karmel)', '1. Könige 18,21'),
   kids(std('zitate', 'weihnachten', 1, '„Fürchte dich nicht, Maria!“', 'Der Engel Gabriel', 'Lukas 1,26–30')),
-  kids(std('zitate', 'jesus', 1, '„Lasset die Kindlein zu mir kommen und wehret ihnen nicht.“', 'Jesus (zu den Jüngern)', 'Markus 10,14')),
 
   // ---------------------------------------------------------------- Vers ergänzen
   std('verse', 'bibelkunde', 3, '„Befiehl dem HERRN deine Wege …“', '„und hoffe auf ihn; er wird’s wohl machen.“', 'Psalm 37,5'),
   std('verse', 'bibelkunde paulus', 4, '„Seid fröhlich in Hoffnung, …“', '„geduldig in Trübsal, haltet an am Gebet.“', 'Römer 12,12'),
-  std('verse', 'bibelkunde', 3, '„Lobe den HERRN, meine Seele, und …“', '„vergiß nicht, was er dir Gutes getan hat!“', 'Psalm 103,2'),
   std('verse', 'bibelkunde', 4, '„Gott ist die Liebe; und wer in der Liebe bleibt, …“', '„der bleibt in Gott und Gott in ihm.“', '1. Johannes 4,16'),
   std('verse', 'bibelkunde jesus', 3, '„Selig sind, die reines Herzens sind; …“', '„denn sie werden Gott schauen.“', 'Matthäus 5,8'),
 
@@ -321,7 +300,6 @@ export default [
   std('ersten', 'koenige', 4, 'Wer war der erste König von Juda nach der Teilung des Reiches?', 'Rehabeam', '1. Könige 12,17'),
   std('ersten', 'paulus', 4, 'In welcher Stadt in Mazedonien predigte Paulus als Erstes in Europa?', 'Philippi', 'Apostelgeschichte 16,11–14'),
   std('ersten', 'mose', 2, 'Was war die erste Plage in Ägypten?', 'Das Wasser wurde zu Blut', '2. Mose 7,20'),
-  std('ersten', 'schoepfung', 3, 'Welchen Vogel ließ Noah zuerst aus der Arche fliegen?', 'Einen Raben', '1. Mose 8,6–7'),
   std('ersten', 'paulus', 5, 'Welches ist laut Paulus das erste Gebot, das eine Verheißung hat?', '„Ehre Vater und Mutter“', 'Epheser 6,2'),
 
   // Tiere der Bibel
