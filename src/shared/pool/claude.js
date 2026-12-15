@@ -34,20 +34,17 @@ export default [
   est('zahlen', 'bibelkunde', 5, 'Wie viele Verse hat das Buch der Psalmen zusammen?', '2.461 Verse (in der Lutherbibel 1912 gezählt)', 2461, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie viele Wörter hat die ganze Lutherbibel 1912 ungefähr?', 'Rund 700.000 Wörter (gezählt: 699.574)', 699574, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft steht „Fürchte dich nicht“ in der Bibel?', '58-mal (dazu 32-mal „Fürchtet euch nicht“)', 58, GEZAEHLT),
-  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt der Name „David“ in der Bibel vor?', '804-mal (nur die Form „David“, ohne „Davids“)', 804, GEZAEHLT),
   est('schaetzen', 'bibelkunde jesus', 5, 'Wie oft kommt der Name „Jesus“ in der Bibel vor?', '657-mal (nur die Form „Jesus“, ohne „Jesu“ und „Jesum“)', 657, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 4, 'Wie oft steht „Halleluja“ in der Bibel?', '26-mal (22-mal in den Psalmen, 4-mal in der Offenbarung)', 26, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Esel“ in der Bibel vor?', '86-mal (nur genau „Esel“, ohne Eselin, Eseln, Esels)', 86, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Liebe“ in der Bibel vor?', '183-mal (nur genau großgeschrieben „Liebe“)', 183, GEZAEHLT),
   est('zahlen', 'mose bibelkunde', 4, 'Wie viele wehrfähige Männer zählte Mose bei der ersten Volkszählung in der Wüste?', '603.550 Männer', 603550, '4. Mose 1,45–46'),
-  est('schaetzen', 'koenige', 5, 'Wie viele Lieder hat Salomo gedichtet?', '1.005 Lieder', 1005, '1. Könige 5,12'),
   est('zahlen', 'koenige frauen', 4, 'Über wie viele Länder herrschte König Ahasveros (im Buch Esther)?', '127 Länder', 127, 'Esther 1,1'),
   est('schaetzen', 'koenige', 5, 'Wie viele Tage lang zeigte König Ahasveros den Fürsten seinen Reichtum?', '180 Tage', 180, 'Esther 1,3–4'),
   est('zahlen', 'koenige', 5, 'Wie viel Lot wog der Panzer von Goliath?', '5.000 Lot Erz', 5000, '1. Samuel 17,5'),
   est('zahlen', 'koenige', 5, 'Wie viel Lot wog Absaloms Haar, wenn man es einmal im Jahr abschor?', '200 Lot', 200, '2. Samuel 14,26'),
   est('schaetzen', 'koenige', 5, 'Wie viele Schafe opferte Salomo bei der Einweihung des Tempels?', '120.000 Schafe (dazu 22.000 Ochsen)', 120000, '1. Könige 8,63'),
   est('zahlen', 'propheten', 3, 'Wie viele Ellen hoch war das goldene Bild von Nebukadnezar?', '60 Ellen (und 6 Ellen breit)', 60, 'Daniel 3,1'),
-  est('zahlen', 'koenige', 4, 'Wie viele Jahre baute Salomo an seinem eigenen Palast?', '13 Jahre', 13, '1. Könige 7,1'),
   est('schaetzen', 'bibelkunde', 4, 'Wie viele Schafe hatte Hiob, nachdem Gott ihn wieder gesegnet hatte?', '14.000 Schafe', 14000, 'Hiob 42,12'),
   est('zahlen', 'richter', 5, 'Wie viele Ephraimiter wurden an den Furten des Jordan getötet, weil sie „Schiboleth“ nicht richtig sagen konnten?', '42.000', 42000, 'Richter 12,5–6'),
   est('zahlen', 'richter', 4, 'Wie viele Söhne hatte Gideon (ohne den Sohn seiner Nebenfrau in Sichem)?', '70 Söhne (dazu Abimelech von seiner Nebenfrau)', 70, 'Richter 8,30–31'),
@@ -56,7 +53,6 @@ export default [
   est('zahlen', 'mose', 5, 'Wie viele Ellen lang war die Bundeslade?', 'Zweieinhalb Ellen (2,5)', 2.5, '2. Mose 25,10'),
 
   // ---------------------------------------------------------------- Bibelwissen: harte Brocken
-  std('wissen', 'koenige frauen bibelkunde', 5, 'In welchem Buch der Bibel kommen die Wörter „Gott“ und „HERR“ kein einziges Mal vor?', 'Esther', 'Buch Esther (Lutherbibel 1912 durchsucht)', { notes: 'In der Lutherbibel 1912 steht im Hohelied einmal „HERRN“ (8,6) – in manchen anderen Übersetzungen kommt Gott auch im Hohelied nicht vor.' }),
   std('wissen', 'propheten', 4, 'Wie hieß der Diener von Elisa, der heimlich Geschenke von Naeman nahm und dafür aussätzig wurde?', 'Gehasi', '2. Könige 5,20–27'),
   std('wissen', 'richter koenige', 4, 'Wie hieß der Großvater von König David?', 'Obed (der Sohn von Boas und Ruth)', 'Ruth 4,17'),
   std('wissen', 'paulus frauen', 5, 'Wie hießen die Großmutter und die Mutter von Timotheus?', 'Lois und Eunike', '2. Timotheus 1,5', { notes: 'Volle Punkte für beide Namen, halbe für einen.' }),
@@ -64,7 +60,6 @@ export default [
   std('wissen', 'richter', 5, 'Welchem Herrscher hieb man die Daumen an Händen und Füßen ab – so wie er es vorher selbst 70 Königen angetan hatte?', 'Adoni-Besek', 'Richter 1,6–7'),
   std('wissen', 'koenige', 5, 'Wie hießen die beiden bösen Söhne des Priesters Eli, die am selben Tag starben?', 'Hophni und Pinehas', '1. Samuel 2,34; 4,11'),
   std('wissen', 'mose', 5, 'Wie hießen die Söhne Aarons, die fremdes Feuer vor den HERRN brachten und verbrannten?', 'Nadab und Abihu', '3. Mose 10,1–2'),
-  std('wissen', 'mose', 4, 'Wer wurde samt seiner Rotte von der Erde verschlungen, weil er sich gegen Mose und Aaron auflehnte?', 'Korah (mit Dathan und Abiram)', '4. Mose 16,1.31–33'),
   std('wissen', 'paulus', 4, 'Wie hieß der Zauberer in Samarien, der die Gabe des Heiligen Geistes mit Geld kaufen wollte?', 'Simon (der Zauberer)', 'Apostelgeschichte 8,9.18–20'),
   std('wissen', 'propheten', 5, 'Welcher Prophet musste 390 Tage auf der linken und 40 Tage auf der rechten Seite liegen?', 'Hesekiel', 'Hesekiel 4,4–6'),
   std('wissen', 'propheten', 5, 'Welcher Prophet ging drei Jahre nackt und barfuß als Zeichen gegen Ägypten und Mohrenland?', 'Jesaja', 'Jesaja 20,2–3'),
@@ -99,7 +94,6 @@ export default [
   // ---------------------------------------------------------------- Emojis
   emoji('emoji', 'mose', 3, GESCHICHTE, ['🧙‍♂️🫏', '👼🗡️', '🫏🛑', '🫏💬'], 'Bileam und seine Eselin', '4. Mose 22,21–31'),
   emoji('emoji', 'propheten', 4, GESCHICHTE, ['👑🍷🎉', '✋🧱', '😱', '📖❓', '💀🌙'], 'Belsazars Gastmahl und die Schrift an der Wand', 'Daniel 5,1–30'),
-  emoji('emoji', 'paulus', 4, GESCHICHTE, ['⛓️😴', '🌙👼', '⛓️💥', '🚪✊', '👧😃🏃‍♀️'], 'Petrus wird aus dem Gefängnis befreit', 'Apostelgeschichte 12,6–16'),
 
   // ---------------------------------------------------------------- Entweder-Oder
   choice('choice', 'paulus', 3, 'Was war Lukas von Beruf?', ['Arzt', 'Zöllner', 'Fischer', 'Teppichmacher'], 'Arzt.', 'Kolosser 4,14'),
@@ -203,8 +197,6 @@ export default [
   kids(std('zitate', 'weihnachten', 1, '„Fürchte dich nicht, Maria!“', 'Der Engel Gabriel', 'Lukas 1,26–30')),
 
   // ---------------------------------------------------------------- Vers ergänzen
-  std('verse', 'bibelkunde', 3, '„Befiehl dem HERRN deine Wege …“', '„und hoffe auf ihn; er wird’s wohl machen.“', 'Psalm 37,5'),
-  std('verse', 'bibelkunde paulus', 4, '„Seid fröhlich in Hoffnung, …“', '„geduldig in Trübsal, haltet an am Gebet.“', 'Römer 12,12'),
   std('verse', 'bibelkunde', 4, '„Gott ist die Liebe; und wer in der Liebe bleibt, …“', '„der bleibt in Gott und Gott in ihm.“', '1. Johannes 4,16'),
   std('verse', 'bibelkunde jesus', 3, '„Selig sind, die reines Herzens sind; …“', '„denn sie werden Gott schauen.“', 'Matthäus 5,8'),
 
@@ -212,39 +204,19 @@ export default [
   std('namen', 'paulus', 5, 'Welchen Beinamen hatte Joseph Barsabas, der mit Matthias zur Wahl stand?', 'Just (Justus)', 'Apostelgeschichte 1,23'),
 
   // ---------------------------------------------------------------- Blitzrunden: Bibelbücher
-  blitz('bibelkunde', 3, [
-    ['In welchem Buch steht die Geschichte von Ehud und Eglon?', 'Richter'], ['In welchem Buch fällt Eutychus aus dem Fenster?', 'Apostelgeschichte'],
-    ['In welchem Buch steht „Der HERR ist mein Hirte“?', 'Psalmen'], ['In welchem Buch steht „Alles hat seine Zeit“?', 'Prediger'],
-    ['In welchem Buch wird Jerusalems Mauer neu gebaut?', 'Nehemia'],
-  ]),
-  blitz('bibelkunde', 4, [
-    ['In welchem Buch stehen die drei Männer im Feuerofen?', 'Daniel'], ['In welchem Buch wird Saulus bekehrt?', 'Apostelgeschichte'],
-    ['In welchem Buch kämpft Simson?', 'Richter'], ['In welchem Buch steht die Hexe (Wahrsagerin) von Endor?', '1. Samuel'],
-    ['In welchem Buch wird Naeman gesund?', '2. Könige'],
-  ]),
   blitz('bibelkunde', 5, [
     ['Was kommt vor Jona?', 'Obadja'], ['Was kommt nach Zephanja?', 'Haggai'], ['Was kommt nach Kolosser?', '1. Thessalonicher'],
     ['Was kommt vor Hebräer?', 'Philemon'], ['Was kommt nach den Klageliedern?', 'Hesekiel'],
   ]),
-  blitz('bibelkunde', 5, [
-    ['Welches Buch hat die meisten Kapitel?', 'Psalmen'], ['Welches Buch im NT hat nur 13 Verse?', '2. Johannes'],
-    ['In welchem Buch steht das Wort „Schiboleth“?', 'Richter'], ['Was steht zwischen Haggai und Maleachi?', 'Sacharja'],
-    ['In welchem Buch steht das Sendschreiben an die Gemeinde in Laodizea?', 'Offenbarung'],
-  ]),
   // ---------------------------------------------------------------- Runde 2 (15.12.2026)
   // Schätzen: unbekannte Zahlen
-  est('schaetzen', 'bibelkunde', 4, 'Wie viele Verse hat das Alte Testament?', '23.141 Verse (in der Lutherbibel 1912 gezählt)', 23141, GEZAEHLT),
-  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Engel“ in der Bibel vor?', '266-mal (nur genau „Engel“)', 266, GEZAEHLT),
-  est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Gnade“ in der Bibel vor?', '253-mal (nur genau „Gnade“)', 253, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Teufel“ in der Bibel vor?', '90-mal (nur genau „Teufel“)', 90, GEZAEHLT),
   est('schaetzen', 'bibelkunde', 5, 'Wie oft kommt das Wort „Himmel“ in der Bibel vor?', '606-mal (nur genau „Himmel“)', 606, GEZAEHLT),
-  est('zahlen', 'schoepfung', 4, 'Wie alt wurde Adam?', '930 Jahre', 930, '1. Mose 5,5'),
   est('zahlen', 'schoepfung', 4, 'Wie viele Jahre lebte Henoch, bevor Gott ihn wegnahm?', '365 Jahre', 365, '1. Mose 5,23–24'),
   est('zahlen', 'vaeter', 4, 'Wie alt wurde Isaak?', '180 Jahre', 180, '1. Mose 35,28'),
   est('zahlen', 'vaeter frauen', 4, 'Wie alt wurde Sara?', '127 Jahre', 127, '1. Mose 23,1'),
   est('zahlen', 'mose', 5, 'Wie alt war Aaron, als er auf dem Berg Hor starb?', '123 Jahre', 123, '4. Mose 33,39'),
   est('zahlen', 'richter', 4, 'Wie alt wurde Josua?', '110 Jahre', 110, 'Josua 24,29'),
-  est('schaetzen', 'propheten', 5, 'Wie viele Menschen kehrten mit Serubabel aus Babel zurück (die ganze Gemeinde, ohne Knechte)?', '42.360', 42360, 'Esra 2,64'),
   est('zahlen', 'vaeter', 5, 'Mit wie vielen bewaffneten Knechten jagte Abram den Königen nach, die Lot gefangen hatten?', '318 Knechte', 318, '1. Mose 14,14'),
   est('schaetzen', 'koenige', 5, 'Wie viele Wagenpferde hatte König Salomo laut 1. Könige 5?', '40.000 Wagenpferde (und 12.000 Reiter)', 40000, '1. Könige 5,6', { notes: 'In der Parallelstelle 2. Chronik 9,25 werden 4.000 genannt.' }),
   est('zahlen', 'koenige', 5, 'Wie viele Zentner Gold bekam Salomo in einem Jahr?', '666 Zentner', 666, '1. Könige 10,14'),
@@ -286,7 +258,6 @@ export default [
   // Die Ersten
   std('ersten', 'koenige', 4, 'Wer war der erste König von Juda nach der Teilung des Reiches?', 'Rehabeam', '1. Könige 12,17'),
   std('ersten', 'paulus', 4, 'In welcher Stadt in Mazedonien predigte Paulus als Erstes in Europa?', 'Philippi', 'Apostelgeschichte 16,11–14'),
-  std('ersten', 'mose', 2, 'Was war die erste Plage in Ägypten?', 'Das Wasser wurde zu Blut', '2. Mose 7,20'),
   std('ersten', 'paulus', 5, 'Welches ist laut Paulus das erste Gebot, das eine Verheißung hat?', '„Ehre Vater und Mutter“', 'Epheser 6,2'),
 
   // Tiere der Bibel
