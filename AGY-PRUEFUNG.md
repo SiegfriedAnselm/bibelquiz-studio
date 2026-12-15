@@ -1,0 +1,35 @@
+# Auftrag für agy: Claudes Fragen prüfen
+
+(Sigi startet agy im Terminal mit: „Lies AGY-PRUEFUNG.md im Repo bibelquiz-studio und mach das.“)
+
+Claude hat neue Fragen für den Fragenpool geschrieben, in src/shared/pool/claude.js. Deine Aufgabe: jede dieser Fragen kritisch prüfen, wie ein strenger Lektor. Schreib selbst KEINE neuen Fragen.
+
+## 1. Vorbereitung
+    cd /Users/sigi/Projekte/Bibelquizz/bibelquiz-studio
+    git fetch origin
+    git switch claude/project-thread-oekusl && git pull --ff-only
+Lies src/shared/pool/claude.js ganz, dazu src/shared/pool/index.js (KINDS, TOPICS) und die Regeln in AGY-FRAGENPOOL.md (Abschnitt 3).
+
+## 2. Für jede Frage in claude.js prüfen
+- Stimmt die Antwort? Bibelstelle im Internet aufrufen (z. B. bibleserver.com, Lutherbibel 1912 auf bibel-online.net) und lesen. Steht dort wirklich, was die Antwort sagt?
+- Stimmt die Bibelstelle (Buch, Kapitel, Vers)? In der eingebauten Bibel src/shared/bibel/luther1912.js nachsehen – deren Verszählung gilt.
+- Zitate und Vers-Antworten: Wortlaut wie in Luther 1912?
+- Schätzfragen mit „Lutherbibel 1912 (gezählt)“: selbst mit einem kurzen node-Skript in luther1912.js nachzählen (z. B. Verse, Kapitel, wie oft ein Wort genau so vorkommt). Stimmt die Zahl?
+- Ist die Frage eindeutig (nur eine richtige Antwort)? Passt die Schwierigkeit (level 1–5)? Sind bei Entweder-Oder die falschen Möglichkeiten wirklich falsch?
+- Ist sie inhaltlich doppelt zu einer anderen Frage im Pool? Dafür:
+      node scripts/doppelte-fragen.mjs claude
+  Jedes Paar ansehen. Gleiche Antwort auf eine andere Frage ist in Ordnung, dieselbe Frage anders formuliert nicht.
+
+## 3. Fehler beheben
+Ist etwas falsch, korrigiere es direkt in claude.js (Antwort, Stelle, Schwierigkeit). Ist eine Frage nicht zu retten oder doppelt, lösche sie. Danach:
+    node scripts/pruefe-pool.mjs claude
+    node scripts/doppelte-fragen.mjs claude
+    npm test
+npm test muss grün sein.
+
+## 4. Abgeben
+    git add src/shared/pool/claude.js
+    git commit -m "agy-Prüfung: Korrekturen an claude.js"
+    git pull --no-rebase origin claude/project-thread-oekusl
+    git push origin claude/project-thread-oekusl
+Nicht auf main pushen, nichts mergen. Schreib am Ende eine Liste: welche Fragen du geändert oder gelöscht hast und warum, und welche dir unsicher vorkommen.
