@@ -4367,6 +4367,14 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
   assert.equal(ch.q.choice.options[ch.q.choice.correct], 'Saul');
   assert.equal(new Set(ch.q.choice.options).size, 4);
   assert.deepEqual(adaptQuestion(saul, 'choice').q.choice, ch.q.choice, 'gleiche Frage → gleiche Möglichkeiten');
+  // Entweder-Oder bleibt Entweder-Oder: richtige Möglichkeit nicht immer vorne
+  const choices = POOL.filter((e) => e.q.type === 'choice' && e.q.choice.options.length === 4).slice(0, 40);
+  const places = choices.map((e) => {
+    const c = adaptQuestion(e, 'choice').q.choice;
+    assert.equal(c.options[c.correct], e.q.choice.options[e.q.choice.correct]);
+    return c.correct;
+  });
+  assert.ok(new Set(places).size >= 3, `richtige Möglichkeit immer an Platz ${[...new Set(places)]}`);
   // Zahlen: Möglichkeiten drumherum mit derselben Einheit
   assert.deepEqual(distractors({ q: { type: 'standard', answer: '40 Tage' }, tags: [] }), ['20 Tage', '60 Tage', '80 Tage']);
   // Hinweise (Wer bin ich?) → eine Frage mit allen Hinweisen
@@ -4374,6 +4382,9 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
   const wq = adaptQuestion(who, 'standard');
   assert.ok(who.q.hints.every((hnt) => wq.q.prompt.includes(hnt)));
   assert.equal(wq.q.answer, who.q.answer);
+  // Hinweise ↔ Emojis: nichts geht verloren
+  assert.ok(adaptQuestion(who, 'emoji').q.notes.includes(who.q.hints[0]));
+  assert.deepEqual(adaptQuestion(find((e) => e.q.type === 'emoji'), 'reveal').q.hints, find((e) => e.q.type === 'emoji').q.hints);
   // Liedwörter → „Aus welchem Lied stammen diese Worte?“
   const lied = find((e) => e.kind === 'lied');
   assert.match(adaptQuestion(lied, 'standard').q.prompt, /^Aus welchem Lied/);

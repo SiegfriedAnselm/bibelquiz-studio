@@ -569,6 +569,13 @@ export async function showEditor(root, quizId) {
       const { adaptQuestion } = s.mod;
       const type = keepType ? s.entry.q.type : q.type;
       const { q: fresh, changed, note } = adaptQuestion(s.entry, type, { points: q.points, id: q.id });
+      // Einstellungen des Feldes, die der Pool nicht kennt, behalten (Text am Brett, Bild, Lied, Noten, Handy-Modus …)
+      const empty = (v) => v == null || v === '' || v === 'auto' || (Array.isArray(v) && !v.length);
+      for (const k of ['label', 'image', 'song', 'sheet', 'sheetPages', 'phoneMode', 'extraHints']) {
+        if (!empty(q[k]) && empty(fresh[k])) fresh[k] = q[k];
+      }
+      if (q.othersCanAnswer && fresh.type !== 'choice') fresh.othersCanAnswer = true;
+      if (fresh.type === 'audio' && q.audio?.file) fresh.audio = q.audio;
       arr[arr.indexOf(q)] = fresh;
       hide();
       touch();
@@ -584,7 +591,7 @@ export async function showEditor(root, quizId) {
       } catch {
         return hide(); // ohne Pool einfach keine Vorschläge
       }
-      if (el.value !== text || !el.isConnected) return;
+      if (el.value !== text || !el.isConnected || document.activeElement !== el) return; // Feld inzwischen verlassen
       const inQuiz = new Set(quiz.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]).map((x) => x.poolId).filter(Boolean));
       const found = mod.suggestQuestions(text, { type: q.type, kids, exclude: q.poolId ? [q.poolId] : [] });
       if (!found.length) return hide();

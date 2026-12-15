@@ -210,6 +210,14 @@ export function distractors(entry, count = 3, pool = POOL) {
   return out;
 }
 
+/** Richtige Möglichkeit nicht immer vorne – ihr Platz hängt fest an der Frage (gleiche Frage → gleiche Reihenfolge). */
+function placeRight(entry, right, wrong) {
+  const at = [...String(entry.id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % (wrong.length + 1);
+  const options = [...wrong];
+  options.splice(at, 0, right);
+  return { options, correct: at };
+}
+
 /** Text der richtigen Antwort einer Pool-Frage (bei Entweder-Oder die richtige Möglichkeit). */
 function rightAnswer(q) {
   if (q.type === 'choice') return clean(choiceCorrect(q) ?? q.choice?.options?.[q.choice?.correct ?? 0]);
@@ -229,6 +237,11 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
   if (src.type === type) {
     const q = { ...createQuestion(type, points), ...src, ...base, points: type === 'choice' ? CHOICE_POINTS : points };
     if (id) q.id = id;
+    if (type === 'choice' && q.choice?.options?.length) {
+      // im Pool steht die richtige Möglichkeit meist vorne – hier wie beim Quiz nach Thema umstellen
+      const right = q.choice.options[q.choice.correct ?? 0];
+      q.choice = { ...q.choice, ...placeRight(entry, right, q.choice.options.filter((o, i) => i !== (q.choice.correct ?? 0))) };
+    }
     return { q, changed: false, note: '' };
   }
   const q = createQuestion(type, points);
@@ -272,11 +285,7 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
     q.points = CHOICE_POINTS;
     q.othersCanAnswer = false;
     const wrong = distractors(entry, 3, pool);
-    // richtige Möglichkeit nicht immer vorne – Platz hängt fest an der Frage (gleiche Frage → gleiche Reihenfolge)
-    const at = [...entry.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % (wrong.length + 1);
-    const options = [...wrong];
-    options.splice(at, 0, answer);
-    q.choice = { options: wrong.length ? options : [answer, '', '', ''], correct: wrong.length ? at : 0 };
+    q.choice = wrong.length ? placeRight(entry, answer, wrong) : { options: [answer, '', '', ''], correct: 0 };
     if (src.type === 'reveal' || src.type === 'emoji') {
       q.prompt = `${sentenceEnd(genericPrompt || !prompt ? (src.type === 'emoji' ? 'Welche Geschichte zeigen diese Emojis?' : 'Wer oder was ist gemeint?') : prompt)}\n${hints.join(src.type === 'emoji' ? '  ' : '\n')}`;
     } else {
@@ -291,9 +300,12 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
     q.answer = answer;
     if (src.type === 'reveal' || src.type === 'emoji') {
       q.prompt = prompt;
-      q.hints = type === src.type ? hints : [];
-      if (type === 'emoji') notes.push('Emojis eintragen (eine Zeile pro Schritt).');
-      else if (src.type === 'emoji') notes.push('Hinweise eintragen (eine Zeile pro Hinweis).');
+      if (type === 'reveal') {
+        q.hints = hints; // Emojis lassen sich genauso Schritt für Schritt aufdecken
+      } else {
+        // Hinweise → Emojis: die Hinweise bleiben als Vorlage in den Notizen
+        notes.push(`Emojis eintragen (eine Zeile pro Schritt). Hinweise aus dem Fragenpool: ${hints.join(' · ')}`);
+      }
     } else if (type === 'reveal') {
       // Frage in Sätze teilen: jeder Satz ein Hinweis
       const lines = prompt.split(/(?<=[.!;:])\s+|\n+/).map(clean).filter(Boolean);
