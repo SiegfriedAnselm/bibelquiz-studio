@@ -20,6 +20,7 @@ Lies src/shared/pool/claude.js ganz, dazu src/shared/pool/index.js (KINDS, TOPIC
 - Stimmt die Antwort? Bibelstelle im Internet aufrufen (z. B. bibleserver.com, Lutherbibel 1912 auf bibel-online.net) und lesen. Steht dort wirklich, was die Antwort sagt?
 - Stimmt die Bibelstelle (Buch, Kapitel, Vers)? In der eingebauten Bibel src/shared/bibel/luther1912.js nachsehen – deren Verszählung gilt.
 - Zitate und Vers-Antworten: Wortlaut wie in Luther 1912?
+- Stimmt die Frage auch in Schlachter 2000 (bibleserver.com, SCH2000)? Gleiche Antwort, Zahl und Stelle? Andere Namensform → beide in die Antwort („Mardochai (Schlachter: Mordechai)“). Stimmt sie in Schlachter nicht, korrigieren oder löschen.
 - Schätzfragen mit „Lutherbibel 1912 (gezählt)“: selbst mit einem kurzen node-Skript in luther1912.js nachzählen (z. B. Verse, Kapitel, wie oft ein Wort genau so vorkommt). Stimmt die Zahl?
 - Ist die Frage eindeutig (nur eine richtige Antwort)? Passt die Schwierigkeit (level 1–5)? Sind bei Entweder-Oder die falschen Möglichkeiten wirklich falsch?
 - Ist sie inhaltlich doppelt zu einer anderen Frage im Pool? Dafür:
