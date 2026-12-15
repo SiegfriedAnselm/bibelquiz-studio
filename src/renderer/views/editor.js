@@ -475,7 +475,8 @@ export async function showEditor(root, quizId) {
     ];
 
     if (q.type !== 'blitz') {
-      parts.push(field(q.type === 'emoji' ? 'Frage (optional)' : 'Frage', input(q, 'prompt', { rows: 3 })));
+      const promptEl = input(q, 'prompt', { rows: 3 });
+      parts.push(withSuggestions(field(q.type === 'emoji' ? 'Frage (optional)' : 'Frage', promptEl), promptEl, found));
     }
     if (q.type === 'emoji') {
       parts.push(field('Emojis – eine Zeile pro Schritt', hintsInput(q, 'z. B.\n🐑👦\n🪨\n🎯'),
@@ -496,7 +497,10 @@ export async function showEditor(root, quizId) {
         q.type === 'choice'
           ? field('Erklärung zur Auflösung (optional)', input(q, 'answer', { rows: 3, placeholder: 'leer = die richtige Möglichkeit' }),
               'Steht nach der Auflösung unter den Möglichkeiten, z. B. warum die andere falsch ist.')
-          : field('Antwort', input(q, 'answer', { rows: 3 }), 'Mehrere Zeilen möglich.'),
+          : (() => {
+              const answerEl = input(q, 'answer', { rows: 3 });
+              return withSuggestions(field('Antwort', answerEl, 'Mehrere Zeilen möglich.'), answerEl, found);
+            })(),
         ...(q.type === 'estimate' ? [estimateField(q)] : []),
         field('Bibelstelle', input(q, 'reference', { placeholder: 'z. B. 1. Mose 6,14' })),
         bonusFields(q),
@@ -534,6 +538,115 @@ export async function showEditor(root, quizId) {
       ),
     );
     regions.form.replaceChildren(h('h3', {}, kids ? '🧒 Kinderfrage bearbeiten' : 'Frage bearbeiten'), ...parts);
+  }
+
+  // ---------- Vorschläge aus dem Fragenpool beim Eintippen ----------
+  // Der Pool ist groß – erst laden, wenn zum ersten Mal getippt wird.
+  let suggestModule = null;
+  const loadSuggest = () => (suggestModule ||= import('../../shared/pool/suggest.js').catch((err) => {
+    suggestModule = null;
+    throw err;
+  }));
+
+  /**
+   * Unter einem Eingabefeld (Frage oder Antwort) passende Fragen aus dem Fragenpool vorschlagen – aus allen Kategorien.
+   * Klick (oder Pfeiltasten + Enter) übernimmt die Frage und wandelt sie in den Typ der aktuellen Frage um.
+   */
+  function withSuggestions(fieldEl, el, { q, arr, kids }) {
+    const box = h('div', { class: 'pool-suggest', hidden: true, role: 'listbox' });
+    let items = [];
+    let cur = -1;
+    let timer = null;
+    let typed = false;
+    const hide = () => {
+      box.hidden = true;
+      items = [];
+      cur = -1;
+    };
+    const mark = () => box.querySelectorAll('.ps-item').forEach((b, i) => b.classList.toggle('active', i === cur));
+
+    function take(s, keepType = false) {
+      const { adaptQuestion } = s.mod;
+      const type = keepType ? s.entry.q.type : q.type;
+      const { q: fresh, changed, note } = adaptQuestion(s.entry, type, { points: q.points, id: q.id });
+      arr[arr.indexOf(q)] = fresh;
+      hide();
+      touch();
+      renderForm();
+      notify(changed ? `Frage aus dem Fragenpool übernommen und umgewandelt (${note}).` : 'Frage aus dem Fragenpool übernommen.');
+    }
+
+    async function search() {
+      const text = el.value;
+      let mod;
+      try {
+        mod = await loadSuggest();
+      } catch {
+        return hide(); // ohne Pool einfach keine Vorschläge
+      }
+      if (el.value !== text || !el.isConnected) return;
+      const inQuiz = new Set(quiz.categories.flatMap((c) => [...c.questions, ...c.kidsQuestions]).map((x) => x.poolId).filter(Boolean));
+      const found = mod.suggestQuestions(text, { type: q.type, kids, exclude: q.poolId ? [q.poolId] : [] });
+      if (!found.length) return hide();
+      items = found.map((s) => ({ ...s, mod }));
+      cur = -1;
+      box.replaceChildren(
+        h('div', { class: 'ps-head muted small' }, '💡 Schon im Fragenpool – zum Übernehmen anklicken (Esc schließt)'),
+        ...items.map((s, i) => {
+          const pq = s.entry.q;
+          const title = String(pq.prompt || '').split('\n').find((l) => l.trim()) || '';
+          const shown = /^(wer bin ich|welche geschichte|welches \S*lied)/i.test(title) && pq.hints?.length
+            ? `${title} ${pq.hints.slice(0, 3).join(' · ')} …` : title;
+          const answer = pq.type === 'choice' ? (pq.choice?.options?.[pq.choice.correct ?? 0] || pq.answer) : pq.answer;
+          const from = QUESTION_TYPES[pq.type];
+          return h('div', { class: 'ps-row' },
+            h('button', {
+              class: 'ps-item', type: 'button', role: 'option',
+              onmousedown: (e) => e.preventDefault(), // Feld behält den Fokus
+              onclick: () => take(s),
+              onmouseenter: () => { cur = i; mark(); },
+            },
+              h('span', { class: 'ps-q' }, shown),
+              h('span', { class: 'ps-a' }, `→ ${String(answer || '').split('\n')[0]}`),
+              h('span', { class: 'ps-meta muted small' },
+                `${from.icon} ${s.kindLabel}${s.entry.kids ? ' · 🧒' : ''}${inQuiz.has(s.entry.id) ? ' · schon im Quiz' : ''}`,
+                s.sameType ? '' : ` · wird zu ${QUESTION_TYPES[q.type].icon} ${QUESTION_TYPES[q.type].label} umgewandelt`),
+            ),
+            s.sameType ? null : h('button', {
+              class: 'ps-keep small', type: 'button', title: `Frage als ${from.label} übernehmen (Typ wechselt)`,
+              onmousedown: (e) => e.preventDefault(),
+              onclick: () => take(s, true),
+            }, `${from.icon} so übernehmen`),
+          );
+        }),
+      );
+      box.hidden = false;
+    }
+
+    el.addEventListener('input', () => {
+      typed = true;
+      clearTimeout(timer);
+      timer = setTimeout(search, 180);
+    });
+    el.addEventListener('focus', () => { if (typed && el.value.trim()) search(); });
+    el.addEventListener('blur', () => { clearTimeout(timer); setTimeout(hide, 120); });
+    el.addEventListener('keydown', (e) => {
+      if (box.hidden || !items.length) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hide();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (e.key === 'ArrowDown') cur = (cur + 1) % items.length;
+        else cur = cur <= 0 ? items.length - 1 : cur - 1;
+        mark();
+      } else if (e.key === 'Enter' && cur >= 0) {
+        e.preventDefault();
+        take(items[cur]);
+      }
+    });
+    return h('div', { class: 'suggest-wrap' }, fieldEl, box);
   }
 
   /** Wie antworten die Teams auf dieser Frage, wenn Handys mitspielen? */

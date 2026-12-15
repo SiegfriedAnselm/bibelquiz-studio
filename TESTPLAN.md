@@ -21,6 +21,14 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] Blitzrunde: 10 Fragen über „Frage | Antwort“ einfügen
    - [ ] zwei **Kinderfragen** anlegen
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
+2a. [ ] **Vorschläge beim Eintippen:** neue Frage & Antwort anlegen, „Was sah Jakob im Tr“ tippen:
+   - [ ] Unter dem Feld erscheinen Vorschläge aus verschiedenen Kategorien (z. B. Entweder-Oder, Träume und Visionen).
+   - [ ] Den Entweder-Oder-Vorschlag anklicken: Frage und Antwort (richtige Möglichkeit) stehen da, Typ bleibt „Frage & Antwort“, Punkte bleiben.
+   - [ ] Mit „⚖️ so übernehmen“ wird es stattdessen eine Entweder-Oder-Frage mit 300 Punkten.
+   - [ ] Neue Entweder-Oder-Frage, „Wer war der erste König“ tippen, Vorschlag wählen: vier sinnvolle Möglichkeiten, Saul ist richtig angekreuzt, Hinweis in den Notizen.
+   - [ ] Tippfehler („Goliat“, „Nebukadnezar“) finden trotzdem Fragen; Unsinn („Raumschiff“) zeigt nichts.
+   - [ ] ↓ ↑ und Enter wählen aus, Esc schließt; Klick daneben schließt die Liste.
+   - [ ] Auch im Antwortfeld und bei Kinderfragen erscheinen Vorschläge.
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
    - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
    - [ ] Jede Kategorie hat alle fünf Felder 100–500 (auch Entweder-Oder; Blitzrunde ⚡ 1–5) und genau 2 Kinderfragen (außer Blitzrunde).
