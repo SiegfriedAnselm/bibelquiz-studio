@@ -152,6 +152,25 @@ Neue Fragen legst du über die Typ-Knöpfe an:
 | **🔢 Schätzfrage** | Schätzfrage | Frage → Lösung |
 | **⚖️ Entweder-Oder** | Vier Möglichkeiten, nur eine stimmt – immer 300 Punkte, wer es ohne Möglichkeiten weiß +100 | Frage → Möglichkeiten → richtige leuchtet grün, falsche werden durchgestrichen |
 
+### 💡 Vorschläge aus dem Fragenpool
+
+Während du eine **Frage** (oder eine **Antwort**) eintippst, schaut das Programm im Fragenpool nach, ob es die Frage schon gibt –
+in allen Kategorien, auch mit Tippfehlern oder anderer Wortform („Goliat“ findet „Goliath“, „Hirte“ findet „Hirten“).
+Unter dem Feld erscheinen dann bis zu sechs Vorschläge mit Antwort und Kategorie.
+
+- **Anklicken** (oder mit **↓ ↑** auswählen und **Enter**) übernimmt die Frage samt Antwort, Bibelstelle, Bonusfrage und Notizen.
+  Punkte und Platz der Frage bleiben.
+- Steht die Frage im Pool als **anderer Typ**, wird sie passend **umgewandelt**, z. B.:
+  - Entweder-Oder → Frage & Antwort: die richtige Möglichkeit wird zur Antwort (bei „Was stimmt NICHT?“ stehen die Möglichkeiten in der Frage).
+  - Frage & Antwort → Entweder-Oder: drei falsche Möglichkeiten werden aus ähnlichen Antworten im Pool gewählt (bei Zahlen gestaffelt, z. B. 20 / 60 / 80 Tage) – **bitte prüfen**.
+  - Wer bin ich? / Welches Lied? / Emojis → Frage & Antwort: alle Hinweise stehen in einer Frage.
+  - Frage → Hinweise aufdecken: jeder Satz der Frage wird ein Hinweis.
+  Was noch fehlt (z. B. Emojis oder eine Tondatei), steht in den **Notizen**.
+- Wer den Typ aus dem Pool behalten will, klickt rechts daneben auf **„so übernehmen“** (z. B. „⚖️ so übernehmen“).
+- **Esc** schließt die Vorschläge. „schon im Quiz“ zeigt, dass diese Pool-Frage in diesem Quiz bereits vorkommt.
+
+Das alles läuft ohne Internet und ohne KI.
+
 Bei jeder Frage kannst du eintragen:
 
 - Punkte und optional einen eigenen **Text am Brett** (z. B. „Blitz“)

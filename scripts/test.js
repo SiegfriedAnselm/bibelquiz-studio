@@ -4304,4 +4304,142 @@ await test('KI-Anbindung: Anfrage an Claude und verständliche Fehlermeldungen',
   assert.equal(loadKey(storage), '');
 });
 
+// ---------------------------------------------------------------- Vorschläge beim Eintippen
+
+await test('Vorschläge: unscharfe Suche über alle Kategorien (Tippfehler, Wortanfang, keine Doppelten)', async () => {
+  const { suggestQuestions } = await import('../src/shared/pool/suggest.js');
+  const { POOL } = await import('../src/shared/pool/index.js');
+  assert.deepEqual(suggestQuestions('Wer'), [], 'unter 4 Zeichen keine Vorschläge');
+  const first = (text, opts) => suggestQuestions(text, opts)[0]?.entry;
+  assert.equal(first('Wer war der erste König Isr')?.q.answer, 'Saul');
+  assert.equal(first('Wie viele Psalmen gibt es')?.q.answer, '150');
+  // Tippfehler und andere Wortform
+  assert.ok(suggestQuestions('Welches Tier verschluckte Jonas').some((s) => /Fisch/.test(s.entry.q.answer)));
+  assert.ok(suggestQuestions('Womit besiegte David den Riesen Goliat').some((s) => /Schleuder/.test(s.entry.q.answer)));
+  // kategorieübergreifend: Treffer aus mehreren Arten
+  const kinds = new Set(suggestQuestions('Was sah Jakob im Traum').map((s) => s.entry.kind));
+  assert.ok(kinds.size >= 2, `nur ${[...kinds]}`);
+  // nichts Unsinniges
+  assert.deepEqual(suggestQuestions('Quantenphysik Raumschiff'), []);
+  // gleiche Frage in zwei Kategorien → nur einmal
+  const list = suggestQuestions('Wer war der erste König Israels');
+  assert.equal(list.filter((s) => s.entry.q.prompt === 'Wer war der erste König Israels?').length, 1);
+  // ausgeschlossen (die Frage selbst) und keine Blitzrunden; Tonfragen nur für Ohrwurm-Fragen
+  const id = first('Wie viele Psalmen gibt es').id;
+  assert.ok(!suggestQuestions('Wie viele Psalmen gibt es', { exclude: [id] }).some((s) => s.entry.id === id));
+  assert.ok(!suggestQuestions('Was kommt nach Matthäus').some((s) => s.entry.q.type === 'blitz'));
+  assert.ok(!suggestQuestions('Vom Aufgang der Sonne').some((s) => s.entry.q.type === 'audio'));
+  // schnell genug für jeden Tastendruck
+  const t0 = performance.now();
+  for (const text of ['Wer baute die Arche', 'Nebukadnezar Traum', 'Wie hieß die Frau von Abraham']) suggestQuestions(text);
+  assert.ok(performance.now() - t0 < 300, 'Suche zu langsam');
+  assert.ok(POOL.length > 1000);
+});
+
+await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', async () => {
+  const { adaptQuestion, distractors } = await import('../src/shared/pool/suggest.js');
+  const { POOL } = await import('../src/shared/pool/index.js');
+  const { CHOICE_POINTS } = await import('../src/shared/model.js');
+  const find = (fn) => POOL.find(fn);
+  const saul = find((e) => e.q.type === 'standard' && e.q.answer === 'Saul');
+  // gleicher Typ: unverändert, id und Punkte der Editor-Frage bleiben
+  const same = adaptQuestion(saul, 'standard', { points: 300, id: 'q_x' });
+  assert.equal(same.changed, false);
+  assert.equal(same.q.id, 'q_x');
+  assert.equal(same.q.points, 300);
+  assert.equal(same.q.prompt, saul.q.prompt);
+  assert.equal(same.q.poolId, saul.id);
+  assert.notEqual(same.q.prompt, undefined);
+  // Entweder-Oder → Frage & Antwort: richtige Möglichkeit wird zur Antwort
+  const plagen = find((e) => e.q.type === 'choice' && /NICHT dabei/.test(e.q.prompt));
+  const std = adaptQuestion(plagen, 'standard', { points: 200 });
+  assert.equal(std.changed, true);
+  assert.equal(std.q.type, 'standard');
+  const right = plagen.q.choice.options[plagen.q.choice.correct];
+  assert.match(std.q.prompt, /A\) /, '„… NICHT?“ braucht die Möglichkeiten im Text');
+  const letter = std.q.answer.slice(0, 1);
+  assert.equal(std.q.answer, `${letter}) ${right}`);
+  assert.ok(std.q.prompt.includes(`${letter}) ${right}`), 'Buchstabe in der Antwort passt zur Frage');
+  const letters = POOL.filter((e) => e.q.type === 'choice' && /NICHT/.test(e.q.prompt)).map((e) => adaptQuestion(e, 'standard').q.answer.slice(0, 1));
+  assert.ok(new Set(letters).size >= 2, 'richtige Möglichkeit nicht immer A)');
+  const traum = find((e) => e.q.type === 'choice' && /Jakob im Traum/.test(e.q.prompt));
+  assert.equal(adaptQuestion(traum, 'standard').q.prompt, traum.q.prompt);
+  // Frage & Antwort → Entweder-Oder: vier Möglichkeiten, die richtige dabei, keine doppelt
+  const ch = adaptQuestion(saul, 'choice', { points: 100 });
+  assert.equal(ch.q.type, 'choice');
+  assert.equal(ch.q.points, CHOICE_POINTS);
+  assert.equal(ch.q.choice.options.length, 4);
+  assert.equal(ch.q.choice.options[ch.q.choice.correct], 'Saul');
+  assert.equal(new Set(ch.q.choice.options).size, 4);
+  assert.deepEqual(adaptQuestion(saul, 'choice').q.choice, ch.q.choice, 'gleiche Frage → gleiche Möglichkeiten');
+  // Entweder-Oder bleibt Entweder-Oder: richtige Möglichkeit nicht immer vorne
+  const choices = POOL.filter((e) => e.q.type === 'choice' && e.q.choice.options.length === 4).slice(0, 40);
+  const places = choices.map((e) => {
+    const c = adaptQuestion(e, 'choice').q.choice;
+    assert.equal(c.options[c.correct], e.q.choice.options[e.q.choice.correct]);
+    return c.correct;
+  });
+  assert.ok(new Set(places).size >= 3, `richtige Möglichkeit immer an Platz ${[...new Set(places)]}`);
+  // mehrzeilige Antwort → erste Zeile als Möglichkeit, Rest als Erklärung
+  const two = adaptQuestion({ id: 'x/1', kind: 'wissen', tags: [], q: { type: 'standard', prompt: 'Wer?', answer: 'Mose\nweil er es war' } }, 'choice').q;
+  assert.ok(two.choice.options.includes('Mose'));
+  assert.equal(two.answer, 'weil er es war');
+  assert.equal(two.choice.options.length, 4);
+  // Sätze nicht an „1.“ oder „z. B.“ zerreißen
+  const split = adaptQuestion({ id: 'x/2', kind: 'wissen', tags: [], q: { type: 'standard', prompt: 'Er war z. B. Hirte. Wer war der 1. König Israels?', answer: 'Saul' } }, 'reveal').q;
+  assert.deepEqual(split.hints, ['Er war z. B. Hirte.']);
+  assert.equal(split.prompt, 'Wer war der 1. König Israels?');
+  // Zahlen nur genau, Füllwörter mit Umlaut zählen nicht
+  const { searchWords } = await import('../src/shared/pool/suggest.js');
+  assert.deepEqual(searchWords('Über Mose für alle'), ['mose', 'alle']);
+  const { suggestQuestions } = await import('../src/shared/pool/suggest.js');
+  const nums = { id: 'n/1', kind: 'wissen', tags: [], q: { type: 'standard', prompt: '10000 Soldaten', answer: 'x' } };
+  assert.deepEqual(suggestQuestions('1000 Kamele', { pool: [nums] }), []);
+  // Zahlen: Möglichkeiten drumherum mit derselben Einheit
+  const dis = (answer) => distractors({ q: { type: 'standard', answer }, tags: [] });
+  assert.deepEqual(dis('40 Tage'), ['20 Tage', '60 Tage', '80 Tage']);
+  assert.deepEqual(dis('1. Mose'), ['2. Mose', '3. Mose', '4. Mose']);
+  assert.equal(dis('1 Tag').length, 3);
+  assert.equal(dis('0').length, 3);
+  assert.equal(dis('-3 Grad').length, 3);
+  // Hinweise (Wer bin ich?) → eine Frage mit allen Hinweisen
+  const who = find((e) => e.q.type === 'reveal' && /^Wer bin ich/.test(e.q.prompt) && e.q.hints.length >= 3);
+  const wq = adaptQuestion(who, 'standard');
+  assert.ok(who.q.hints.every((hnt) => wq.q.prompt.includes(hnt)));
+  assert.equal(wq.q.answer, who.q.answer);
+  // Hinweise ↔ Emojis: nichts geht verloren
+  assert.ok(adaptQuestion(who, 'emoji').q.notes.includes(who.q.hints[0]));
+  assert.deepEqual(adaptQuestion(find((e) => e.q.type === 'emoji'), 'reveal').q.hints, find((e) => e.q.type === 'emoji').q.hints);
+  // Liedwörter → „Aus welchem Lied stammen diese Worte?“
+  const lied = find((e) => e.kind === 'lied');
+  assert.match(adaptQuestion(lied, 'standard').q.prompt, /^Aus welchem Lied/);
+  // Emoji → Frage mit den Emojis
+  const emo = find((e) => e.q.type === 'emoji');
+  assert.ok(adaptQuestion(emo, 'standard').q.prompt.includes(emo.q.hints[0]));
+  // Frage → Hinweise aufdecken: Sätze werden Hinweise
+  const multi = find((e) => e.q.type === 'standard' && /\.\s+\S.*\?$/.test(e.q.prompt));
+  const rv = adaptQuestion(multi, 'reveal');
+  assert.equal(rv.q.type, 'reveal');
+  assert.ok(rv.q.hints.length >= 1);
+  // Schätzfrage aus Frage mit Zahl
+  const est = adaptQuestion(find((e) => e.q.type === 'estimate'), 'standard');
+  assert.equal(est.q.type, 'standard');
+  assert.equal(adaptQuestion(saul, 'estimate').q.notes.includes('keine Zahl'), true);
+  // Ohrwurm: Hinweis auf die Tondatei
+  assert.match(adaptQuestion(lied, 'audio').q.notes, /Tondatei/);
+  // jede Umwandlung ergibt eine gültige Frage
+  const { normalizeQuiz, createQuiz, createCategory, validateQuiz } = await import('../src/shared/model.js');
+  for (const type of ['standard', 'emoji', 'reveal', 'estimate', 'choice', 'audio', 'blitz']) {
+    for (const e of [saul, plagen, who, emo, lied]) {
+      const quiz = createQuiz('T');
+      const c = createCategory('K');
+      c.questions.push(adaptQuestion(e, type).q);
+      quiz.categories.push(c);
+      const n = normalizeQuiz(quiz);
+      assert.equal(n.categories[0].questions[0].type, type);
+      validateQuiz(n); // darf nicht abstürzen
+    }
+  }
+});
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

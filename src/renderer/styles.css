@@ -446,3 +446,22 @@ strong.good { color: var(--good); }
 }
 .parents-toggle { display: flex; align-items: center; gap: 0.4rem; background: var(--panel-2); border-radius: 8px; padding: 0.5rem 0.8rem; cursor: pointer; }
 .parents-toggle:has(input:checked) { outline: 2px solid var(--accent); }
+
+/* Vorschläge aus dem Fragenpool beim Eintippen */
+.suggest-wrap { position: relative; display: flex; flex-direction: column; }
+.pool-suggest {
+  display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.3rem; padding: 0.4rem;
+  background: var(--panel-2); border: 1px solid var(--accent); border-radius: 8px; max-height: 22rem; overflow-y: auto;
+}
+.pool-suggest[hidden] { display: none; }
+.ps-head { padding: 0.1rem 0.3rem 0.3rem; }
+.ps-row { display: flex; gap: 0.3rem; align-items: stretch; }
+.ps-item {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left;
+  background: var(--bg); border: 1px solid transparent; padding: 0.4rem 0.6rem;
+}
+.ps-item.active, .ps-item:hover:not(:disabled) { border-color: var(--accent); }
+.ps-q, .ps-a, .ps-meta { white-space: normal; overflow-wrap: anywhere; }
+.ps-q { font-weight: 600; }
+.ps-a { color: var(--accent); }
+.ps-keep { white-space: nowrap; font-size: 0.8rem; padding: 0.2rem 0.5rem; }
