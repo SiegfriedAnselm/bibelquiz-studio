@@ -563,7 +563,12 @@ export async function showEditor(root, quizId) {
       items = [];
       cur = -1;
     };
-    const mark = () => box.querySelectorAll('.ps-item').forEach((b, i) => b.classList.toggle('active', i === cur));
+    const mark = () => box.querySelectorAll('.ps-item').forEach((b, i) => {
+      b.classList.toggle('active', i === cur);
+      if (i === cur) b.scrollIntoView({ block: 'nearest' });
+    });
+    // Klicks in die Liste (auch Scrollleiste, Kopfzeile) nehmen dem Feld nicht den Fokus
+    box.addEventListener('mousedown', (e) => e.preventDefault());
 
     function take(s, keepType = false) {
       const { adaptQuestion } = s.mod;
@@ -601,9 +606,7 @@ export async function showEditor(root, quizId) {
         h('div', { class: 'ps-head muted small' }, '💡 Schon im Fragenpool – zum Übernehmen anklicken (Esc schließt)'),
         ...items.map((s, i) => {
           const pq = s.entry.q;
-          const title = String(pq.prompt || '').split('\n').find((l) => l.trim()) || '';
-          const shown = /^(wer bin ich|welche geschichte|welches \S*lied)/i.test(title) && pq.hints?.length
-            ? `${title} ${pq.hints.slice(0, 3).join(' · ')} …` : title;
+          const shown = mod.suggestionTitle(pq);
           const answer = pq.type === 'choice' ? (pq.choice?.options?.[pq.choice.correct ?? 0] || pq.answer) : pq.answer;
           const from = QUESTION_TYPES[pq.type];
           return h('div', { class: 'ps-row' },
@@ -611,7 +614,6 @@ export async function showEditor(root, quizId) {
               class: 'ps-item', type: 'button', role: 'option',
               onmousedown: (e) => e.preventDefault(), // Feld behält den Fokus
               onclick: () => take(s),
-              onmouseenter: () => { cur = i; mark(); },
             },
               h('span', { class: 'ps-q' }, shown),
               h('span', { class: 'ps-a' }, `→ ${String(answer || '').split('\n')[0]}`),
@@ -630,13 +632,21 @@ export async function showEditor(root, quizId) {
       box.hidden = false;
     }
 
+    let blurTimer = null;
     el.addEventListener('input', () => {
       typed = true;
+      clearTimeout(blurTimer);
       clearTimeout(timer);
       timer = setTimeout(search, 180);
     });
-    el.addEventListener('focus', () => { if (typed && el.value.trim()) search(); });
-    el.addEventListener('blur', () => { clearTimeout(timer); setTimeout(hide, 120); });
+    el.addEventListener('focus', () => {
+      clearTimeout(blurTimer);
+      if (typed && el.value.trim()) search();
+    });
+    el.addEventListener('blur', () => {
+      clearTimeout(timer);
+      blurTimer = setTimeout(hide, 120);
+    });
     el.addEventListener('keydown', (e) => {
       if (box.hidden || !items.length) return;
       if (e.key === 'Escape') {

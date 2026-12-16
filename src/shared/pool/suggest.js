@@ -6,17 +6,17 @@
 import { POOL, KINDS } from './index.js';
 import { createQuestion, CHOICE_POINTS, parseNumber, choiceCorrect } from '../model.js';
 
+const clean = (s) => String(s ?? '').trim();
+/** Allgemeine Fragen, bei denen erst die Antwort sagt, worum es geht. */
+const GENERIC = /^(wer bin ich|welche geschichte|welches \S*lied|welcher ort|wer ist gemeint)/i;
+const fold = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
 /** Häufige Wörter, die für die Suche nichts bedeuten. */
 const STOP = new Set(`der die das den dem des ein eine einer einem einen eines und oder aber auch als am an auf aus bei bis
   da dann dass denn du er es ihr ich im in ist sind war waren wird wurde wurden hat hatte haben mit nach nicht noch nur
   so sie sich um von vor wie wo zu zum zur was wer wen wem wessen welche welcher welches welchen welchem wieviel wieviele
   viele hier dort sein seine seiner seinem seinen ihre ihrem ihren ihn ihm man mir mich dir dich uns euch über unter
-  durch für gegen ohne bibel frage antwort heisst hiess genannt gibt gab bin bist`.split(/\s+/).filter(Boolean));
+  durch für gegen ohne bibel frage antwort heisst hiess genannt gibt gab bin bist`.split(/\s+/).filter(Boolean).map((w) => fold(w)));
 
-const clean = (s) => String(s ?? '').trim();
-/** Allgemeine Fragen, bei denen erst die Antwort sagt, worum es geht. */
-const GENERIC = /^(wer bin ich|welche geschichte|welches \S*lied|welcher ort|wer ist gemeint)/i;
-const fold = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
 /** Suchwörter eines Texts (klein, ohne Akzente, ohne Füllwörter). */
 export function searchWords(text) {
   return fold(text).split(/[^\p{L}\p{N}]+/u).filter((w) => w && (w.length > 1 || /\d/.test(w)) && !STOP.has(w));
@@ -45,11 +45,11 @@ function within(a, b, max) {
  */
 function wordScore(typed, word, last) {
   if (typed === word) return 1;
+  if (/\d/.test(typed) || /\d/.test(word)) return 0; // Zahlen nur genau („1000“ ist nicht „10000“)
   const short = Math.min(typed.length, word.length);
   // Wortformen: „Hirte“ ↔ „Hirten“, „Josefs“ ↔ „Josef“
   if (short >= 4 && (word.startsWith(typed) || typed.startsWith(word)) && Math.abs(typed.length - word.length) <= 3) return 0.9;
   if (last && typed.length >= 3 && word.startsWith(typed)) return 0.8;
-  if (/\d/.test(typed) || /\d/.test(word)) return 0; // Zahlen nur genau
   // Tippfehler und Schreibweisen: „Goliat“, „Nebukadnezar“ ↔ „Nebukadnezzar“
   if (short >= 4 && within(typed, word, short >= 8 ? 2 : 1)) return 0.75;
   return 0;
@@ -160,24 +160,25 @@ export function suggestQuestions(text, { type = 'standard', kids = false, exclud
 // ---------------------------------------------------------------- Umwandeln in einen anderen Fragetyp
 
 const sentenceEnd = (s) => (/[?!.…:“")]$/.test(s) ? s : `${s}?`);
+const firstLine = (s) => clean(String(s ?? '').split('\n').find((l) => l.trim()) ?? '');
 /** Antwort-/Kinderfrage-Wörter, die in einer Ein-Wort-Antwort als Person/Ort gelten (für falsche Möglichkeiten). */
 const isName = (s) => /^\p{Lu}[\p{L}-]+(\s\p{Lu}[\p{L}-]+)?$/u.test(clean(s));
 
 /** Falsche Möglichkeiten für Entweder-Oder: Antworten ähnlicher Pool-Fragen (gleiche Art Antwort, gemeinsames Thema). */
 export function distractors(entry, count = 3, pool = POOL) {
   const q = entry.q;
-  const right = clean(q.type === 'choice' ? q.choice.options[q.choice.correct ?? 0] : q.answer.split('\n')[0]);
-  const num = parseNumber(right);
-  if (/^\D{0,12}-?\d[\d.,]*\D{0,15}$/.test(right) && Number.isFinite(num) && num !== 0) {
-    // Zahl: gestaffelt drumherum, Einheit bleibt („40 Tage“ → „20 Tage“, „60 Tage“ …)
-    const unit = right.replace(/-?\d[\d.,]*/, '#');
-    const factors = [0.5, 1.5, 2, 0.75, 3];
+  const right = firstLine(q.type === 'choice' ? q.choice?.options?.[q.choice?.correct ?? 0] : q.answer);
+  const NUM = /-?\d+(?:[.,]\d+)*/; // „1. Mose“ → nur „1“, „2.461“ ganz
+  const num = parseNumber(right.match(NUM)?.[0] ?? '');
+  if (new RegExp(`^\\D{0,12}${NUM.source}\\D{0,15}$`).test(right) && Number.isFinite(num)) {
+    // Zahl: gestaffelt drumherum, Einheit bleibt („40 Tage“ → „20 Tage“, „60 Tage“ …); kleine Zahlen: Nachbarn
+    const unit = right.replace(NUM, '#');
+    const values = [0.5, 1.5, 2, 0.75, 3].map((f) => Math.round(num * f)).concat([1, 2, 3, -1, 4, 5].map((d) => num + d));
     const out = [];
-    for (const f of factors) {
-      let v = Math.round(num * f);
-      if (v === num) v = num + (f < 1 ? -1 : 1);
+    for (const v of values) {
+      if (v === num || (num >= 0 && v < (num >= 1 ? 1 : 0))) continue;
       const t = unit.replace('#', String(v));
-      if (v > 0 && !out.includes(t) && t !== right) out.push(t);
+      if (!out.includes(t) && t !== right) out.push(t);
       if (out.length >= count) break;
     }
     return out;
@@ -261,8 +262,11 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
       const opts = src.choice.options.map(clean);
       // „Welche … stimmt NICHT?“ geht nur mit den Möglichkeiten
       const needsOptions = /\bnicht\b|welche (angabe|aussage)|stimmt/i.test(prompt);
-      q.prompt = needsOptions ? `${prompt}\n${opts.map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join('\n')}` : prompt;
-      q.answer = answer;
+      // Reihenfolge mischen, sonst wäre im Pool fast immer A) richtig
+      const mixed = placeRight(entry, answer, opts.filter((o, i) => i !== (src.choice.correct ?? 0))).options;
+      q.prompt = needsOptions ? `${prompt}\n${mixed.map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join('\n')}` : prompt;
+      if (needsOptions) q.answer = `${String.fromCharCode(65 + mixed.indexOf(answer))}) ${answer}`;
+      if (!needsOptions) q.answer = answer;
       if (clean(src.answer) && clean(src.answer) !== answer) notes.push(`Erklärung: ${clean(src.answer)}`);
       note = needsOptions ? 'Entweder-Oder → Frage mit den Möglichkeiten im Text' : 'Entweder-Oder → offene Frage';
     } else if (src.type === 'reveal' || src.type === 'emoji') {
@@ -285,14 +289,15 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
     q.points = CHOICE_POINTS;
     q.othersCanAnswer = false;
     const wrong = distractors(entry, 3, pool);
-    q.choice = wrong.length ? placeRight(entry, answer, wrong) : { options: [answer, '', '', ''], correct: 0 };
+    // mehrzeilige Antwort: erste Zeile ist die Möglichkeit, der Rest die Erklärung
+    const right = src.type === 'choice' ? answer : firstLine(answer);
+    q.choice = placeRight(entry, right, [...wrong, '', '', ''].slice(0, 3)); // immer vier Felder, fehlende leer
     if (src.type === 'reveal' || src.type === 'emoji') {
       q.prompt = `${sentenceEnd(genericPrompt || !prompt ? (src.type === 'emoji' ? 'Welche Geschichte zeigen diese Emojis?' : 'Wer oder was ist gemeint?') : prompt)}\n${hints.join(src.type === 'emoji' ? '  ' : '\n')}`;
     } else {
       q.prompt = prompt;
     }
-    q.answer = '';
-    if (clean(src.answer) && clean(src.answer) !== answer) q.answer = clean(src.answer);
+    q.answer = src.type === 'choice' ? (clean(src.answer) !== answer ? clean(src.answer) : '') : clean(answer.slice(answer.indexOf(right) + right.length));
     notes.push(wrong.length >= 3 ? 'Falsche Möglichkeiten automatisch aus dem Fragenpool gewählt – bitte prüfen.'
       : 'Bitte noch falsche Möglichkeiten eintragen.');
     note = 'falsche Möglichkeiten ergänzt';
@@ -308,13 +313,15 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
       }
     } else if (type === 'reveal') {
       // Frage in Sätze teilen: jeder Satz ein Hinweis
-      const lines = prompt.split(/(?<=[.!;:])\s+|\n+/).map(clean).filter(Boolean);
+      const lines = prompt.split(/(?<=[^\s\d.]{2}[.!;:])\s+(?=[\p{Lu}„“"])|\n+/u).map(clean).filter(Boolean);
       q.hints = lines.length > 1 ? lines.slice(0, -1) : [];
       q.prompt = lines.length > 1 ? lines[lines.length - 1] : prompt;
       if (!q.hints.length) notes.push('Hinweise eintragen (eine Zeile pro Hinweis).');
+      if (src.type === 'choice') notes.push(`Möglichkeiten im Fragenpool: ${src.choice.options.join(' · ')}`);
     } else {
       q.prompt = prompt;
       notes.push('Emojis eintragen (eine Zeile pro Schritt).');
+      if (src.type === 'choice') notes.push(`Möglichkeiten im Fragenpool: ${src.choice.options.join(' · ')}`);
     }
     note = 'Hinweise bitte prüfen';
   } else if (type === 'audio') {
@@ -322,12 +329,24 @@ export function adaptQuestion(entry, type, { points = 100, id, pool = POOL } = {
     q.answer = answer;
     q.othersCanAnswer = true;
     notes.push('Tondatei (kurzer Ausschnitt) hochladen.');
+    if (prompt && !/^welches lied ist das/i.test(prompt)) notes.push(`Frage im Fragenpool: ${prompt}`);
+    if (hints.length) notes.push(`Hinweise im Fragenpool: ${hints.join(' · ')}`);
     note = 'Tondatei fehlt noch';
   } else {
     // Blitzrunde: Frage als erste Einzelfrage
-    q.blitz = { seconds: null, pointsPerCorrect: 50, items: [{ q: prompt, a: answer }] };
+    // wie als Frage & Antwort (mit Hinweisen bzw. Möglichkeiten), aber in einer Zeile
+    const one = adaptQuestion(entry, 'standard', { pool }).q;
+    q.blitz = { seconds: null, pointsPerCorrect: 50, items: [{ q: one.prompt.replace(/\n+/g, ' · '), a: one.answer.replace(/\n+/g, ' ') }] };
     note = 'als erste Blitzfrage';
   }
   q.notes = notes.join('\n');
   return { q, changed: true, note };
+}
+
+/** Kurzer Text für die Vorschlagsliste: die Frage, bei allgemeinen Fragen mit den ersten Hinweisen, sonst die Emojis. */
+export function suggestionTitle(q) {
+  const title = firstLine(q.prompt);
+  const hints = (q.hints || []).map(clean).filter(Boolean);
+  if (!title) return hints.join(' ');
+  return GENERIC.test(title) && hints.length ? `${title} ${hints.slice(0, 3).join(' · ')}${hints.length > 3 ? ' …' : ''}` : title;
 }

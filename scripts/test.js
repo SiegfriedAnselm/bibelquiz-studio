@@ -4355,8 +4355,13 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
   const std = adaptQuestion(plagen, 'standard', { points: 200 });
   assert.equal(std.changed, true);
   assert.equal(std.q.type, 'standard');
-  assert.equal(std.q.answer, plagen.q.choice.options[plagen.q.choice.correct]);
+  const right = plagen.q.choice.options[plagen.q.choice.correct];
   assert.match(std.q.prompt, /A\) /, '„… NICHT?“ braucht die Möglichkeiten im Text');
+  const letter = std.q.answer.slice(0, 1);
+  assert.equal(std.q.answer, `${letter}) ${right}`);
+  assert.ok(std.q.prompt.includes(`${letter}) ${right}`), 'Buchstabe in der Antwort passt zur Frage');
+  const letters = POOL.filter((e) => e.q.type === 'choice' && /NICHT/.test(e.q.prompt)).map((e) => adaptQuestion(e, 'standard').q.answer.slice(0, 1));
+  assert.ok(new Set(letters).size >= 2, 'richtige Möglichkeit nicht immer A)');
   const traum = find((e) => e.q.type === 'choice' && /Jakob im Traum/.test(e.q.prompt));
   assert.equal(adaptQuestion(traum, 'standard').q.prompt, traum.q.prompt);
   // Frage & Antwort → Entweder-Oder: vier Möglichkeiten, die richtige dabei, keine doppelt
@@ -4375,8 +4380,28 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
     return c.correct;
   });
   assert.ok(new Set(places).size >= 3, `richtige Möglichkeit immer an Platz ${[...new Set(places)]}`);
+  // mehrzeilige Antwort → erste Zeile als Möglichkeit, Rest als Erklärung
+  const two = adaptQuestion({ id: 'x/1', kind: 'wissen', tags: [], q: { type: 'standard', prompt: 'Wer?', answer: 'Mose\nweil er es war' } }, 'choice').q;
+  assert.ok(two.choice.options.includes('Mose'));
+  assert.equal(two.answer, 'weil er es war');
+  assert.equal(two.choice.options.length, 4);
+  // Sätze nicht an „1.“ oder „z. B.“ zerreißen
+  const split = adaptQuestion({ id: 'x/2', kind: 'wissen', tags: [], q: { type: 'standard', prompt: 'Er war z. B. Hirte. Wer war der 1. König Israels?', answer: 'Saul' } }, 'reveal').q;
+  assert.deepEqual(split.hints, ['Er war z. B. Hirte.']);
+  assert.equal(split.prompt, 'Wer war der 1. König Israels?');
+  // Zahlen nur genau, Füllwörter mit Umlaut zählen nicht
+  const { searchWords } = await import('../src/shared/pool/suggest.js');
+  assert.deepEqual(searchWords('Über Mose für alle'), ['mose', 'alle']);
+  const { suggestQuestions } = await import('../src/shared/pool/suggest.js');
+  const nums = { id: 'n/1', kind: 'wissen', tags: [], q: { type: 'standard', prompt: '10000 Soldaten', answer: 'x' } };
+  assert.deepEqual(suggestQuestions('1000 Kamele', { pool: [nums] }), []);
   // Zahlen: Möglichkeiten drumherum mit derselben Einheit
-  assert.deepEqual(distractors({ q: { type: 'standard', answer: '40 Tage' }, tags: [] }), ['20 Tage', '60 Tage', '80 Tage']);
+  const dis = (answer) => distractors({ q: { type: 'standard', answer }, tags: [] });
+  assert.deepEqual(dis('40 Tage'), ['20 Tage', '60 Tage', '80 Tage']);
+  assert.deepEqual(dis('1. Mose'), ['2. Mose', '3. Mose', '4. Mose']);
+  assert.equal(dis('1 Tag').length, 3);
+  assert.equal(dis('0').length, 3);
+  assert.equal(dis('-3 Grad').length, 3);
   // Hinweise (Wer bin ich?) → eine Frage mit allen Hinweisen
   const who = find((e) => e.q.type === 'reveal' && /^Wer bin ich/.test(e.q.prompt) && e.q.hints.length >= 3);
   const wq = adaptQuestion(who, 'standard');
