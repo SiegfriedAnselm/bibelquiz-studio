@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { boardLabel, choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
+import { boardLabel, choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints, blitzStackStart, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -49,6 +49,7 @@ export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, in
     teams: list,
     turnTeamId: (list[startTeam] || list[0])?.id || null,
     played: {},
+    blitzPos: blitzStackStart(quiz), // nächste Frage im Blitz-Stapel
     log: [],
     current: null,
     timer: null,
@@ -497,6 +498,7 @@ export class GameEngine {
     game.turnSeconds = turnSecondsOf(game.turnSeconds);
     game.showJoin = Boolean(game.showJoin);
     game.pause = Boolean(game.pause);
+    if (!Number.isInteger(game.blitzPos)) game.blitzPos = blitzStackStart(quiz);
     // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
     if (game.timer && !(Date.now() < game.timer.endsAt)) game.timer = null;
     // ⏳ Die Zeit des wählenden Teams ist dabei verloren gegangen → die anderen dürfen buzzern
@@ -554,7 +556,7 @@ export class GameEngine {
     }
     if (isJoker(this.game, qid)) this.sound.playJingle('joker');
     if (found.q.type === 'blitz') {
-      this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
+      this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q), start: this.game.blitzPos || 0 };
     }
     this.game.timer = null;
     this.changed();
@@ -671,6 +673,8 @@ export class GameEngine {
     const found = this.currentQuestion;
     const done = cur.phase === 'answer' || (found?.q.type === 'blitz' && cur.phase !== 'intro' && cur.phase !== 'ready');
     const wasPlayed = Boolean(this.game.played[cur.qid]);
+    // Blitzrunde mitten im Countdown abgebrochen: gelesene Fragen trotzdem verbrauchen
+    if (cur.phase === 'running' && cur.blitz) this.useBlitzStack();
     if (done) {
       this.game.played[cur.qid] = true;
       if (!wasPlayed) this.advanceTurn();
@@ -1467,7 +1471,7 @@ export class GameEngine {
   blitzAnswer(correct) {
     const cur = this.game.current;
     if (cur?.phase !== 'running') return;
-    const items = this.currentQuestion.q.blitz?.items || [];
+    const items = blitzRoundItems(this.quiz, this.currentQuestion.q, cur.blitz.start);
     cur.blitz.results.push(correct);
     if (correct) cur.blitz.correct += 1;
     cur.blitz.index += 1;
@@ -1488,8 +1492,29 @@ export class GameEngine {
     if (cur?.phase !== 'running') return;
     cur.phase = 'result';
     cur.blitz.endsAt = Date.now();
+    this.useBlitzStack();
     this.sound.playEffect(this.quiz.settings.sounds.stop);
     this.changed();
+  }
+
+  /**
+   * Blitz-Stapel weiterschieben: Die nächste Runde beginnt nach der letzten gelesenen Frage. Eine angefangene Frage
+   * (Zeit abgelaufen, bevor sie bewertet war) wird übersprungen. Der Stand kommt ins Quiz, damit ein neues Spiel dort weitermacht.
+   */
+  useBlitzStack() {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    if (!cur?.blitz || !usesBlitzStack(this.quiz, q)) return;
+    const total = this.quiz.blitzStack.items.length;
+    const used = Math.min(total, cur.blitz.index + (cur.blitz.index < total ? 1 : 0));
+    cur.blitz.used = used;
+    this.game.blitzPos = ((cur.blitz.start || 0) + used) % total;
+    this.quiz.blitzStack.next = this.game.blitzPos;
+    const save = globalThis.window?.studio?.saveQuiz;
+    if (!save) return;
+    Promise.resolve(save(this.quiz)).then((saved) => {
+      if (saved?.updatedAt) this.quiz.updatedAt = saved.updatedAt;
+    }).catch(() => {});
   }
 
   /** Blitzrunden-Ergebnis von Hand korrigieren (+1/-1). */

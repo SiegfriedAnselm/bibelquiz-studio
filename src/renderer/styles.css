@@ -302,6 +302,7 @@ input[type='number'] { font: inherit; color: var(--text); background: var(--bg);
 .media-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .media-field audio { height: 2.2rem; max-width: 100%; }
 .thumb { max-height: 90px; max-width: 160px; border-radius: 6px; background: #000; }
+.blitz-stack summary { cursor: pointer; font-weight: 700; }
 .blitz-rows { display: flex; flex-direction: column; gap: 0.35rem; }
 .blitz-row { display: flex; align-items: center; gap: 0.35rem; }
 .blitz-row .num { width: 1.6rem; text-align: right; }

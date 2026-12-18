@@ -1,6 +1,6 @@
 // Druckbarer Moderations-Spickzettel: reines HTML-Generator-Modul (läuft in Node und Browser).
 // Alle Benutzereingaben werden strikt HTML-escaped (XSS-sicher).
-import { QUESTION_TYPES, boardLabel, choiceLetter, answerText, categoryDescription, passageRef } from './model.js';
+import { QUESTION_TYPES, boardLabel, choiceLetter, answerText, categoryDescription, passageRef, usesBlitzStack, blitzStackStart } from './model.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -13,14 +13,28 @@ function nl2br(value) {
   return escapeHtml(value).replace(/\r?\n/g, '<br>');
 }
 
-function renderBlitzCard(q, isKids) {
+function blitzRows(items) {
+  return items.map((it, i) =>
+    `<tr><td class="num">${i + 1}.</td><td class="bq">${nl2br(it.q)}</td><td class="ba"><strong>${nl2br(it.a)}</strong></td></tr>`,
+  ).join('');
+}
+
+function renderBlitzCard(q, isKids, quiz) {
   const items = q.blitz?.items || [];
   const sec = Number(q.blitz?.seconds) || 30;
   const ppc = Number(q.blitz?.pointsPerCorrect) || 0;
+  if (usesBlitzStack(quiz, q)) {
+    return `<article class="q-card">
+  <div class="q-meta">
+    <span class="pts">${escapeHtml(boardLabel(q))}</span>
+    <span class="type">⚡ Blitzrunde${isKids ? ' · 🧒 Kinderfrage' : ''}</span>
+    <span class="sub">${sec} s · ${ppc} Punkte/richtig · Fragen aus dem Blitz-Stapel (am Ende)</span>
+  </div>
+  ${q.notes ? `<div class="q-notes"><strong>Notiz:</strong> ${nl2br(q.notes)}</div>` : ''}
+</article>`;
+  }
   const rows = items.length
-    ? items.map((it, i) =>
-        `<tr><td class="num">${i + 1}.</td><td class="bq">${nl2br(it.q)}</td><td class="ba"><strong>${nl2br(it.a)}</strong></td></tr>`,
-      ).join('')
+    ? blitzRows(items)
     : '<tr><td colspan="3" class="muted">Keine Blitzfragen hinterlegt – frei stellen.</td></tr>';
   return `<article class="q-card blitz">
   <div class="q-meta">
@@ -36,8 +50,8 @@ function renderBlitzCard(q, isKids) {
 </article>`;
 }
 
-function renderQuestionCard(q, isKids) {
-  if (q.type === 'blitz') return renderBlitzCard(q, isKids);
+function renderQuestionCard(q, isKids, quiz) {
+  if (q.type === 'blitz') return renderBlitzCard(q, isKids, quiz);
   const typeInfo = QUESTION_TYPES[q.type] || { icon: '', label: q.type || 'Frage' };
   const hints = Array.isArray(q.hints) ? q.hints.filter((t) => String(t ?? '').trim()) : [];
   const extra = Array.isArray(q.extraHints) ? q.extraHints.filter((t) => String(t ?? '').trim()) : [];
@@ -114,10 +128,10 @@ export function renderCheatSheetHtml(quiz, { date = new Date() } = {}) {
 
   const sections = categories.map((cat, ci) => {
     const desc = categoryDescription(cat);
-    const qs = (cat.questions || []).map((q) => renderQuestionCard(q, false)).join('\n');
+    const qs = (cat.questions || []).map((q) => renderQuestionCard(q, false, quiz)).join('\n');
     const kids = (cat.kidsQuestions || []).length
       ? `<div class="kids-section"><h3 class="kids-head">🧒 Kinderfragen – ${escapeHtml(cat.name)}</h3>${
-          cat.kidsQuestions.map((q) => renderQuestionCard(q, true)).join('\n')
+          cat.kidsQuestions.map((q) => renderQuestionCard(q, true, quiz)).join('\n')
         }</div>`
       : '';
     return `<section class="cat">
@@ -130,6 +144,24 @@ export function renderCheatSheetHtml(quiz, { date = new Date() } = {}) {
   ${kids}
 </section>`;
   }).join('\n');
+
+  // Gemeinsamer Blitz-Stapel nur einmal (die Runden machen der Reihe nach weiter)
+  const stack = quiz?.blitzStack?.items || [];
+  const usedStack = categories.some((c) => [...(c.questions || []), ...(c.kidsQuestions || [])].some((q) => usesBlitzStack(quiz, q)));
+  const start = blitzStackStart(quiz);
+  const stackHtml = usedStack
+    ? `<section class="cat">
+  <div class="cat-head"><h2>⚡ Blitz-Stapel</h2></div>
+  <p class="cat-desc">${stack.length} Fragen für alle Blitzrunden. Jede Runde macht dort weiter, wo die vorige aufgehört hat${
+      start ? ` – das nächste Spiel beginnt bei Frage ${start + 1}` : ''}.</p>
+  <article class="q-card blitz">
+  <table class="blitz-table">
+    <thead><tr><th class="num">#</th><th>Frage</th><th>Antwort</th></tr></thead>
+    <tbody>${blitzRows(stack)}</tbody>
+  </table>
+  </article>
+</section>`
+    : '';
 
   const summary = `${categories.length} ${categories.length === 1 ? 'Kategorie' : 'Kategorien'} · ${qCount} ${qCount === 1 ? 'Frage' : 'Fragen'}${
     kidsCount ? ` + ${kidsCount} ${kidsCount === 1 ? 'Kinderfrage' : 'Kinderfragen'}` : ''
@@ -207,6 +239,7 @@ export function renderCheatSheetHtml(quiz, { date = new Date() } = {}) {
   <div class="meta">${escapeHtml(summary)} · Stand: ${escapeHtml(dateStr)}</div>
 </header>
 ${sections || '<p class="muted">Dieses Quiz enthält noch keine Kategorien.</p>'}
+${stackHtml}
 </body>
 </html>`;
 }

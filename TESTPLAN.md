@@ -32,7 +32,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
    - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
    - [ ] Jede Kategorie hat alle fünf Felder 100–500 (auch Entweder-Oder; Blitzrunde ⚡ 1–5) und genau 2 Kinderfragen (außer Blitzrunde).
-   - [ ] Jede Blitzrunde ⚡ 1–5 hat 25 Fragen. Keine zwei Kategorien haben fast dieselbe Farbe (z. B. zwei Orangetöne).
+   - [ ] Die Blitzfelder ⚡ 1–5 haben keine eigenen Fragen; unter Einstellungen steht ein ⚡ Blitz-Stapel mit 120 gemischten Fragen. Keine zwei Kategorien haben fast dieselbe Farbe (z. B. zwei Orangetöne).
    - [ ] Thema *Passion & Ostern* (Vorschlag antippen): Die Themen-Kategorie heißt „Passion & Ostern“ (nicht doppelt).
    - [ ] **Mit KI:** Haken „Fehlende Fragen von der KI schreiben lassen“, Schlüssel eintragen, Thema *Hirten*, 4 zum Thema, 8 insgesamt:
      Nach etwa einer Minute steht ein volles Quiz da, 4 Kategorien zum Thema; die Meldung nennt die Zahl der KI-Fragen,
@@ -99,6 +99,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] **Schätzfrage** (Weihnachtsquiz, Kategorie „Schätzen“): Tipps der Teams in der Moderation eintragen. Sieht der Beamer nur, *wer* getippt hat?
      „Fertig – Antwort zeigen“: Erscheint der Zahlenstrahl, fährt die Lösung ein, leuchtet der nächste Tipp und bekommt er automatisch die Punkte?
 8. [ ] **Blitzrunde komplett:** Team wählen, Countdown, Enter (richtig) / N (weiter). Kommen nach Ablauf die Punkte richtig an?
+   - [ ] Nach Ablauf (oder Stopp) stehen auf dem Beamer unter den Punkten die gelesenen Fragen mit Lösung, richtige grün, falsche rot – vorher nicht.
+   - [ ] Erzeugtes Quiz: Runde 1 bis Frage 6 spielen, Zeit ablaufen lassen. Die nächste Blitzrunde beginnt bei Frage 8 (Frage 7 war angefangen und wird übersprungen).
+   - [ ] Spiel beenden, neues Spiel mit demselben Quiz: Die Blitzrunde macht beim gespeicherten Stand weiter. Steht der Stand über der Hälfte (z. B. Frage 65 von 120), beginnt sie bei Frage 1.
 9. [ ] **Kindermodus:** Erscheint die Kinderzeile am Brett? Kann jedes Team sie wählen?
    Kinderfrage (100) öffnen, **👪 Eltern raten mit** anhaken: Zeigt der Beamer „Eltern raten mit“ und 75 Punkte? ✔ Richtig bucht 75? Danach lässt sich der Haken nicht mehr ändern.
 9b. [ ] **Beamer-Bild:** Fenster auf ein Nicht-16:9-Format ziehen (z. B. hoch und schmal): Bleibt das Bild 16:9 mit schwarzen Rändern? Weihnachtsquiz, Entweder-Oder 300 (Matthäus 2) bei Frage und Auflösung: Passen alle vier Kacheln, die Antwort und das Team-Ergebnis aufs Bild, ohne sich zu überlappen?
