@@ -139,8 +139,15 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   const offBeamerKey = window.studio.onBeamerKey((k) => handleKey(engine, k, hooks));
   const offBeamerClosed = window.studio.onBeamerClosed(() => { beamerOpen = false; update(); });
   // Handys: Buzzer und eingeloggte Antworten kommen hier an; die Antwort geht ans Handy zurück
-  const offPhoneAction = window.studio.onPhoneAction((msg) =>
-    msg.type === 'buzz' ? engine.phoneBuzz(msg.teamId) : engine.phoneAnswer(msg.teamId, msg.text));
+  const offPhoneAction = window.studio.onPhoneAction((msg) => {
+    if (msg.type === 'pick') {
+      // 📱 Team wählt am Handy: Feld öffnen wie mit einem Klick am Brett
+      const res = engine.phonePick(msg.teamId, msg.qid);
+      if (res.ok) selected = msg.qid;
+      return res;
+    }
+    return msg.type === 'buzz' ? engine.phoneBuzz(msg.teamId) : engine.phoneAnswer(msg.teamId, msg.text);
+  });
   const offPhoneClients = window.studio.onPhoneClients((payload) => {
     if (phone) {
       if (payload && typeof payload === 'object' && 'counts' in payload) {
@@ -829,6 +836,11 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
             update();
           },
         }, locked ? '🔒 Team-Wechsel gesperrt' : '🔓 Team-Wechsel frei'),
+        h('button', {
+          class: game.phonePick ? 'on' : '',
+          title: 'Das Team, das an der Reihe ist, sucht Kategorie und Punkte selbst am Handy aus',
+          onclick: () => engine.setPhonePick(!game.phonePick),
+        }, game.phonePick ? '🎯 Team wählt am Handy: an' : '🎯 Team wählt am Handy: aus'),
         h('button', {
           onclick: async () => {
             const ok = await choose('Handys ausschalten?', 'Handys für die nächsten Fragen ausschalten?', [

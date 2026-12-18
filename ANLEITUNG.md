@@ -308,6 +308,11 @@ Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspie
 Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys, Entweder-Oder mit „jede richtige zählt“.
 Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
 
+**🎯 Team wählt am Handy:** Beim Spielstart unter **📱 Handys als Buzzer** zusätzlich **🎯 Das Team, das dran ist, wählt Kategorie und Punkte selbst am Handy** anhaken (im Spiel im Kasten **📱 Handys** mit **🎯 Team wählt am Handy: an/aus**).
+Dann bekommt das Team, das an der Reihe ist, am Brett auf seinen Handys alle Kategorien, in denen noch Fragen frei sind. Nach dem Antippen einer Kategorie erscheinen deren freie Punktwerte; erstes Antippen markiert, zweites nimmt die Frage.
+Die Frage öffnet sich dann am Laptop genau so, als hättest du aufs Feld geklickt – ab da geht alles weiter wie gewohnt (Frage zeigen, Buzzer oder Eintippen, Timer usw.). Die anderen Teams sehen „… sucht die nächste Frage aus“, am Beamer steht „… wählt am Handy 📱“.
+Du kannst trotzdem jederzeit selbst ein Feld anklicken. Kinderfragen erscheinen nur, wenn sie im Spiel sind; Jokerfelder bleiben geheim.
+
 **⏱ Timer mit Handys:** Startest du während einer Frage den **⏱ Timer** (Taste **T**), sehen die Handys oben einen schmalen Balken, der in 30 Sekunden leer läuft (gleichzeitig mit dem Countdown am Beamer, in den letzten 5 Sekunden rot).
 Ist die Zeit um, ist die Frage zu: Buzzer und Eingabefelder sind gesperrt, die Handys zeigen „⏱ Zeit abgelaufen“. Was vorher gebuzzert oder eingeloggt wurde, zählt; wer nichts abgeschickt hat, geht leer aus.
 Auch späte Eingaben, die noch unterwegs waren, werden abgewiesen. Den Timer auszuschalten öffnet die Frage nicht wieder; ein neuer Start gibt neue Zeit. Bei der nächsten Frage ist alles wieder offen. Ohne Timer läuft alles wie bisher.
