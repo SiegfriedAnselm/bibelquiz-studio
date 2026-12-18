@@ -17,7 +17,7 @@ export const KEY_HELP = [
   ['S', 'Punktestand ein/aus'],
   ['K', 'Kategorien-Intro ein/aus (dort: Leertaste = nächste Kategorie)'],
   ['G', 'Siegerehrung ein/aus (dort: Leertaste = nächster Platz)'],
-  ['T', 'Timer starten/stoppen'],
+  ['T', 'Timer starten/stoppen (am Brett: Länge einstellen)'],
   ['P', 'Ohrwurm: Ausschnitt wiederholen'],
   ['L', 'Lied zur Auflösung abspielen (ab Startstelle) / stoppen'],
   ['B', 'Nach der Auflösung: Noten bzw. Bibelstelle ein/aus'],
@@ -145,7 +145,8 @@ export function handleKey(engine, k, hooks = {}) {
       engine.toggleFinale();
       return true;
     case 'KeyT':
-      engine.toggleTimer();
+      if (onBoard && hooks.timerMenu) hooks.timerMenu(); // am Brett: Regler für die Timer-Länge
+      else engine.toggleTimer();
       return true;
     case 'KeyP':
       engine.replayAudio();

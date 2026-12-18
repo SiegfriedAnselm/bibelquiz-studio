@@ -307,8 +307,9 @@ Es gibt zwei Arten, wie die Teams antworten:
   Das ist nur ein Vorschlag: **Du entscheidest**. Antippen schaltet richtig/falsch um, erst beim Auflösen gibt es Punkte.
   - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
   - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.
-    Hat die Frage mehrere Hinweise (Emoji, Hinweise, Audio-Ausschnitte), gibt es **gestaffelte Punkte**: Wer bis zum 1. Hinweis einloggt, bekommt die vollen Punkte,
-    jeder weitere Hinweis kostet ein Viertel – bei 400 Punkten also 400 / 300 / 200 / 100. Weniger als ein Viertel gibt es nie. Die Moderation zeigt bei jeder angekreuzten Antwort, wie viel sie bringt.
+    Hat die Frage mehrere Hinweise (Emoji, Hinweise, Audio-Ausschnitte), gibt es **gestaffelte Punkte – je früher, desto mehr**: Wer schon nach dem 1. Hinweis richtig einloggt, bekommt **150 %**,
+    nach dem letzten Hinweis gibt es die normalen **100 %**, dazwischen gleichmäßig weniger (bei 3 Hinweisen und 400 Punkten also 600 / 500 / 400; auf 10 gerundet).
+    Es zählt nur, nach welchem Hinweis eingeloggt wurde, nicht die Sekunde: Wer beim selben Hinweis richtig liegt, bekommt gleich viel. Die Staffel gibt es nur bei „jede richtige zählt“, nicht bei Buzzer, „erste richtige“ oder „Wählendes Team zuerst“. Die Moderation zeigt bei jeder angekreuzten Antwort, wie viel sie bringt.
   - Schätzfrage: Der **nächste Tipp** gewinnt. Die Tipps landen automatisch im Zahlenstrahl.
 
   Nach der Auflösung zeigt der Beamer alle Antworten mit ✔/✘ und dem Sieger 🏆.
@@ -322,13 +323,18 @@ Dann bekommt das Team, das an der Reihe ist, am Brett auf seinen Handys alle Kat
 Die Frage öffnet sich dann am Laptop genau so, als hättest du aufs Feld geklickt – ab da geht alles weiter wie gewohnt (Frage zeigen, Buzzer oder Eintippen, Timer usw.). Die anderen Teams sehen „… sucht die nächste Frage aus“, am Beamer steht „… wählt am Handy 📱“.
 Du kannst trotzdem jederzeit selbst ein Feld anklicken. Kinderfragen erscheinen nur, wenn sie im Spiel sind; Jokerfelder bleiben geheim.
 
-**⏳ Wählendes Team antwortet zuerst:** Beim Spielstart unter **📱 Handys als Buzzer** **⏳ Das wählende Team antwortet zuerst** anhaken und die Zeit eintragen (Standard 45 Sekunden; im Spiel im Kasten **📱 Handys** mit **⏳ Wählendes Team zuerst: an/aus** und **−5 / +5**, gilt ab der nächsten Frage).
-Dann steht bei jeder Frage, bei der sonst nur ein Team punktet (Buzzer und „erste richtige“, also auch Emojis, Lieder und Hinweisfragen), das Team, das gewählt hat, schon vorne und antwortet laut. Sobald du die Frage zeigst, läuft der **⏱ Timer** von selbst (Balken auf den Handys, Countdown am Beamer).
-Die anderen Teams sehen „… antwortet zuerst“ und können noch nicht buzzern. Bewertest du das Team mit **✘ Falsch**, geht der Timer aus und die anderen dürfen buzzern. Ist die Zeit um, dürfen die anderen ebenfalls buzzern; das wählende Team bleibt aber vorne, bis du es bewertet hast (so zählt auch eine Antwort in letzter Sekunde). Mit **✔ Richtig** bekommt es die Punkte, der Timer geht aus.
-Schätzfragen, Entweder-Oder mit „jede richtige zählt“ und „Alle Teams“ laufen wie gewohnt (alle tippen ein); auch dort startet der Timer sofort, danach ist die Frage zu. Stellst du eine Frage in der Moderation auf **✍ Erste richtige** um, tippen wieder alle ein. Kinderfragen, Blitzrunden und Fragen ohne Handys laufen ohne automatischen Timer.
-Drückst du während der Zeit des wählenden Teams **T**, geht der Timer aus und die anderen dürfen sofort buzzern.
+**⏳ Wählendes Team antwortet zuerst:** Beim Spielstart unter **📱 Handys als Buzzer** **⏳ Das wählende Team antwortet zuerst** anhaken (Grundeinstellung; im Spiel im Kasten **📱 Handys** mit **⏳ Wählendes Team zuerst: an/aus**, gilt ab der nächsten Frage).
+**Pro Frage entscheidest du trotzdem selbst:** Im Kasten der offenen Frage gibt es die Knöpfe **⏳ Wählendes Team zuerst / 🔔 Buzzer / ✍ Erste richtige / ✍ Jede richtige / Ohne Handys**. Die Grundeinstellung ist vorgewählt; umstellen geht, bis jemand gebuzzert oder eingeloggt hat. „Zuerst“ gibt es bei allen Fragen außer Schätzfragen und Blitzrunden (bei Kinderfragen nur, wenn du es selbst wählst).
+So läuft „zuerst“: Nur das Team, das gewählt hat, antwortet **am Handy** – es tippt seine Antwort ein, bei Entweder-Oder tippt es eine Möglichkeit an. **Die Möglichkeiten stehen dann zuerst nur auf seinem Handy**, nicht am Beamer und nicht bei den anderen. Die anderen Teams sehen „… antwortet zuerst“.
+Sobald die Frage ganz zu sehen ist, läuft der **⏱ Timer** von selbst (Balken auf den Handys, Countdown am Beamer). Hat das Team abgegeben, **hört der Timer still auf** – kein Ton. In der Moderation siehst du seine Antwort („erkannt“ oder „bitte prüfen“).
+**✔ Richtig – auflösen** (J oder Weiter, wenn die Antwort erkannt wurde): Punkte für das Team, am Beamer kommt die Lösung. **✘ Falsch – alle anderen dürfen** (N): Am Beamer erscheinen die Möglichkeiten, alle anderen Handys werden frei, der Timer startet neu. Die Antwort des ersten Teams bleibt geheim – die anderen haben genau dieselben Möglichkeiten. Danach gilt wieder, was die Frage sonst hat (Entweder-Oder: jede richtige zählt, sonst die erste richtige). Aus Versehen Falsch gedrückt? **↺ Doch nicht falsch** macht das wählende Team wieder allein dran. Eine **nicht erkannte** Antwort (z. B. Tippfehler) wertet „Weiter“ nicht von selbst – dann bitte Richtig oder Falsch drücken.
+Ist die Zeit des Teams um, ohne dass es etwas abgegeben hat, kommt der Stoppton; mit **✘ Falsch** gibst du die Frage dann für die anderen frei.
+**Wann startet der Timer von selbst?** Bei normalen Fragen, sobald du die Frage zeigst; bei Entweder-Oder, sobald die Möglichkeiten zu sehen sind (am Handy des wählenden Teams). Bei Emojis und Hinweisfragen („Wer bin ich?“) erst mit dem **letzten** Hinweis, beim Ohrwurm/Lied erraten erst, wenn der **letzte Ausschnitt** zu Ende gespielt ist. Von selbst läuft er nur mit der Grundeinstellung „zuerst“ oder wenn die Frage auf „zuerst“ steht; Kinderfragen (ohne „zuerst“), Blitzrunden und Fragen ohne Handys laufen ohne automatischen Timer. Mit **T** kannst du ihn jederzeit selbst starten und stoppen.
 
-**⏱ Timer mit Handys:** Startest du während einer Frage den **⏱ Timer** (Taste **T**), sehen die Handys oben einen schmalen Balken, der in 30 Sekunden leer läuft (gleichzeitig mit dem Countdown am Beamer, in den letzten 5 Sekunden rot).
+**⏱ Timer-Länge:** Am Brett (keine Frage offen) öffnet der Knopf **⏱ Timer … s** oben (oder Taste **T**) einen **Schieberegler**: sekundengenau von 5 bis 180 Sekunden, Standard 45. Die Länge gilt für alle Fragen außer der Blitzrunde (die hat ihre feste Zeit aus den Quiz-Einstellungen). Während einer Frage lässt sie sich nicht ändern – dort startet/stoppt der Knopf den Timer. Geht auch am Tablet.
+Der Stoppton kommt genau beim Ablauf – auch wenn das Moderationsfenster hinter dem Beamer-Fenster liegt. Beim Auflösen kommt nur noch der Richtig/Falsch-Ton.
+
+**⏱ Timer mit Handys:** Startest du während einer Frage den **⏱ Timer** (Taste **T**), sehen die Handys oben einen schmalen Balken, der in der eingestellten Zeit leer läuft (gleichzeitig mit dem Countdown am Beamer, in den letzten 5 Sekunden rot).
 Ist die Zeit um, ist die Frage zu: Buzzer und Eingabefelder sind gesperrt, die Handys zeigen „⏱ Zeit abgelaufen“. Was vorher gebuzzert oder eingeloggt wurde, zählt; wer nichts abgeschickt hat, geht leer aus.
 Auch späte Eingaben, die noch unterwegs waren, werden abgewiesen. Den Timer auszuschalten öffnet die Frage nicht wieder; ein neuer Start gibt neue Zeit. Bei der nächsten Frage ist alles wieder offen. Ohne Timer läuft alles wie bisher.
 
@@ -462,7 +468,7 @@ Emojis und Hinweise gleiten beim Weiterschalten sanft an ihren neuen Platz; nur 
 | S | Punktestand ein/aus |
 | K | Kategorien-Intro ein/aus (dort: Leertaste/→ = weiter, ← = zurück, Esc = Brett) |
 | G | Siegerehrung ein/aus (dort: Leertaste/→ = nächster Platz, ← = zurück, Esc = Brett) |
-| T | Timer starten/stoppen |
+| T | Timer starten/stoppen (am Brett: Timer-Länge einstellen) |
 | P | Ohrwurm: Ausschnitt wiederholen |
 | L | Lied zur Auflösung abspielen (ab der Startstelle) / stoppen |
 | E / Umschalt + E | Zusatzhilfe: nächste Zeile einblenden / wieder ausblenden |

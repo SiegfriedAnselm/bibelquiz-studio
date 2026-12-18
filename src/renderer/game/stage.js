@@ -257,12 +257,15 @@ function teamById(game, id) {
 
 /** Oben auf dem Frage-Bildschirm: Buzzer frei / wer ist dran / Antwort aufs Handy. */
 function renderPhoneTag(game, ps, intro) {
+  const first = teamById(game, ps.first);
+  if (first) {
+    return h('div', { class: 'turn-tag', style: { '--team': first.color } }, '⏳ ', h('strong', {}, first.name), ' antwortet zuerst am Handy');
+  }
+  if (ps.firstWrong && !intro && !ps.done) {
+    return h('div', { class: 'turn-tag phone' }, '📱 Jetzt dürfen alle anderen Teams eintippen!');
+  }
   if (ps.mode === 'buzzer') {
     const active = teamById(game, ps.active);
-    const first = teamById(game, ps.first);
-    if (first) {
-      return h('div', { class: 'turn-tag', style: { '--team': first.color } }, '⏳ ', h('strong', {}, first.name), ' antwortet zuerst – danach dürfen die anderen buzzern');
-    }
     if (active && !intro) {
       return h('div', { class: 'turn-tag buzzed', style: { '--team': active.color } }, '🔔 ', h('strong', {}, active.name), ' antwortet!');
     }
@@ -505,9 +508,12 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       add(
         h('div', { class: 'tag' }, 'Entweder – oder?'),
         h('div', { class: 'q-prompt' }, multiline(q.prompt)),
-        choiceOptionsShown(q, cur)
+        // ⏳ Wählendes Team zuerst: Die Möglichkeiten stehen erst nur auf dessen Handy – am Beamer erst, wenn es falsch lag
+        choiceOptionsShown(q, cur) && (showAnswer || !phoneState(quiz, game)?.first)
           ? renderChoices(q, showAnswer)
-          : h('div', { class: 'choice-early' }, `Wer es ohne Möglichkeiten weiß: +${CHOICE_EARLY_BONUS} Extrapunkte!`),
+          : choiceOptionsShown(q, cur)
+            ? h('div', { class: 'choice-early' }, '📱 Die Möglichkeiten stehen gerade nur auf dem Handy des wählenden Teams.')
+            : h('div', { class: 'choice-early' }, `Wer es ohne Möglichkeiten weiß: +${CHOICE_EARLY_BONUS} Extrapunkte!`),
       );
       break;
 

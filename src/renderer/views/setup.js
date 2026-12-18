@@ -152,10 +152,10 @@ export async function showSetup(root, quizId) {
           info.platform === 'desktop'
             ? h('label', { class: 'check' },
                 h('input', { type: 'checkbox', checked: state.turnFirst, onchange: (e) => (state.turnFirst = e.target.checked) }),
-                ' ⏳ Das wählende Team antwortet zuerst – Zeit ab „Frage zeigen“: ',
+                ' ⏳ Das wählende Team antwortet zuerst am Handy · ⏱ Timer (alle Fragen außer Blitzrunde, im Spiel am Brett änderbar): ',
                 h('input', {
                   type: 'number', min: 5, max: 600, step: 5, value: state.turnSeconds, class: 'secs', style: { width: '5em' },
-                  'aria-label': 'Sekunden für das wählende Team',
+                  'aria-label': 'Timer-Länge in Sekunden',
                   onchange: (e) => { state.turnSeconds = turnSecondsOf(e.target.value); e.target.value = state.turnSeconds; },
                 }),
                 ' Sekunden',
