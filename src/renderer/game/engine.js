@@ -574,6 +574,8 @@ export class GameEngine {
   // ---------- Grundlagen ----------
 
   changed() {
+    // Frage aufgelöst (Lösung zu sehen): der ⏱ Timer hat nichts mehr zu tun – still weg, kein Stoppton
+    if (this.game.timer && this.game.current?.phase === 'answer') this.game.timer = null;
     this.onChange?.(this.game);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flushSave(), 300);
@@ -1072,6 +1074,8 @@ export class GameEngine {
     if (auto && !p.marked.includes(teamId)) p.marked.push(teamId);
     // ⏳ Das wählende Team hat abgegeben: Timer hört still auf (kein Ton), die Moderation bewertet
     if (firstPending(p) && teamId === p.first) this.game.timer = null;
+    // Alle Teams, die noch antworten durften, haben eingeloggt: Timer hört ebenfalls still auf
+    else if (this.game.timer && this.game.teams.every((t) => p.answers[t.id] || (p.first && p.firstOut && t.id === p.first))) this.game.timer = null;
     this.changed();
     return { ok: true };
   }
