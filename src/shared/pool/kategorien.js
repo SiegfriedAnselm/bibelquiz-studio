@@ -1437,7 +1437,7 @@ export default [
   blitz('buecher', 'schoepfung', 2, [
     ['Auf welchem Gebirge setzte die Arche auf?', 'Ararat'],
     ['Wie viele Stockwerke hatte die Arche?', '3'],
-    ['Aus welchem Holz baute Noah die Arche?', 'Tannenholz'],
+    ['Aus welchem Holz baute Noah die Arche?', 'Tannenholz (Schlachter: Goferholz)'],
     ['Womit dichtete Noah die Arche ab?', 'Mit Pech'],
     ['Was verwirrte Gott in Babel?', 'Die Sprache'],
   ]),
@@ -1813,7 +1813,7 @@ export default [
     ['Was trug Johannes der Täufer um die Lenden?', 'Einen ledernen Gürtel'],
     ['„Tut …, das Himmelreich ist nahe!“ – was?', 'Buße'],
     ['Wer ließ Johannes den Täufer enthaupten?', 'Herodes'],
-    ['Wessen Tochter tanzte vor Herodes?', 'Herodias’ Tochter'],
+    ['Wessen Tochter tanzte vor Herodes?', 'Herodias’'],
   ]),
   blitz('buecher', 'ostern', 1, [
     ['Was trug Jesus selbst hinaus nach Golgatha?', 'Sein Kreuz'],
@@ -1823,7 +1823,7 @@ export default [
     ['Was sangen Jesus und die Jünger nach dem Mahl?', 'Den Lobgesang'],
   ]),
   blitz('buecher', 'ostern', 2, [
-    ['Was nahm Jesus vor den Augen der Jünger auf?', 'Eine Wolke'],
+    ['Was verbarg Jesus bei der Himmelfahrt vor ihren Augen?', 'Eine Wolke'],
     ['Was trugen die zwei Männer bei der Himmelfahrt?', 'Weiße Kleider'],
     ['Von welchem Berg fuhr Jesus auf?', 'Ölberg'],
     ['Auf wen sollten die Jünger in Jerusalem warten?', 'Den Heiligen Geist'],
