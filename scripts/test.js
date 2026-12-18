@@ -4739,6 +4739,59 @@ await test('Quiz nach Thema: jede Kategorie immer voll, auch bei 12 Kategorien u
   }
 });
 
+await test('Quiz nach Thema: Kinderfragen passen zum Typ der Kategorie (kein „Wer bin ich?“ unter Entweder-Oder)', async () => {
+  const { generateQuiz, KINDS, kindTypes } = await import('../src/shared/pool/index.js');
+  const kindOf = new Map(Object.entries(KINDS).flatMap(([k, d]) => d.names.map((n) => [n, k])));
+  for (let seed = 1; seed <= 60; seed++) {
+    const { quiz } = generateQuiz({ theme: seed % 2 ? '' : 'Weihnachten', themed: seed % 2 ? 0 : 3, total: 12, seed });
+    for (const cat of quiz.categories) {
+      const kind = kindOf.get(cat.name.replace(/ \d+$/, ''));
+      if (!kind || kind === 'wissen') continue; // Themen- und Wissenskategorien nehmen jede normale Kinderfrage
+      for (const q of cat.kidsQuestions) assert.ok(kindTypes(kind).includes(q.type), `${seed}: ${cat.name} hat Kinderfrage vom Typ ${q.type}`);
+    }
+  }
+});
+
+await test('Fragenpool: Sigis Regeln – Entweder-Oder verrät sich nicht, Schätzen ohne Wissensfragen, Essen gemischt', async () => {
+  const { POOL } = await import('../src/shared/pool/index.js');
+  const { choiceTells, optionNumber } = await import('../src/shared/pool/pruefen.js');
+  assert.equal(optionNumber('Vierundachtzig Jahre'), 84);
+  assert.equal(optionNumber('Hundertsiebenundachtzig Jahre'), 187);
+  assert.deepEqual(choiceTells({ choice: { options: ['Vierundachtzig Jahre', 'Vierzig Jahre', 'Sechzig Jahre', 'Siebzig Jahre'], correct: 0 } }).length, 1);
+  assert.deepEqual(choiceTells({ choice: { options: ['Zwölf (einen aus jedem Stamm)', 'Zwei', 'Sieben', 'Vierundzwanzig'], correct: 0 } }).length, 1);
+  for (const e of POOL.filter((x) => x.q.type === 'choice')) assert.deepEqual(choiceTells(e.q), [], e.id);
+  const byId = new Map(POOL.map((e) => [e.id, e]));
+  // bekannte Zahlen sind nur noch Kinderfragen
+  for (const id of ['beispielquiz/q_sc2', 'kat/zahlen/562', 'extra/41', 'kat/zahlen/570']) assert.ok(byId.get(id).kids, id);
+  assert.equal(byId.get('beispielquiz/q_sc2').q.type, 'choice');
+  assert.equal(byId.get('weihnachtsquiz/q_043').kind, 'zahlen');
+  assert.equal(byId.get('claude/14').q.estimate.value, 2.3);
+  const essen = POOL.filter((e) => e.kind === 'essen' && !e.kids);
+  assert.ok(essen.some((e) => e.q.type === 'standard') && essen.some((e) => e.q.type === 'choice'));
+  const zahlen = POOL.filter((e) => e.kind === 'zahlen' && !e.kids);
+  assert.ok(zahlen.some((e) => e.q.type === 'choice') && zahlen.some((e) => e.q.type === 'estimate'));
+  // Emoji-Erklärungen: eine je Emoji-Zeile
+  const explained = POOL.filter((e) => e.q.hintNotes?.length);
+  assert.ok(explained.length >= 60);
+  for (const e of explained) assert.equal(e.q.hintNotes.length, e.q.hints.length, e.id);
+  // Kinder-„Wer bin ich?“: der erste Tipp verrät es nicht mehr
+  assert.equal(byId.get('extra/460').q.hints[0], 'Gott hat mich gemacht.');
+});
+
+await test('Emoji-Erklärungen (hintNotes) bleiben beim Laden erhalten', () => {
+  const quiz = createQuiz('T');
+  const cat = createCategory('Emojis', '#000');
+  const q = createQuestion('emoji', 100);
+  q.hints = ['🐑', '🪨'];
+  q.hintNotes = ['der Hirtenjunge', ' ein Stein '];
+  cat.questions.push(q);
+  quiz.categories.push(cat);
+  const back = normalizeQuiz(JSON.parse(JSON.stringify(quiz)));
+  assert.deepEqual(back.categories[0].questions[0].hintNotes, ['der Hirtenjunge', 'ein Stein']);
+  assert.deepEqual(normalizeQuiz({ ...JSON.parse(JSON.stringify(quiz)), categories: [{ name: 'X', questions: [{ type: 'emoji', hints: ['🐑'] }] }] })
+    .categories[0].questions[0].hintNotes, []);
+});
+
 await test('Quiz nach Thema mit KI: Lücken füllt die KI, sonst der Pool – das Quiz ist immer voll', async () => {
   const { generateQuizAi, toPoolEntry, POOL } = await import('../src/shared/pool/index.js');
   const byId = new Map(POOL.map((e) => [e.id, e]));
@@ -4878,7 +4931,7 @@ await test('Vorschläge: unscharfe Suche über alle Kategorien (Tippfehler, Wort
   assert.deepEqual(suggestQuestions('Wer'), [], 'unter 4 Zeichen keine Vorschläge');
   const first = (text, opts) => suggestQuestions(text, opts)[0]?.entry;
   assert.equal(first('Wer war der erste König Isr')?.q.answer, 'Saul');
-  assert.equal(first('Wie viele Psalmen gibt es')?.q.answer, '150');
+  assert.match(first('Wie viele Psalmen gibt es', { kids: true })?.q.answer || first('Wie viele Psalmen gibt es')?.q.answer, /^150/);
   // Tippfehler und andere Wortform
   assert.ok(suggestQuestions('Welches Tier verschluckte Jonas').some((s) => /Fisch/.test(s.entry.q.answer)));
   assert.ok(suggestQuestions('Womit besiegte David den Riesen Goliat').some((s) => /Schleuder/.test(s.entry.q.answer)));

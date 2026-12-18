@@ -91,6 +91,12 @@ So wird das Quiz gebaut:
   bitte kurz prüfen). Ohne KI oder ohne Internet werden die Lücken mit Fragen derselben Art aus dem Pool gefüllt; reicht es
   zum Thema gar nicht, sagt das Programm Bescheid und macht mehr Querbeet-Kategorien.
 - *Ohrwurm: Lied und Vers* kommt nie automatisch ins Quiz, weil die Tondateien fehlen; die Fragen dazu stehen im Pool.
+- **Kinderfragen passen zur Kategorie:** Unter *Entweder-Oder* stehen nur Entweder-Oder-Kinderfragen, unter *Wer bin ich?*
+  nur Rate-Fragen, unter *Emojis* nur Emoji-Fragen usw. *Essen und Trinken* mischt Entweder-Oder und offene Fragen,
+  *Zahlen der Bibel* mischt Entweder-Oder und Schätzfragen – bei jedem Quiz zufällig.
+- **Schätzen** heißt: Das kann man nicht wissen, nur raten (Zählungen, Geschichte der Bibel, Orte heute, Bibelmaße in Metern
+  und Kilogramm; gerechnet mit 1 Elle ≈ 45 cm, 1 Lot ≈ 11,4 g, 1 Zentner ≈ 34 kg). *Zahlen der Bibel* darf man wissen,
+  muss man aber nicht. Was fast jeder weiß (Methusalah, 40 Tage Regen …), kommt nur noch als Kinderfrage.
 
 **Mehr Fragen:** Fehlen Fragen zu einem Thema oder einer Kategorie, einfach Claude im Projekt bitten
 („Schreib 20 Fragen zum Thema Hirten“). Die Fragen kommen in den Fragenpool und sind nach dem nächsten Update dabei.
@@ -100,6 +106,9 @@ einfach dort anhängen; sonstige Fragen kommen nach `extra.js`. `claude.js` enth
 agy schreibt nach dem Auftrag in `AGY-FRAGENPOOL.md`. Schätzfragen sollen Zahlen sein, die man nicht wissen kann
 (z. B. „Wie viele Verse hat das NT?“) – solche Zahlen sind in der eingebauten Lutherbibel nachgezählt. Die Fragen der Vorlagen holt `node scripts/make-pool.mjs`
 nach `seed.js` (nach jeder Änderung an einer Vorlage neu laufen lassen – `npm test` meldet es sonst).
+Umsortierte Fragen (andere Kategorie, Kinderfrage, Schätz- → Entweder-Oder-Frage) stehen in `umsortiert.js`, die Erklärungen
+zu den Emojis in `emoji-erklaerungen.js`. `node scripts/pruefe-entweder-oder.mjs` findet Entweder-Oder-Fragen, die sich durch ihre
+Form verraten (nur die richtige Zahl „krumm“, nur die richtige mit Klammer oder viel länger) – `npm test` prüft das auch.
 `node scripts/pruefe-pool.mjs` prüft neue Fragen gegen die eingebaute Lutherbibel 1912: Ist die Bibelstelle vorhanden,
 und steht ein Stichwort der Antwort (bzw. die Zahl beim Schätzen) im Text? Mit `-v` zeigt es zu jeder Frage den Bibeltext.
 
@@ -150,7 +159,7 @@ Neue Fragen legst du über die Typ-Knöpfe an:
 | Typ | Wofür | Ablauf im Spiel |
 |---|---|---|
 | **❓ Frage & Antwort** | Normale Frage mit Antwort | Frage → Antwort |
-| **😊 Emoji-Reihe** | Geschichte in Emojis | Emojis erscheinen nacheinander → Antwort |
+| **😊 Emoji-Reihe** | Geschichte in Emojis | Emojis erscheinen nacheinander → Antwort (mit „Erklärung je Emoji-Zeile“ steht bei der Auflösung unter jedem Emoji, wofür es steht) |
 | **🖼️ Bild / Hinweise aufdecken** | Bild oder Hinweise, die nach und nach aufgedeckt werden | Schritt für Schritt → Antwort |
 | **🎵 Ohrwurm (Audio)** | Lied erraten | Ausschnitt 1 (z. B. 2 s) → Ausschnitt 2 (4 s) → … → Antwort |
 | **⚡ Blitzrunde** | Ein Team, viele schnelle Fragen | Team wählen → Countdown (z. B. 30 s) → je richtiger Antwort Punkte. Nach Ablauf zeigt der Beamer unter den Punkten die gelesenen Fragen mit Lösung (richtig grün, falsch rot) |

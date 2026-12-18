@@ -481,6 +481,8 @@ export async function showEditor(root, quizId) {
     if (q.type === 'emoji') {
       parts.push(field('Emojis – eine Zeile pro Schritt', hintsInput(q, 'z. B.\n🐑👦\n🪨\n🎯'),
         'Jede Zeile wird mit „Weiter“ einzeln aufgedeckt. Emojis einfügen: Mac Ctrl+Cmd+Leertaste, Windows Win+Punkt.'));
+      parts.push(field('Erklärung je Emoji-Zeile (optional)', notesInput(q, 'z. B.\nDavid, der Hirtenjunge\nein Stein aus dem Bach\ntrifft Goliath an der Stirn'),
+        'Gleiche Reihenfolge wie die Emojis, eine Zeile je Emoji-Zeile (leere Zeile = keine Erklärung). Steht bei der Auflösung unter dem Emoji.'));
     }
     if (q.type === 'reveal') {
       parts.push(mediaField(q, 'image', 'Bild', 'image/*'));
@@ -761,6 +763,19 @@ export async function showEditor(root, quizId) {
     el.value = q.hints.join('\n');
     el.addEventListener('input', () => {
       q.hints = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
+      touch();
+    });
+    return el;
+  }
+
+  /** Erklärungen zu den Emojis: leere Zeilen bleiben stehen, damit jede Erklärung bei ihrem Emoji bleibt. */
+  function notesInput(q, placeholder) {
+    const el = h('textarea', { rows: 6, placeholder, class: 'hints' });
+    el.value = (q.hintNotes || []).join('\n');
+    el.addEventListener('input', () => {
+      const lines = el.value.split('\n').map((s) => s.trim());
+      while (lines.length && !lines[lines.length - 1]) lines.pop();
+      q.hintNotes = lines;
       touch();
     });
     return el;

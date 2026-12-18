@@ -152,6 +152,8 @@ export function categoryDescription(cat) {
  *               der Beamer zeigt erst die Frage, die Antwort mit einem weiteren „Weiter“
  *  - image      Medienpfad eines Bildes (reveal, standard)
  *  - hints      Liste von Texten/Emojis, die nacheinander aufgedeckt werden (emoji, reveal)
+ *  - hintNotes  Erklärung je Emoji-Schritt (gleiche Reihenfolge wie hints, leer = keine) – steht bei der Auflösung
+ *               am Beamer unter dem Emoji, damit man nachvollziehen kann, warum es gewählt wurde (emoji)
  *  - audio      { file, start, stages: [Sekunden …] } (audio)
  *  - blitz      { seconds, pointsPerCorrect, items: [{ q, a }] } (blitz)
  *  - label      Optionaler Text für das Feld am Brett statt der Punktzahl (z. B. "Blitz")
@@ -183,6 +185,7 @@ export function createQuestion(type = 'standard', points = 100) {
     bonus: null,
     image: null,
     hints: [],
+    hintNotes: [],
     audio: null,
     blitz: null,
     notes: '',
@@ -240,6 +243,7 @@ function normalizeQuestion(raw) {
   const q = { ...createQuestion(type, Number(raw.points) || 0), ...raw, type };
   q.points = Number(q.points) || 0;
   q.hints = Array.isArray(q.hints) ? q.hints.map(String) : [];
+  q.hintNotes = Array.isArray(q.hintNotes) ? q.hintNotes.map((t) => String(t ?? '').trim()) : [];
   q.othersCanAnswer = Boolean(q.othersCanAnswer);
   q.extraHints = Array.isArray(q.extraHints) ? q.extraHints.map(String) : [];
   q.song = q.song && typeof q.song === 'object' ? normalizeSong(q.song) : null;

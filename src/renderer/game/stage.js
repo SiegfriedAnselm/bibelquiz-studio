@@ -42,6 +42,9 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, onPlayedClick, 
   return outer;
 }
 
+/** Hat eine Emoji-Frage Erklärungen zu ihren Emojis? */
+const hasEmojiNotes = (q) => (q.hintNotes || []).some(Boolean);
+
 /**
  * Schrift im Frage-Bereich so weit verkleinern, dass alles auf die Bühne passt (--fs, 1 … 0,4).
  * Lange Entweder-Oder-Möglichkeiten oder Antworten laufen so nicht mehr über den Rand.
@@ -447,10 +450,13 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     case 'emoji':
       add(
         q.prompt ? h('div', { class: 'q-prompt small' }, q.prompt) : null,
-        h('div', { class: 'emoji-row' },
-          q.hints.slice(0, showAnswer ? q.hints.length : cur.step).map((e, i) =>
-            h('span', { class: `emoji${!showAnswer && i === cur.step - 1 ? ' new' : ''}`, 'data-flip': `${q.id}:h${i}` }, e),
-          ),
+        h('div', { class: `emoji-row${showAnswer && hasEmojiNotes(q) ? ' explained' : ''}` },
+          q.hints.slice(0, showAnswer ? q.hints.length : cur.step).map((e, i) => {
+            const emoji = h('span', { class: `emoji${!showAnswer && i === cur.step - 1 ? ' new' : ''}`, 'data-flip': `${q.id}:h${i}` }, e);
+            // bei der Auflösung: unter jedem Emoji, wofür es steht
+            if (!showAnswer || !hasEmojiNotes(q)) return emoji;
+            return h('span', { class: 'emoji-item' }, emoji, q.hintNotes[i] ? h('span', { class: 'emoji-note new-line' }, q.hintNotes[i]) : null);
+          }),
         ),
       );
       break;

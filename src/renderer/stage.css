@@ -118,6 +118,12 @@ button.cell.played:disabled { opacity: 1; }
 .emoji-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqh 3cqw; max-width: 90cqw; min-height: 18cqh; }
 .emoji { font-size: calc(16cqh * var(--fs, 1)); line-height: 1.1; }
 .phase-answer .emoji { font-size: calc(9cqh * var(--fs, 1)); }
+/* Auflösung mit Erklärung: Emoji oben, darunter in kleiner Schrift, wofür es steht */
+.emoji-row.explained { gap: 1.6cqh 2cqw; align-items: flex-start; }
+.emoji-item { display: flex; flex-direction: column; align-items: center; max-width: 20cqw; }
+.emoji-row.explained .emoji { font-size: calc(7cqh * var(--fs, 1)); }
+.emoji-note { font-size: calc(2.6cqh * var(--fs, 1)); font-weight: 700; line-height: 1.2; text-align: center; color: #fff;
+  background: rgb(0 0 0 / 0.35); padding: 0.4cqh 0.8cqw; border-radius: 0.8cqh; margin-top: 0.4cqh; }
 .new { animation: soft-in 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
 .emoji.new { animation-duration: 0.8s; }
 /* Schon sichtbare Teile spielen ihre Einblend-Animation beim Neuzeichnen nicht noch einmal ab */
