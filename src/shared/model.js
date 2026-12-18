@@ -71,8 +71,42 @@ export function createQuiz(title = 'Neues Bibelquiz') {
       blitzSeconds: 30,
       sounds: { start: null, stop: null },
     },
+    blitzStack: { items: [], next: 0 },
     categories: [],
   };
+}
+
+/**
+ * Gemeinsamer Blitz-Stapel eines Quizzes: Blitzfelder ohne eigene Fragen ziehen fortlaufend daraus.
+ *  items  [{ q, a }] in Spielreihenfolge
+ *  next   hier beginnt die nächste Blitzrunde (bleibt im Quiz gespeichert, auch für das nächste Spiel)
+ */
+export function normalizeBlitzStack(raw) {
+  const items = Array.isArray(raw?.items)
+    ? raw.items.filter((it) => it && typeof it === 'object').map((it) => ({ q: String(it.q ?? ''), a: String(it.a ?? '') }))
+    : [];
+  const next = Math.floor(Number(raw?.next));
+  return { items, next: Number.isFinite(next) && next >= 0 && next < items.length ? next : 0 };
+}
+
+/** Zieht diese Blitzrunde aus dem Stapel des Quizzes? (Nur wenn das Feld keine eigenen Fragen hat.) */
+export function usesBlitzStack(quiz, q) {
+  return q?.type === 'blitz' && !(q.blitz?.items?.length) && (quiz?.blitzStack?.items?.length || 0) > 0;
+}
+
+/** Hier beginnt ein neues Spiel im Stapel: wo das letzte aufgehört hat – außer mehr als die Hälfte ist schon verbraucht. */
+export function blitzStackStart(quiz) {
+  const n = quiz?.blitzStack?.items?.length || 0;
+  const next = Number(quiz?.blitzStack?.next) || 0;
+  return n && next > 0 && next <= n / 2 ? next : 0;
+}
+
+/** Fragen einer Blitzrunde in Spielreihenfolge: die eigenen des Feldes, sonst der Stapel ab `start` (am Ende geht es vorne weiter). */
+export function blitzRoundItems(quiz, q, start = 0) {
+  if (!usesBlitzStack(quiz, q)) return q?.blitz?.items || [];
+  const items = quiz.blitzStack.items;
+  const s = ((Math.floor(Number(start) || 0) % items.length) + items.length) % items.length;
+  return [...items.slice(s), ...items.slice(0, s)];
 }
 
 /**
@@ -189,6 +223,7 @@ export function normalizeQuiz(raw) {
       sounds: { ...base.settings.sounds, ...(raw.settings?.sounds || {}) },
     },
   };
+  quiz.blitzStack = normalizeBlitzStack(raw.blitzStack);
   quiz.categories = (raw.categories || []).map((c, i) => {
     const cat = { ...createCategory(c.name, c.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]), ...c };
     if (!ANSWER_MODES[cat.answerMode]) cat.answerMode = 'team';
@@ -578,7 +613,8 @@ const normCheck = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const normAnswerCheck = (s) =>
+/** Antwort-Schlüssel für die Prüfung „zwei gleiche Blitz-Antworten hintereinander“ (auch für das Mischen des Stapels). */
+export const normAnswerCheck = (s) =>
   normCheck(s).replace(/^(der|die|das|ein|eine|einen|den|dem|des)\s+/, '');
 
 /** Plausibilitäts- und Qualitätsprüfung; liefert eine Liste von Hinweisen für den Editor. */
@@ -589,6 +625,26 @@ export function validateQuiz(quiz) {
   const seenPrompts = new Map();
   const seenHints = new Map();
   const seenAnswers = new Map();
+
+  function checkBlitzItems(items, where) {
+    let prevAns = '';
+    items.forEach((it, bi) => {
+      const bq = normCheck(it?.q);
+      if (bq) {
+        if (seenPrompts.has(bq)) {
+          problems.push(`${where}: Doppelte Blitzfrage „${String(it.q).trim()}“ (schon in ${seenPrompts.get(bq)}).`);
+        } else {
+          seenPrompts.set(bq, `${where}, Frage ${bi + 1}`);
+        }
+      }
+      const ba = normAnswerCheck(it?.a);
+      if (ba && ba === prevAns) {
+        problems.push(`${where}: Zwei aufeinanderfolgende Blitzfragen haben dieselbe Antwort „${String(it.a).trim()}“ (Frage ${bi} & ${bi + 1}).`);
+      }
+      prevAns = ba;
+    });
+  }
+  checkBlitzItems(quiz.blitzStack?.items || [], 'Blitz-Stapel');
 
   quiz.categories.forEach((cat) => {
     if (!cat.questions.length) problems.push(`„${cat.name}“ hat noch keine Fragen.`);
@@ -622,23 +678,8 @@ export function validateQuiz(quiz) {
       }
       if (q.type === 'blitz') {
         const items = q.blitz?.items || [];
-        if (!items.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
-        let prevAns = '';
-        items.forEach((it, bi) => {
-          const bq = normCheck(it?.q);
-          if (bq) {
-            if (seenPrompts.has(bq)) {
-              problems.push(`${where}: Doppelte Blitzfrage „${String(it.q).trim()}“ (schon in ${seenPrompts.get(bq)}).`);
-            } else {
-              seenPrompts.set(bq, `${where}, Frage ${bi + 1}`);
-            }
-          }
-          const ba = normAnswerCheck(it?.a);
-          if (ba && ba === prevAns) {
-            problems.push(`${where}: Zwei aufeinanderfolgende Blitzfragen haben dieselbe Antwort „${String(it.a).trim()}“ (Frage ${bi} & ${bi + 1}).`);
-          }
-          prevAns = ba;
-        });
+        if (!items.length && !quiz.blitzStack?.items?.length) problems.push(`${where}: Blitzrunde hat noch keine Fragen.`);
+        checkBlitzItems(items, where);
       }
       if ((q.type === 'emoji' || q.type === 'reveal') && !q.hints.length && !q.image) {
         problems.push(`${where}: keine Hinweise/kein Bild.`);

@@ -4459,21 +4459,29 @@ await test('Quiz nach Thema: Thema frei eingeben, Themen- und Querbeet-Kategorie
   }
 });
 
-await test('Quiz nach Thema: Blitzrunden haben 25 Fragen, Kategorie-Farben deutlich verschieden', async () => {
-  const { generateQuiz, colorDistance } = await import('../src/shared/pool/index.js');
+await test('Quiz nach Thema: ein Blitz-Stapel mit 120 Fragen für alle Blitzfelder, Kategorie-Farben deutlich verschieden', async () => {
+  const { generateQuiz, colorDistance, POOL } = await import('../src/shared/pool/index.js');
+  const { validateQuiz, usesBlitzStack } = await import('../src/shared/model.js');
+  const levelOf = new Map(POOL.filter((e) => e.q.type === 'blitz').flatMap((e) => e.q.blitz.items.map((it) => [it.q, e.level])));
   let blitzCount = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const { quiz } = generateQuiz({ theme: seed % 2 ? 'Weihnachten' : '', themed: seed % 2 ? 2 : 0, total: 8, seed });
-    const items = new Set();
-    for (const c of quiz.categories) {
-      for (const q of c.questions.filter((x) => x.type === 'blitz')) {
-        blitzCount++;
-        assert.equal(q.blitz.items.length, 25, `Blitzrunde ${q.label} (Startwert ${seed})`);
-        for (const it of q.blitz.items) {
-          assert.ok(!items.has(it.q), `Blitzfrage doppelt: ${it.q}`);
-          items.add(it.q);
-        }
+    const fields = quiz.categories.flatMap((c) => c.questions).filter((x) => x.type === 'blitz');
+    if (fields.length) {
+      blitzCount += fields.length;
+      for (const q of fields) {
+        assert.equal(q.blitz.items.length, 0, `Blitzfeld ${q.label} hat keine eigenen Fragen (Startwert ${seed})`);
+        assert.ok(usesBlitzStack(quiz, q));
       }
+      assert.equal(quiz.blitzStack.items.length, 120, `Stapel mit 120 Fragen (Startwert ${seed})`);
+      assert.equal(quiz.blitzStack.next, 0);
+      assert.equal(new Set(quiz.blitzStack.items.map((it) => it.q)).size, 120, 'keine Blitzfrage doppelt');
+      assert.deepEqual(validateQuiz(quiz).filter((p) => /Blitz/.test(p)), [], `Prüfung ohne Blitz-Hinweise (Startwert ${seed})`);
+      // kreuz und quer: im ersten Viertel stehen schon Fragen verschiedener Stufen
+      const levels = new Set(quiz.blitzStack.items.slice(0, 30).map((it) => levelOf.get(it.q)));
+      assert.ok(levels.size >= 2, `gemischte Stufen am Anfang (Startwert ${seed})`);
+    } else {
+      assert.equal(quiz.blitzStack.items.length, 0);
     }
     const colors = quiz.categories.map((c) => c.color);
     for (let i = 0; i < colors.length; i++) {
@@ -4484,6 +4492,123 @@ await test('Quiz nach Thema: Blitzrunden haben 25 Fragen, Kategorie-Farben deutl
   }
   assert.ok(blitzCount > 0, 'mindestens eine Blitzrunde erzeugt');
   assert.ok(colorDistance('#E8731A', '#EF6C00') < 100, 'zwei Orangetöne gelten als ähnlich');
+});
+
+await test('Blitz-Stapel: Runden machen fortlaufend weiter, angefangene Frage wird übersprungen, Stand bleibt im Quiz', async () => {
+  const { blitzStackStart, blitzRoundItems, validateQuiz } = await import('../src/shared/model.js');
+  const items = Array.from({ length: 20 }, (_, i) => ({ q: `Frage ${i + 1}`, a: `Antwort ${i + 1}` }));
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    blitzStack: { items },
+    categories: [{
+      name: 'Blitzrunde',
+      questions: [1, 2, 3].map((n) => ({ id: `bl${n}`, type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [] } }))
+        .concat([{ id: 'eigen', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [{ q: 'Eigene', a: 'Ja' }] } }]),
+    }],
+  });
+  assert.deepEqual(validateQuiz(quiz).filter((p) => /Blitz/.test(p)), [], 'leere Blitzfelder sind mit Stapel in Ordnung');
+  const saved = [];
+  const before = globalThis.window;
+  globalThis.window = { ...(before || {}), studio: { ...(before?.studio || {}), saveQuiz: async (qz) => { saved.push(qz.blitzStack.next); return {}; } } };
+  try {
+    const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+    assert.equal(game.blitzPos, 0);
+    const engine = new GameEngine(quiz, game, {});
+    engine.sound.playJingle = () => {};
+    engine.sound.playEffect = () => {};
+    engine.flushSave = () => {};
+
+    // Runde 1: drei Fragen bewertet, bei der vierten läuft die Zeit ab → sie wird übersprungen
+    engine.openQuestion('bl1');
+    engine.next(); engine.next(); // Bereit? → Countdown
+    engine.blitzCorrect(); engine.blitzSkip(); engine.blitzCorrect();
+    game.current.blitz.endsAt = Date.now() - 1;
+    engine.checkTimers();
+    assert.equal(game.current.phase, 'result');
+    assert.equal(game.blitzPos, 4, 'Frage 4 (angefangen) ist verbraucht');
+    assert.equal(quiz.blitzStack.next, 4);
+    assert.deepEqual(saved, [4], 'Stand ins Quiz gespeichert');
+    engine.next(); engine.next(); // Punkte buchen, zurück zum Brett
+
+    // Runde 2 beginnt bei Frage 5
+    engine.openQuestion('bl2');
+    assert.equal(blitzRoundItems(quiz, quiz.categories[0].questions[1], game.current.blitz.start)[0].q, 'Frage 5');
+    engine.next(); engine.next();
+    engine.blitzCorrect();
+    engine.blitzStop(); // Stopp mitten in Frage 6
+    assert.equal(game.blitzPos, 6);
+    engine.next(); engine.next();
+
+    // Mitten im Countdown zurück zum Brett: gelesene Fragen sind trotzdem verbraucht
+    engine.openQuestion('bl3');
+    engine.next(); engine.next();
+    engine.blitzCorrect(); engine.blitzSkip();
+    engine.closeQuestion();
+    assert.equal(game.blitzPos, 9);
+
+    // Felder mit eigenen Fragen bleiben wie bisher und verbrauchen nichts vom Stapel
+    engine.openQuestion('eigen');
+    engine.next(); engine.next();
+    engine.blitzCorrect();
+    assert.equal(game.current.phase, 'result', 'alle eigenen Fragen gespielt');
+    assert.equal(game.blitzPos, 9);
+    engine.dispose();
+
+    // Am Ende des Stapels geht es vorne weiter
+    assert.deepEqual(blitzRoundItems(quiz, quiz.categories[0].questions[0], 18).slice(0, 3).map((it) => it.q), ['Frage 19', 'Frage 20', 'Frage 1']);
+
+    // Neues Spiel: weiter bei Frage 10 – außer mehr als die Hälfte ist verbraucht
+    assert.equal(createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false }).blitzPos, 9);
+    quiz.blitzStack.next = 10;
+    assert.equal(blitzStackStart(quiz), 10, 'genau die Hälfte: weiter');
+    quiz.blitzStack.next = 11;
+    assert.equal(blitzStackStart(quiz), 0, 'mehr als die Hälfte: wieder ab Frage 1');
+    // Stand übersteht Speichern und Laden
+    assert.equal(normalizeQuiz(JSON.parse(JSON.stringify(quiz))).blitzStack.next, 11);
+    // ältere Spielstände ohne blitzPos bekommen den Startpunkt
+    quiz.blitzStack.next = 3;
+    const old = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+    delete old.blitzPos;
+    const e2 = new GameEngine(quiz, old, {});
+    assert.equal(old.blitzPos, 3);
+    e2.dispose();
+  } finally {
+    globalThis.window = before;
+  }
+});
+
+await test('Blitzrunde: nach Ablauf der Zeit zeigt der Beamer die gelesenen Fragen mit Lösung (grün/rot)', async () => {
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  const { renderCheatSheetHtml } = await import('../src/shared/cheatsheet.js');
+  await withFakeDom(() => {
+    const items = Array.from({ length: 10 }, (_, i) => ({ q: `Frage ${i + 1}`, a: `Antwort ${i + 1}` }));
+    const quiz = normalizeQuiz({
+      format: 'bibelquiz',
+      blitzStack: { items },
+      categories: [{ name: 'Blitz', questions: [{ id: 'bl1', type: 'blitz', points: 0, blitz: { seconds: 30, pointsPerCorrect: 50, items: [] } }] }],
+    });
+    const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+    const blitz = { teamId: game.teams[0].id, correct: 2, index: 3, results: [true, false, true], seconds: 30, endsAt: Date.now() + 9000, start: 4 };
+    game.current = { qid: 'bl1', phase: 'running', blitz };
+    assert.equal(renderStage({ quiz, game, mediaUrl: (p) => p }).querySelector('.blitz-recap'), null, 'während der Runde keine Übersicht');
+    game.current.phase = 'result';
+    const stage = renderStage({ quiz, game, mediaUrl: (p) => p });
+    const lis = [...stage.querySelector('.blitz-recap').querySelectorAll('li')];
+    assert.equal(lis.length, 3, 'nur bewertete Fragen');
+    assert.match(lis[0].textContent, /Frage 5.*Antwort 5/);
+    assert.deepEqual(lis.map((li) => li.classList.contains('ok') ? 'ok' : li.classList.contains('wrong') ? 'wrong' : '?'), ['ok', 'wrong', 'ok']);
+    game.current.phase = 'answer';
+    assert.equal(renderStage({ quiz, game, mediaUrl: (p) => p }).querySelector('.blitz-recap').querySelectorAll('li').length, 3, 'bleibt nach dem Buchen stehen');
+  });
+  // Spickzettel: Stapel einmal am Ende statt pro Feld
+  const quiz = normalizeQuiz({
+    format: 'bibelquiz',
+    blitzStack: { items: [{ q: 'Wer baute die Arche?', a: 'Noah' }], next: 0 },
+    categories: [{ name: 'Blitz', questions: [{ id: 'bl1', type: 'blitz', points: 0, blitz: { items: [] } }, { id: 'bl2', type: 'blitz', points: 0, blitz: { items: [] } }] }],
+  });
+  const html = renderCheatSheetHtml(quiz);
+  assert.equal(html.split('Wer baute die Arche?').length - 1, 1);
+  assert.match(html, /Blitz-Stapel/);
 });
 
 await test('Quiz nach Thema: wie Weihnachtsfeier 2026 – 2 Kategorien Weihnachten, Rest Querbeet', async () => {

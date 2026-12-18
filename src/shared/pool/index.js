@@ -8,7 +8,7 @@
 // Jeder Eintrag: { id, kind, level (1–5), tags: [Themen], kids?, q: Frage ohne id/points }
 //
 // Läuft im Desktop-Programm, im Browser und in Node (Tests) – keine Node- oder DOM-Funktionen.
-import { createQuiz, createCategory, newId, normalizeQuiz, answerText } from '../model.js';
+import { createQuiz, createCategory, newId, normalizeQuiz, answerText, normAnswerCheck } from '../model.js';
 import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
@@ -77,12 +77,12 @@ export const KINDS = {
   zahlen: { names: ['Zahlen der Bibel'], color: '#C62828', answerMode: 'all', icon: '🧮',
     description: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.' },
   buecher: { names: ['Blitzrunde'], color: '#6B6B6B', icon: '⚡',
-    description: 'Ein Team, ein Countdown, 25 schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
+    description: 'Ein Team, ein Countdown, schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
   ohrwurm: { names: ['Ohrwurm: Lied und Vers'], color: '#00897B', icon: '🎵', onlyChosen: true,
     description: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das? Bonus: Auf welchem Bibelvers beruht es?' },
 };
 const FULL = 5; // Felder pro Kategorie: 100–500
-const BLITZ_ITEMS = 25; // Fragen je Blitzrunde (30–45 Sekunden, jede Frage mind. 1 s lesen + 1 s antworten)
+const BLITZ_STACK = 120; // Fragen im gemeinsamen Blitz-Stapel eines Quizzes (rund 15 je Runde, auch für acht Runden)
 
 /** Gut unterscheidbare Kategorie-Farben (weiße Schrift lesbar) – Ersatz, wenn die Farbe einer Art schon zu ähnlich vergeben ist. */
 const DISTINCT_COLORS = ['#E02020', '#E8731A', '#B8860B', '#00A651', '#0F8B8D', '#0070C0', '#7030A0', '#C2185B', '#6D4C41',
@@ -104,26 +104,44 @@ export function pickColor(wanted, taken) {
   return [...DISTINCT_COLORS].sort((a, b) => nearest(b) - nearest(a))[0];
 }
 
-/** Blitzrunden auf BLITZ_ITEMS Fragen auffüllen: weitere Pool-Runden möglichst gleicher Stufe anhängen. */
-function growBlitz(slots, list, used) {
-  for (const slot of slots) {
-    if (!slot.e) continue;
-    slot.more = [];
-    let have = slot.e.q.blitz?.items?.length || 0;
-    while (have < BLITZ_ITEMS) {
-      let best = null;
-      for (const e of list) {
-        if (!used.free(e)) continue;
-        if (!best || Math.abs(e.level - slot.e.level) < Math.abs(best.level - slot.e.level)) best = e;
-      }
-      if (!best) break;
-      used.take(best);
-      slot.more.push(best);
-      have += best.q.blitz?.items?.length || 0;
-    }
+/**
+ * Blitzrunden ziehen aus einem gemeinsamen Stapel: so viele weitere Pool-Runden anhängen, bis BLITZ_STACK Fragen
+ * zusammen sind – kreuz und quer, ohne Rücksicht auf die Stufe (alle Blitzrunden sind gleich schwer).
+ */
+function growBlitz(slots, list, used, have = 0) {
+  for (const slot of slots) if (slot.e) have += slot.e.q.blitz?.items?.length || 0;
+  const target = slots.find((s) => s.e);
+  if (!target) return slots;
+  target.more = target.more || [];
+  for (const e of list) {
+    if (have >= BLITZ_STACK) break;
+    if (!used.free(e)) continue;
+    used.take(e);
+    target.more.push(e);
+    have += e.q.blitz?.items?.length || 0;
   }
   return slots;
 }
+
+/** Stapel mischen, ohne zwei gleiche Antworten direkt hintereinander (das meldet sonst die Prüfung). */
+function mixBlitz(items, rnd) {
+  const key = (it) => normAnswerCheck(it.a);
+  const a = shuffle(items, rnd);
+  // passt `it` an Stelle `pos`, wenn dort getauscht wird (Tauschpartner `other` zählt nicht als Nachbar)?
+  const fits = (it, pos, other) => [pos - 1, pos + 1].every((n) => n === other || n < 0 || n >= a.length || key(a[n]) !== key(it));
+  for (let i = 1; i < a.length; i++) {
+    if (key(a[i]) !== key(a[i - 1])) continue;
+    for (let k = 0; k < a.length; k++) {
+      if (k === i || k === i - 1) continue;
+      if (fits(a[k], i, k) && fits(a[i], k, i)) {
+        [a[i], a[k]] = [a[k], a[i]];
+        break;
+      }
+    }
+  }
+  return a;
+}
+
 const MIN = 3; // kleinere Kategorien lohnen sich nicht
 
 /** Kategorie-Arten, die mit Fragen zum Thema gefüllt werden können (Reihenfolge wird je Quiz gemischt). */
@@ -362,6 +380,9 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
   const nameCount = {};
   const usedColors = [];
   const made = [];
+  /** So viele Fragen liegen schon im Blitz-Stapel (aus früher angelegten Blitz-Kategorien). */
+  const blitzHave = () => made.filter((m) => m.kind === 'buecher').flatMap((m) => m.slots)
+    .flatMap((sl) => [sl.e, ...(sl.more || [])]).reduce((n, e) => n + (e?.q.blitz?.items?.length || 0), 0);
 
   function addCategory(kind, slots, { onTheme = false } = {}) {
     const def = KINDS[kind] || { names: ['Querbeet'], color: '#0F8B8D' };
@@ -383,7 +404,7 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
         : [def.description, onTheme && `Diesmal alles zum Thema „${label}“.`].filter(Boolean).join(' ');
     if (def.answerMode) cat.answerMode = def.answerMode;
     quiz.categories.push(cat);
-    if (kind === 'buecher') growBlitz(slots, ofKind(grown, 'buecher'), used);
+    if (kind === 'buecher') growBlitz(slots, ofKind(grown, 'buecher'), used, blitzHave());
     const m = { cat, kind, onTheme, slots, kidSlots: [] };
     made.push(m);
     return m;
@@ -466,19 +487,22 @@ function buildQuiz(plan, extra = new Map()) {
     }
     return s.fallback || null;
   });
+  const stack = [];
   for (const m of made) {
     // von leicht nach schwer: 100 Punkte = leichteste Frage (auch wenn Ersatz- oder KI-Fragen dazwischen liegen)
     const ladder = (slots) => build(slots).filter(Boolean).sort((a, b) => a.level - b.level);
     m.cat.questions = ladder(m.slots).map((e, n) => {
       const q = toQuestion(e, (n + 1) * 100, rnd);
-      const more = m.slots.find((s) => s.e === e)?.more || [];
-      if (q.type === 'blitz' && more.length) {
-        q.blitz.items = [...q.blitz.items, ...more.flatMap((x) => structuredClone(x.q.blitz.items))].slice(0, BLITZ_ITEMS);
+      if (q.type === 'blitz') {
+        const more = m.slots.find((s) => s.e === e)?.more || [];
+        stack.push(...q.blitz.items, ...more.flatMap((x) => structuredClone(x.q.blitz.items)));
+        q.blitz.items = []; // alle Blitzfelder ziehen fortlaufend aus dem gemeinsamen Stapel
       }
       return q;
     });
     m.cat.kidsQuestions = ladder(m.kidSlots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
   }
+  if (stack.length) quiz.blitzStack = { items: mixBlitz(stack, rnd).slice(0, BLITZ_STACK), next: 0 };
   const result = normalizeQuiz(quiz);
   const count = (key) => result.categories.reduce((n, c) => n + c[key].length, 0);
   return {

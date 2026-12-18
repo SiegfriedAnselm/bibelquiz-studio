@@ -199,6 +199,28 @@ button.cell.played:disabled { opacity: 1; }
 .blitz-count { font-size: calc(40cqh * var(--fs, 1)); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .blitz-count.low { color: #ff4d4d; animation: pulse 1s infinite; }
 .blitz-team { font-size: calc(4cqh * var(--fs, 1)); font-weight: 800; background: var(--team); padding: 0.6cqh 2.5cqw; border-radius: 99px; }
+/* Nach Ablauf der Zeit: gelesene Fragen mit Lösung */
+.blitz.with-recap { gap: 1.2cqh; }
+.blitz.with-recap .blitz-big { font-size: calc(10cqh * var(--fs, 1)); }
+.blitz.with-recap .blitz-sub { font-size: calc(4.5cqh * var(--fs, 1)); }
+.blitz-recap { list-style: none; margin: 0.5cqh 0 0; padding: 0; width: 92cqw; max-height: 58cqh; overflow: hidden;
+  display: grid; gap: 0.6cqh 1.2cqw; font-size: calc(2.6cqh * var(--fs, 1)); animation: soft-in 0.5s both; }
+.blitz-recap.cols-1 { grid-template-columns: 1fr; width: 70cqw; font-size: calc(3.2cqh * var(--fs, 1)); }
+.blitz-recap.cols-2 { grid-template-columns: 1fr 1fr; font-size: calc(2.4cqh * var(--fs, 1)); }
+.blitz-recap.cols-3 { grid-template-columns: 1fr 1fr 1fr; gap: 0.4cqh 1cqw; font-size: calc(1.9cqh * var(--fs, 1)); max-height: 64cqh; }
+.blitz-recap.many { font-size: calc(1.6cqh * var(--fs, 1)); }
+.blitz.with-recap:has(.cols-3) { gap: 0.8cqh; }
+.blitz.with-recap:has(.cols-3) .blitz-big { font-size: calc(7cqh * var(--fs, 1)); }
+.blitz.with-recap:has(.cols-3) .blitz-sub { font-size: calc(3.6cqh * var(--fs, 1)); }
+.blitz.with-recap:has(.cols-3) .blitz-team { font-size: calc(3cqh * var(--fs, 1)); }
+.blitz-recap li { display: flex; align-items: baseline; gap: 0.6cqw; padding: 0.35cqh 0.8cqw; border-radius: 0.8cqh; text-align: left; line-height: 1.2; }
+.blitz-recap li.ok { background: rgb(46 160 67 / 0.35); border-left: 0.6cqh solid #2ea043; }
+.blitz-recap li.wrong { background: rgb(229 57 53 / 0.35); border-left: 0.6cqh solid #e53935; }
+.blitz-recap .mark { font-weight: 900; flex: none; }
+.blitz-recap li.ok .mark { color: #7ee787; }
+.blitz-recap li.wrong .mark { color: #ff8a80; }
+.blitz-recap .bq { flex: 1; min-width: 0; }
+.blitz-recap .ba { font-weight: 800; flex: none; max-width: 45%; text-align: right; }
 
 /* Timer */
 .timer-badge {

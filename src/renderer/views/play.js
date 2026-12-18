@@ -1,6 +1,6 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline, choose, notify } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf,
@@ -1206,7 +1206,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   function renderBlitzPanel(q) {
     const cur = game.current;
     const b = cur.blitz;
-    const items = q.blitz?.items || [];
+    const items = blitzRoundItems(quiz, q, b.start);
+    const stack = usesBlitzStack(quiz, q);
     return h('div', { class: 'blitz-panel' },
       h('div', { class: 'row' },
         h('label', {}, 'Team: ',
@@ -1216,6 +1217,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           ),
         ),
         h('span', { class: 'muted' }, `${b.seconds} s · ${q.blitz?.pointsPerCorrect || 0} Punkte pro richtiger Antwort`),
+        stack ? h('span', { class: 'muted small' }, `Blitz-Stapel: ab Frage ${(b.start || 0) + 1} von ${items.length}`) : null,
       ),
       cur.phase === 'running'
         ? h('div', { class: 'row big-buttons' },

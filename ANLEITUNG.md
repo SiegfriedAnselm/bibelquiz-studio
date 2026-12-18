@@ -81,7 +81,10 @@ So wird das Quiz gebaut:
   wie das Thema, z. B. „Weihnachten“). Die übrigen sind **Querbeet** durch die ganze Bibel, jede Art höchstens einmal.
 - **Jede Kategorie ist immer voll:** fünf Felder mit 100–500 Punkten von leicht nach schwer (auch Entweder-Oder;
   Blitzrunde ⚡ 1–5) und – wenn Kinderfragen an sind – immer genau 2 Kinderfragen (100 und 200). Keine Antwort kommt doppelt vor.
-  Jede Blitzrunde hat **25 Fragen** (genug für 30–45 Sekunden). Die Kategorien bekommen **deutlich verschiedene Farben**
+  Alle Blitzrunden ziehen aus einem gemeinsamen **Blitz-Stapel mit 120 Fragen** (kreuz und quer, alle Runden gleich schwer).
+  Jede Runde macht dort weiter, wo die vorige aufgehört hat; eine Frage, bei der die Zeit abläuft, wird übersprungen.
+  Der Stand wird im Quiz gespeichert: Ein neues Spiel mit demselben Quiz macht dort weiter – außer mehr als die Hälfte
+  ist schon verbraucht, dann beginnt es wieder bei Frage 1. Im Fragenpool bleiben alle Fragen für andere Quizze erhalten. Die Kategorien bekommen **deutlich verschiedene Farben**
   (nie zwei fast gleiche, z. B. zwei Orangetöne).
   Jedes Mal entsteht ein etwas anderes Quiz.
 - Fehlen zum Thema Fragen, schreibt sie die **KI** (Fragen von der KI stehen in den Notizen mit „Von der KI geschrieben“ –
@@ -150,7 +153,7 @@ Neue Fragen legst du über die Typ-Knöpfe an:
 | **😊 Emoji-Reihe** | Geschichte in Emojis | Emojis erscheinen nacheinander → Antwort |
 | **🖼️ Bild / Hinweise aufdecken** | Bild oder Hinweise, die nach und nach aufgedeckt werden | Schritt für Schritt → Antwort |
 | **🎵 Ohrwurm (Audio)** | Lied erraten | Ausschnitt 1 (z. B. 2 s) → Ausschnitt 2 (4 s) → … → Antwort |
-| **⚡ Blitzrunde** | Ein Team, viele schnelle Fragen | Team wählen → Countdown (z. B. 30 s) → je richtiger Antwort Punkte |
+| **⚡ Blitzrunde** | Ein Team, viele schnelle Fragen | Team wählen → Countdown (z. B. 30 s) → je richtiger Antwort Punkte. Nach Ablauf zeigt der Beamer unter den Punkten die gelesenen Fragen mit Lösung (richtig grün, falsch rot) |
 | **🔢 Schätzfrage** | Schätzfrage | Frage → Lösung |
 | **⚖️ Entweder-Oder** | Vier Möglichkeiten, nur eine stimmt – immer 300 Punkte, wer es ohne Möglichkeiten weiß +100 | Frage → Möglichkeiten → richtige leuchtet grün, falsche werden durchgestrichen |
 
@@ -196,6 +199,9 @@ Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „
 Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-Knöpfen aus.
 
 Für die **Blitzrunde** gibst du Fragen einzeln ein oder fügst viele auf einmal ein, eine pro Zeile im Format `Frage | Antwort`.
+Ein Blitzfeld ohne eigene Fragen zieht aus dem **⚡ Blitz-Stapel** des Quizzes (unter **Einstellungen**, aufklappbar). Dort siehst
+und bearbeitest du die Stapel-Fragen, siehst, wo das nächste Spiel beginnt, und kannst mit **Wieder bei Frage 1 beginnen** zurückstellen.
+Ältere Quizze, deren Blitzfelder eigene Fragen haben, laufen wie bisher. Auf dem Spickzettel steht der Stapel einmal am Ende.
 
 Rechts siehst du eine **Vorschau** (Brett / Frage / Antwort) und unter **Prüfung** eine Liste offener Punkte (z. B. fehlende Antworten/Audios, doppelte Fragen/Antworten, aufeinanderfolgende gleiche Blitz-Antworten, fehlendes „Alle Teams“ bei Schätz-Kategorien, doppelte Entweder-Oder-Optionen, nicht erkannte Bibelstellen oder unmarkierte Notenseiten).
 Unter **Einstellungen** stehen die Standardzeit der Blitzrunde und der Start- und Stopp-Ton.

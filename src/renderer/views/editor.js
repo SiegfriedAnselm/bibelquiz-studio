@@ -3,7 +3,7 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
   estimateValue, normalizeChoice, choiceLetter, choiceCorrect, CHOICE_POINTS, CHOICE_EARLY_BONUS, passageRef, isPdf, markPhrases, parsePageRange,
-  PHONE_MODES, phoneModeFor,
+  PHONE_MODES, phoneModeFor, usesBlitzStack, blitzStackStart,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { hasPassage, loadBible, passageText, markPassage, STAGE_VERSES } from '../../shared/bible.js';
@@ -1130,32 +1130,29 @@ export async function showEditor(root, quizId) {
     return wrap;
   }
 
-  function blitzFields(q) {
-    const b = q.blitz;
+  /** Liste von Blitzfragen bearbeiten (eigene Fragen eines Feldes oder der Blitz-Stapel des Quizzes). */
+  function blitzItemsEditor(items, { onChange } = {}) {
     const rows = h('div', { class: 'blitz-rows' });
     const countLabel = h('span', { class: 'field-label' });
+    const changed = () => { touch(); onChange?.(); };
     function renderRows() {
-      countLabel.textContent = `Fragen (${b.items.length})`;
+      countLabel.textContent = `Fragen (${items.length})`;
       rows.replaceChildren(
-        ...b.items.map((it, i) =>
+        ...items.map((it, i) =>
           h('div', { class: 'blitz-row' },
             h('span', { class: 'muted small num' }, `${i + 1}.`),
             input(it, 'q', { placeholder: 'Frage', cls: 'grow' }),
             input(it, 'a', { placeholder: 'Antwort', cls: 'grow' }),
-            h('button', { class: 'icon', title: 'Entfernen', onclick: () => { b.items.splice(i, 1); touch(); renderRows(); } }, '✕'),
+            h('button', { class: 'icon', title: 'Entfernen', onclick: () => { items.splice(i, 1); changed(); renderRows(); } }, '✕'),
           ),
         ),
       );
     }
     renderRows();
     const bulk = h('textarea', { rows: 4, placeholder: 'Mehrere auf einmal einfügen – eine Zeile pro Frage:\nWer baute die Arche? | Noah\nWie viele Jünger? | 12' });
-    return h('div', { class: 'sub-box' },
-      h('div', { class: 'form-grid' },
-        field('Sekunden', input(b, 'seconds', { type: 'number', placeholder: String(quiz.settings.blitzSeconds) }), `leer = ${quiz.settings.blitzSeconds} s`),
-        field('Punkte pro richtiger Antwort', input(b, 'pointsPerCorrect', { type: 'number' })),
-      ),
+    return [
       h('div', { class: 'field' }, countLabel, rows),
-      h('button', { class: 'small-btn', onclick: () => { b.items.push({ q: '', a: '' }); touch(); renderRows(); rows.querySelector('.blitz-row:last-child input')?.focus(); } }, '+ Frage'),
+      h('button', { class: 'small-btn', onclick: () => { items.push({ q: '', a: '' }); changed(); renderRows(); rows.querySelector('.blitz-row:last-child input')?.focus(); } }, '+ Frage'),
       field('Schnell einfügen', bulk),
       h('button', {
         class: 'small-btn',
@@ -1164,13 +1161,59 @@ export async function showEditor(root, quizId) {
             const [qq, ...rest] = l.split('|');
             return { q: qq.trim(), a: rest.join('|').trim() };
           });
-          b.items.push(...added.filter((x) => x.q));
+          items.push(...added.filter((x) => x.q));
           bulk.value = '';
-          touch();
+          changed();
           renderRows();
           notify(`${added.length} Blitzfragen hinzugefügt.`, 'ok');
         },
       }, 'Übernehmen'),
+    ];
+  }
+
+  function blitzFields(q) {
+    const b = q.blitz;
+    const stackNote = h('p', { class: 'muted small' });
+    const updateNote = () => {
+      stackNote.textContent = usesBlitzStack(quiz, q)
+        ? `Ohne eigene Fragen zieht dieses Feld aus dem Blitz-Stapel des Quizzes (${quiz.blitzStack.items.length} Fragen, unter „Einstellungen“).`
+        : quiz.blitzStack.items.length && b.items.length
+          ? 'Dieses Feld hat eigene Fragen und nutzt den Blitz-Stapel nicht.'
+          : '';
+    };
+    updateNote();
+    return h('div', { class: 'sub-box' },
+      h('div', { class: 'form-grid' },
+        field('Sekunden', input(b, 'seconds', { type: 'number', placeholder: String(quiz.settings.blitzSeconds) }), `leer = ${quiz.settings.blitzSeconds} s`),
+        field('Punkte pro richtiger Antwort', input(b, 'pointsPerCorrect', { type: 'number' })),
+      ),
+      stackNote,
+      ...blitzItemsEditor(b.items, { onChange: updateNote }),
+    );
+  }
+
+  /** Blitz-Stapel: gemeinsame Fragen für alle Blitzfelder ohne eigene Fragen. */
+  function blitzStackFields() {
+    const st = quiz.blitzStack;
+    const status = h('span', { class: 'muted small' });
+    const summary = h('summary', {});
+    const updateStatus = () => {
+      summary.textContent = `⚡ Blitz-Stapel (${st.items.length} Fragen)`;
+      if (st.next >= st.items.length) st.next = 0;
+      const start = blitzStackStart(quiz);
+      status.textContent = !st.items.length
+        ? 'Leer – Blitzfelder brauchen dann eigene Fragen.'
+        : st.next
+          ? `Zuletzt bis Frage ${st.next} gespielt. Nächstes Spiel beginnt bei Frage ${start + 1}${start ? '' : ' (mehr als die Hälfte war verbraucht)'}.`
+          : 'Nächstes Spiel beginnt bei Frage 1.';
+    };
+    updateStatus();
+    return h('details', { class: 'sub-box blitz-stack' },
+      summary,
+      h('p', { class: 'muted small' }, 'Alle Blitzfelder ohne eigene Fragen ziehen fortlaufend aus diesem Stapel: Jede Runde macht dort weiter, wo die vorige aufgehört hat – auch im nächsten Spiel, außer mehr als die Hälfte ist schon verbraucht.'),
+      h('div', { class: 'row' }, status,
+        h('button', { class: 'small-btn', onclick: () => { st.next = 0; touch(); updateStatus(); } }, 'Wieder bei Frage 1 beginnen')),
+      ...blitzItemsEditor(st.items, { onChange: updateStatus }),
     );
   }
 
@@ -1203,6 +1246,7 @@ export async function showEditor(root, quizId) {
     const s = quiz.settings;
     regions.settings.replaceChildren(...[
       field('Blitzrunde: Sekunden', input(s, 'blitzSeconds', { type: 'number' })),
+      blitzStackFields(),
       mediaField(s.sounds, 'start', 'Startton', 'audio/*'),
       mediaField(s.sounds, 'stop', 'Stoppton', 'audio/*'),
       !s.sounds.start || !s.sounds.stop

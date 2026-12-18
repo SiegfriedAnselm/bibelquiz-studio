@@ -3,7 +3,7 @@
 // Die Bühne zeigt nie etwas, das das Publikum noch nicht sehen soll.
 
 import { h, multiline } from '../dom.js';
-import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
+import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases, blitzRoundItems } from '../../shared/model.js';
 import { loadBible, passageText, hasPassage, markPassage, condensePassage, STAGE_VERSES } from '../../shared/bible.js';
 import {
   SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, isEarlyChoiceAnswer, ranking, closestTeams, introSlides, extraLines,
@@ -1087,9 +1087,26 @@ function renderBlitz(quiz, game, q) {
     );
   }
   const pts = currentPoints(quiz, game);
-  return h('div', { class: 'blitz done' }, teamTag,
+  const recap = blitzRecap(quiz, q, b);
+  return h('div', { class: `blitz done${recap ? ' with-recap' : ''}` }, teamTag,
     h('div', { class: 'blitz-big stop' }, 'STOP'),
     h('div', { class: 'blitz-sub' }, `${b.correct} richtig × ${q.blitz?.pointsPerCorrect || 0} = ${pts} Punkte`),
+    recap,
+  );
+}
+
+/** Nach Ablauf der Zeit: die gelesenen Fragen mit Lösung – richtige grün, falsche rot. */
+function blitzRecap(quiz, q, b) {
+  const items = blitzRoundItems(quiz, q, b.start);
+  const read = (b.results || []).map((ok, i) => ({ ok, it: items[i] })).filter((x) => x.it);
+  if (!read.length) return null;
+  const cols = read.length > 16 ? 3 : read.length > 6 ? 2 : 1;
+  return h('ol', { class: `blitz-recap cols-${cols}${read.length > 24 ? ' many' : ''}` },
+    read.map(({ ok, it }) => h('li', { class: ok ? 'ok' : 'wrong' },
+      h('span', { class: 'mark' }, ok ? '✔' : '✗'),
+      h('span', { class: 'bq' }, it.q),
+      h('span', { class: 'ba' }, it.a),
+    )),
   );
 }
 
