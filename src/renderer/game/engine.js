@@ -235,7 +235,7 @@ export function currentPoints(quiz, game) {
 /** Leerer Handy-Zustand einer Frage. */
 function newPhoneState(mode) {
   const all = mode === 'inputAll'; // Eingabe, bei der jedes richtige Team punktet
-  return { mode: all ? 'input' : mode, all, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [] };
+  return { mode: all ? 'input' : mode, all, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [], closed: false };
 }
 
 /** Fortschritt der Frage (wie viele Hinweise/Ausschnitte schon zu sehen sind) – zeigt, wie früh ein Team abgegeben hat. */
@@ -253,13 +253,15 @@ export function questionProgress(q, cur) {
  *  - active    Buzzer: Team, das gerade antworten darf
  *  - queue     Buzzer: Reihenfolge der Teams, die gedrückt haben (ohne die, die falsch lagen)
  *  - order     Eingabe: Teams in der Reihenfolge ihrer Abgabe
+ *  - closed    der ⏱ Timer ist abgelaufen: für diese Frage kein Buzzer und kein Einloggen mehr
  */
 export function phoneState(quiz, game) {
   const cur = game.current;
   const p = cur?.phone;
   if (!p) return null;
   const found = findQuestion(quiz, cur.qid);
-  const open = !p.done && cur.phase === 'question';
+  const closed = timeUp(game);
+  const open = !p.done && cur.phase === 'question' && !closed;
   const queue = p.buzzes.map((b) => b.teamId).filter((id) => !p.wrong.includes(id));
   const order = Object.entries(p.answers).sort((a, b) => a[1].at - b[1].at).map(([id]) => id);
   return {
@@ -273,9 +275,18 @@ export function phoneState(quiz, game) {
     marked: p.marked,
     done: p.done,
     winners: p.winners,
+    closed,
     kind: found?.q.type === 'estimate' ? 'number' : found?.q.type === 'choice' ? 'choice' : 'text',
     rule: phoneRule(found, p.mode, p),
   };
+}
+
+/** Ist für die offene Frage die Zeit abgelaufen (⏱ Timer)? Gilt auch, wenn der Timer danach ausgeschaltet wird. */
+export function timeUp(game, now = Date.now()) {
+  const p = game.current?.phone;
+  if (!p) return false;
+  const t = game.timer;
+  return Boolean(p.closed || (t && (t.done || now >= t.endsAt)));
 }
 
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
@@ -374,6 +385,9 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     done: st.done,
     winners: st.winners,
     answer: cur.phase === 'answer' ? answerText(q) : '',
+    closed: st.closed,
+    // ⏱ Timer für den Balken auf den Handys (Endzeitpunkt in der Uhrzeit des Laptops)
+    timer: game.timer && !game.timer.done ? { endsAt: game.timer.endsAt, seconds: game.timer.seconds } : null,
     gained: st.done ? gainedPoints(game, cur.qid) : {},
   };
   if (includeTeamAnswers) {
@@ -747,6 +761,7 @@ export class GameEngine {
     if (!p || p.mode !== 'buzzer') return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
     if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
     if (p.done || cur.phase !== 'question') return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
+    if (timeUp(this.game)) return { ok: false, error: '⏱ Die Zeit ist abgelaufen.' };
     if (p.buzzes.some((b) => b.teamId === teamId)) return { ok: true };
     const wasFree = !phoneState(this.quiz, this.game).active;
     p.buzzes.push({ teamId, at: Date.now(), after: questionProgress(this.currentQuestion.q, cur) });
@@ -794,6 +809,7 @@ export class GameEngine {
     if (!p || p.mode !== 'input' || !found) return { ok: false, error: 'Gerade kann man nichts einloggen.' };
     if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
     if (p.done || cur.phase !== 'question') return { ok: false, error: 'Einloggen ist gerade nicht möglich.' };
+    if (timeUp(this.game)) return { ok: false, error: '⏱ Die Zeit ist abgelaufen.' };
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
     const before = p.answers[teamId];
     if (before) {
@@ -1089,8 +1105,16 @@ export class GameEngine {
   // ---------- Timer ----------
 
   toggleTimer(seconds = DEFAULT_TIMER_SECONDS) {
-    if (this.game.timer) this.game.timer = null;
-    else this.game.timer = { endsAt: Date.now() + seconds * 1000, seconds, done: false };
+    const p = this.game.current?.phone;
+    if (this.game.timer) {
+      // Ausschalten: Ist die Zeit schon um, bleibt die Frage zu
+      if (p && timeUp(this.game)) p.closed = true;
+      this.game.timer = null;
+    } else {
+      // Neu starten: neue Zeit, die Frage ist wieder offen
+      if (p) p.closed = false;
+      this.game.timer = { endsAt: Date.now() + seconds * 1000, seconds, done: false };
+    }
     this.changed();
   }
 
@@ -1099,6 +1123,7 @@ export class GameEngine {
     const t = this.game.timer;
     if (t && !t.done && now >= t.endsAt) {
       t.done = true;
+      if (this.game.current?.phone) this.game.current.phone.closed = true; // Frage zu: kein Buzzer, kein Einloggen mehr
       this.sound.playEffect(this.quiz.settings.sounds.stop);
       this.changed();
     }

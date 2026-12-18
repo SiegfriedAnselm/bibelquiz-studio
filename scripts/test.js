@@ -782,6 +782,47 @@ await test('Buzzer auf Jokerfeld: richtig doppelt, falsch halber Abzug', () => {
   done();
 });
 
+await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () => {
+  const { quiz, engine, game, rot, blau, gruen, done } = phoneEngine([
+    { id: 'q1', type: 'reveal', points: 300, answer: 'Mose', hints: ['a', 'b'] },
+    { id: 'q2', points: 100, answer: 'x' },
+  ]);
+  engine.sound.playEffect = () => {};
+  engine.openQuestion('q1'); engine.next();
+  assert.equal(phoneView(quiz, game).question.timer, null); // ohne Timer alles wie bisher
+  engine.toggleTimer(30);
+  const t = phoneView(quiz, game).question.timer;
+  assert.equal(t.seconds, 30);
+  assert.equal(t.endsAt, game.timer.endsAt); // Endzeitpunkt geht mit
+  assert.equal(engine.phoneAnswer(rot, 'Mose').ok, true); // vor Ablauf: zählt
+  game.timer.endsAt = Date.now() - 1; // Zeit um, noch bevor der Takt es merkt
+  assert.equal(engine.phoneAnswer(blau, 'Mose').ok, false); // späte Eingabe wird abgewiesen
+  engine.checkTimers();
+  assert.equal(game.timer.done, true);
+  const v = phoneView(quiz, game).question;
+  assert.equal(v.open, false);
+  assert.equal(v.closed, true);
+  assert.equal(v.timer, null); // Balken weg
+  assert.equal(engine.phoneAnswer(gruen, 'Mose').ok, false);
+  assert.deepEqual(Object.keys(game.current.phone.answers), [rot]);
+  engine.toggleTimer(); // Timer ausschalten: Frage bleibt zu
+  assert.equal(engine.phoneAnswer(gruen, 'Mose').ok, false);
+  engine.toggleTimer(30); // neu starten: wieder offen
+  assert.equal(engine.phoneAnswer(gruen, 'Mose').ok, true);
+  // nächste Frage (Buzzer): alles wieder offen, kein Balken
+  engine.closeQuestion();
+  engine.openQuestion('q2'); engine.next();
+  assert.equal(game.timer, null);
+  assert.equal(phoneView(quiz, game).question.open, true);
+  engine.toggleTimer(30);
+  assert.equal(engine.phoneBuzz(rot).ok, true); // vor Ablauf: zählt
+  game.timer.endsAt = Date.now() - 1;
+  engine.checkTimers();
+  assert.equal(engine.phoneBuzz(blau).ok, false);
+  assert.deepEqual(phoneState(quiz, game).queue, [rot]); // wer vorher gedrückt hat, bleibt dran
+  done();
+});
+
 await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', () => {
   const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'reveal', points: 300, answer: 'Mose', hints: ['a', 'b'] }]);
   engine.openQuestion('q1'); engine.next(); engine.next(); // Hinweis 1

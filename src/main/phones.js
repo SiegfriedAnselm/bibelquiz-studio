@@ -211,7 +211,8 @@ export class PhoneServer {
   stateJsonFor(teamId) {
     if (!this.state) return 'null';
     const myAnswer = (teamId && this.teamAnswers[teamId]) || null;
-    return JSON.stringify({ ...this.state, myAnswer });
+    // serverNow: Uhrzeit des Laptops beim Senden – damit gleicht das Handy seine Uhr für den ⏱ Timer-Balken ab
+    return JSON.stringify({ ...this.state, myAnswer, serverNow: Date.now() });
   }
 
   sendAssign(client) {

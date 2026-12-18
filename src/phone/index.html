@@ -87,6 +87,9 @@
   .answer-box { background: #ffffff12; border-radius: 12px; padding: 12px 16px; max-width: 440px; }
   .good { color: #69f0ae; }
   .bad { color: #ff8a80; }
+  .tbar { height: 6px; background: #ffffff14; }
+  .tbar i { display: block; height: 100%; width: 100%; background: var(--team); transform-origin: left; }
+  .tbar.low i { background: #ff8a80; }
   .offline {
     position: fixed; left: 0; right: 0; bottom: 0; background: #b71c1c; color: #fff; text-align: center; padding: 8px; font-weight: 600;
     transform: translateY(100%); transition: transform .3s;
@@ -101,6 +104,7 @@
   <span class="score" id="teamScore"></span>
   <button id="switchTeam" type="button" hidden>Team wechseln</button>
 </header>
+<div class="tbar" id="tbar" hidden><i></i></div>
 <main id="main"><p class="muted">Verbinde …</p></main>
 <div class="offline" id="offline">Keine Verbindung zum Quiz – versuche es erneut …</div>
 
@@ -130,6 +134,9 @@ let source = null;
 let lastKey = null;
 let confirmTimer = null;
 let testTimer = null;
+let clockOffset = 0; // Uhr des Laptops minus Uhr des Handys
+let barEndsAt = null;
+let lowTimer = null;
 
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -177,6 +184,7 @@ function connect() {
   source.addEventListener('state', (e) => {
     $('offline').classList.remove('show');
     const next = JSON.parse(e.data);
+    if (typeof next?.serverNow === 'number') clockOffset = next.serverNow - Date.now();
     const gameChanged = next && view && next.gameId !== view.gameId;
     view = next;
     if (view && (!teamId || gameChanged)) {
@@ -210,7 +218,35 @@ async function post(path, body) {
   }
 }
 
+/** ⏱ Timer der Moderation als schmaler Balken, der leer läuft (synchron über den Endzeitpunkt). */
+function renderTimerBar() {
+  const bar = $('tbar');
+  const q = view?.question;
+  const t = q && myTeam() && !q.done && q.phase !== 'answer' ? q.timer : null;
+  if (!t) {
+    bar.hidden = true;
+    barEndsAt = null;
+    clearTimeout(lowTimer);
+    return;
+  }
+  if (barEndsAt === t.endsAt && !bar.hidden) return;
+  barEndsAt = t.endsAt;
+  bar.hidden = false;
+  const total = Math.max(1, t.seconds * 1000);
+  const left = Math.max(0, t.endsAt - (Date.now() + clockOffset));
+  const fill = bar.firstElementChild;
+  fill.style.transition = 'none';
+  fill.style.transform = `scaleX(${left / total})`;
+  void fill.offsetWidth;
+  fill.style.transition = `transform ${left}ms linear`;
+  fill.style.transform = 'scaleX(0)';
+  bar.classList.toggle('low', left <= 5000);
+  clearTimeout(lowTimer);
+  if (left > 5000) lowTimer = setTimeout(() => bar.classList.add('low'), left - 5000);
+}
+
 function render() {
+  renderTimerBar();
   const team = myTeam();
   const head = $('head');
   if (!view) {
@@ -301,7 +337,7 @@ function render() {
     const pos = q.queue.indexOf(teamId);
     if (q.active === teamId) return screen(`turn:${q.id}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, 'Antwortet laut.')]);
     if (pos > 0) return screen(`queue:${q.id}:${pos}`, () => [head2(), h('div', { class: 'state-icon' }, '✋'), h('p', { class: 'big' }, `Gedrückt – Platz ${pos + 1}`), h('p', { class: 'muted' }, 'Wenn die anderen falsch liegen, seid ihr dran.')]);
-    if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
+    if (!q.open) return screen(`closed:${q.id}:${Boolean(q.closed)}`, () => closedScreen(q, head2));
     return screen(`buzz:${q.id}`, () => [
       head2(),
       prompt(),
@@ -327,7 +363,7 @@ function render() {
       h('p', { class: 'muted small' }, `${doneCount} von ${totalTeams} Teams haben eingeloggt.`),
     ]);
   }
-  if (!q.open) return screen(`closed:${q.id}`, () => [head2(), h('p', { class: 'muted' }, 'Wartet …')]);
+  if (!q.open) return screen(`closed:${q.id}:${Boolean(q.closed)}`, () => closedScreen(q, head2));
   if (q.kind === 'choice' && q.options?.length) return screen(`choice:${q.id}`, () => choiceScreen(q, head2, prompt));
   const early = q.kind === 'choice' && q.early
     ? h('div', { class: 'early' }, h('strong', {}, `+${q.early} Extrapunkte`), ' wenn ihr die Antwort schon jetzt wisst – ohne die Möglichkeiten. ',
@@ -369,6 +405,12 @@ function render() {
     }, input, btn, err);
     return [head2(), prompt(), early, form, h('p', { class: 'muted small' }, q.rule)];
   });
+}
+
+/** Frage gerade zu – nach Ablauf des ⏱ Timers mit Hinweis. */
+function closedScreen(q, head2) {
+  if (!q.closed) return [head2(), h('p', { class: 'muted' }, 'Wartet …')];
+  return [head2(), h('div', { class: 'state-icon' }, '⏱'), h('p', { class: 'big' }, 'Zeit abgelaufen'), h('p', { class: 'muted' }, 'Bei dieser Frage geht nichts mehr.'), ownAnswer(q)];
 }
 
 /** Entweder-Oder: Möglichkeit antippen, zum Einloggen ein zweites Mal antippen. */
