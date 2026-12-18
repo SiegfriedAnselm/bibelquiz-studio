@@ -77,7 +77,7 @@ export const KINDS = {
   zahlen: { names: ['Zahlen der Bibel'], color: '#C62828', answerMode: 'all', icon: '🧮',
     description: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.' },
   buecher: { names: ['Blitzrunde'], color: '#6B6B6B', icon: '⚡',
-    description: 'Ein Team, ein Countdown, fünf schnelle Fragen zu den Büchern der Bibel – jede richtige Antwort zählt.' },
+    description: 'Ein Team, ein Countdown, fünf schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
   ohrwurm: { names: ['Ohrwurm: Lied und Vers'], color: '#00897B', icon: '🎵', onlyChosen: true,
     description: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das? Bonus: Auf welchem Bibelvers beruht es?' },
 };
