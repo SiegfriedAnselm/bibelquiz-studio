@@ -6,7 +6,7 @@ import {
   PHONE_MODES, phoneModeFor,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
-import { hasPassage, loadBible, passageText, markPassage } from '../../shared/bible.js';
+import { hasPassage, loadBible, passageText, markPassage, STAGE_VERSES } from '../../shared/bible.js';
 import { renderStage, fitStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
@@ -947,7 +947,7 @@ export async function showEditor(root, quizId) {
       const phrases = markPhrases(q);
       if (!hasPassage(ref) || !phrases.length) { markStatus.textContent = phrases.length ? '' : ' Es wird nichts markiert.'; return; }
       loadBible().then((bible) => {
-        const r = markPassage(passageText(bible, ref), phrases);
+        const r = markPassage(passageText(bible, ref, STAGE_VERSES), phrases);
         markStatus.textContent = ` Im Text gefunden: ${r.found} von ${r.total}.` + (r.found < r.total ? ' Nicht Gefundenes oben genauer eintragen (Wortlaut der Lutherbibel).' : '');
       });
     };

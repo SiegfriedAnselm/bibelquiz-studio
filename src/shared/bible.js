@@ -1,8 +1,10 @@
 // Bibelstellen lesen („Lukas 2,1–3; 2. Mose 3,1“) und den Text dazu aus einer mitgelieferten Bibel holen.
 // Läuft in Node und im Browser. Die Bibel selbst (src/shared/bibel/luther1912.js, ~4 MB) wird erst bei Bedarf geladen.
 
-/** Höchstens so viele Verse zeigt das Overlay – längere Stellen werden abgeschnitten („…“). */
+/** Kurzfassung ohne Markierung: höchstens so viele Verse, der Rest wird abgeschnitten („…“). */
 export const MAX_VERSES = 12;
+/** So viele Verse lädt die Bühne höchstens; was nicht passt, wird verkleinert bzw. auf die markierten Verse gekürzt. */
+export const STAGE_VERSES = 40;
 
 // Andere Schreibweisen → Name in der Bibeldatei (ohne Punkte und Leerzeichen, klein)
 const ALIASES = {
@@ -208,14 +210,99 @@ export function loadBible() {
 }
 
 // ---------------------------------------------------------------- Markieren (Hinweise / Lösung im Bibeltext)
+// Läuft beim Aufdecken in wenigen Millisekunden – im Fragenpool muss dafür nichts vorab hinterlegt sein.
 
-/** Wort vergleichbar machen: klein, ohne Satzzeichen, ß → ss. */
-const norm = (w) => w.toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]/gu, '');
+/** Wort vergleichbar machen: klein, ohne Satzzeichen, ß → ss, Umlaute → Grundvokal, alte Schreibweisen (Thür, Japheth) angeglichen. */
+const norm = (w) => w.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^\p{L}\p{N}]/gu, '').replace(/th/g, 't').replace(/ph/g, 'f');
 
-/** Fast gleich? (Luther 1912 schreibt oft alt: „siehest“/„siehst“, „Thür“/„Tür“) – ein Zeichen Unterschied ab 4 Buchstaben. */
-function sameWord(a, b) {
+// ---- Zahlen: „hundert und siebenundzwanzig“ (Luther) soll „127“ (Lösung) treffen und umgekehrt
+const UNITS = { ein: 1, eins: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 };
+const TEENS = { zehn: 10, elf: 11, zwolf: 12, dreizehn: 13, vierzehn: 14, funfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19 };
+const TENS_W = { zwanzig: 20, dreissig: 30, dreisig: 30, vierzig: 40, funfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+
+/** Zahl unter 100 aus einem Wort ohne Leerzeichen („siebenundzwanzig“) oder null. */
+function below100(s) {
+  if (s === 'ein') return null; // Artikel
+  if (Object.hasOwn(UNITS, s)) return UNITS[s];
+  if (Object.hasOwn(TEENS, s)) return TEENS[s];
+  if (Object.hasOwn(TENS_W, s)) return TENS_W[s];
+  const m = /^(ein|zwei|zwo|drei|vier|funf|sechs|sieben|acht|neun)und([a-z]+)$/.exec(s);
+  if (m && Object.hasOwn(TENS_W, m[2])) return UNITS[m[1]] + TENS_W[m[2]];
+  return null;
+}
+function below1000(s) {
+  const i = s.indexOf('hundert');
+  if (i < 0) return below100(s);
+  const head = s.slice(0, i);
+  const h = head === '' || head === 'ein' ? 1 : UNITS[head];
+  if (!h) return null;
+  const rest = s.slice(i + 7).replace(/^und/, '');
+  if (!rest) return h * 100;
+  const r = below100(rest);
+  return r === null ? null : h * 100 + r;
+}
+/** Deutsches Zahlwort (Wörter ohne Leerzeichen aneinandergehängt, normalisiert) → Zahl oder null. */
+export function numberWord(s) {
+  if (!s || s.startsWith('und') || s.endsWith('und')) return null;
+  const i = s.indexOf('tausend');
+  if (i < 0) return below1000(s);
+  const head = s.slice(0, i);
+  const t = head === '' || head === 'ein' ? 1 : below1000(head);
+  if (!t) return null;
+  const rest = s.slice(i + 7).replace(/^und/, '');
+  if (!rest) return t * 1000;
+  const r = below1000(rest);
+  return r === null ? null : t * 1000 + r;
+}
+
+/**
+ * Text in vergleichbare Stücke zerlegen: [{ start, end, n }]. Zahlen (als Ziffern oder Wörter, auch über
+ * mehrere Wörter wie „neunhundert und neunundsechzig“) werden zu einem Stück mit n = „#969“.
+ */
+function tokens(text) {
+  const words = [];
+  for (const m of String(text).matchAll(/\S+/g)) {
+    const raw = m[0];
+    const digits = raw.replace(/[„“"'’‚‘(),;:!?]/g, '').replace(/(\d)[.'’](?=\d{3}\b)/g, '$1').replace(/\.$/, '');
+    const n = /^\d+$/.test(digits) ? `#${Number(digits)}` : norm(raw);
+    // Satzzeichen am Ende nicht mitmarkieren
+    const len = raw.replace(/[,;:.!?)“”"'’»«]+$/, '').length || raw.length;
+    if (!n) continue;
+    // Bindestrich-Wörter („Bethlehem-Juda“) zusätzlich in Teilen vergleichbar
+    const parts = raw.includes('-') ? raw.split('-').map(norm).filter(Boolean) : null;
+    words.push({ start: m.index, end: m.index + len, n, parts, gap: len < raw.length, cap: /^\P{L}*\p{Lu}/u.test(raw) });
+  }
+  const out = [];
+  for (let i = 0; i < words.length; i++) {
+    if (words[i].n.startsWith('#')) { out.push(words[i]); continue; }
+    let best = null;
+    let joined = '';
+    for (let j = i; j < Math.min(words.length, i + 6); j++) {
+      if (words[j].n.startsWith('#')) break;
+      joined += words[j].n;
+      const v = numberWord(joined);
+      if (v !== null) best = { j, v };
+      if (words[j].gap) break; // Satzzeichen beendet die Zahl
+    }
+    if (best) {
+      out.push({ start: words[i].start, end: words[best.j].end, n: `#${best.v}` });
+      i = best.j;
+    } else out.push(words[i]);
+  }
+  return out;
+}
+
+// Endungen, die nur die Form ändern („Jahr“/„Jahre“, „Mann“/„Männern“, „Ägypten“/„Ägyptenland“ nicht)
+const ENDINGS = new Set(['e', 'n', 's', 'en', 'er', 'es', 'em', 'ern', 'ens', 'ns']);
+
+/** Fast gleich? Luther 1912 schreibt oft alt („siehest“/„siehst“) – ein Zeichen Unterschied ab 4 Buchstaben, oder nur eine andere Endung. */
+function sameWord(a, b, typos = true) {
   if (a === b) return true;
-  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  if (a[0] === '#' || b[0] === '#') return false;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s.length >= 4 && l.startsWith(s) && ENDINGS.has(l.slice(s.length))) return true;
+  if (!typos || s.length < 4 || l.length - s.length > 1) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i++;
   let j = 0;
@@ -223,43 +310,84 @@ function sameWord(a, b) {
   return Math.max(a.length, b.length) - i - j <= 1;
 }
 
+// Wörter, die allein nichts Kennzeichnendes markieren würden (normalisiert)
+const STOP = new Set(`
+  ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen ihre ihren ihrem ihrer ihres
+  mein meine meinen meinem meiner meines dein deine deinen deinem deiner sein seine seinen seinem seiner seines
+  unser unsere unseren unserem euer eure
+  der die das den dem des ein eine einen einem einer eines kein keine keinen
+  und oder aber denn doch sondern als wie wenn dass dass ob weil auch noch schon nur sehr nicht nie
+  mit von vom zum zur auf aus bei nach vor fur uber unter durch gegen ohne um an am im in ins bis seit zu
+  ist sind war waren wurde wurden werden wird hat hatte hatten habe haben hast bin bist seid sei
+  kann konnte konnten soll sollte will wollte muss musste darf
+  dies diese dieser diesen diesem dieses jene jener alle allen aller alles viel viele
+  was wer wen wem wo wann warum welche welcher welchen welches etwa ganz wieder immer dann da dort hier
+  gott gottes herr herrn herren
+`.trim().split(/\s+/));
+
+/** Passt ein Stück des Bibeltexts zu einem Wort des Begriffs? */
+// Kein Tippfehler-Spielraum zwischen einem Namen/Hauptwort mitten im Begriff und einem klein geschriebenen Wort im Text
+// („Sohn des Noah“ soll nicht „noch“ treffen). Am Anfang eines Begriffs sagt die Großschreibung nichts („Siehst“ ↔ „siehest“).
+const fits = (w, p) => {
+  const typos = !(p.cap && !p.first && !w.cap);
+  return w.n === p.n || sameWord(w.n, p.n, typos) || Boolean(w.parts?.some((x) => sameWord(x, p.n, typos)));
+};
+
 /**
  * Begriffe im Bibeltext finden und markieren.
  * parts: Ergebnis von passageText; phrases: Wörter/Wendungen (z. B. Hinweise oder die richtige Lösung).
- * Ein Begriff wird ganz gesucht (auch über Versgrenzen); fehlt er, wird das längste zusammenhängende
- * Stück markiert, wenn es mindestens 3 Wörter bzw. 60 % des Begriffs lang ist.
+ * Ein Begriff wird ganz gesucht (auch über Versgrenzen; Zahlen als Ziffer oder Zahlwort); fehlt er, wird das
+ * längste zusammenhängende Stück markiert, wenn es mindestens 3 Wörter bzw. 60 % des Begriffs lang ist.
+ * Sonst werden seine kennzeichnenden Wörter (Namen, Zahlen, Hauptwörter) einzeln gesucht.
  * Liefert { parts: [{ ...part, verses: [{ n, text, segments: [{ text, mark }] }] }], found, total }.
  */
 export function markPassage(parts, phrases) {
   let found = 0;
-  const wanted = (phrases || []).map((p) => String(p).split(/\s+/).map(norm).filter(Boolean)).filter((w) => w.length);
+  const wanted = (phrases || []).map((p) => tokens(p).map((t, i) => ({ ...t, first: i === 0 }))).filter((w) => w.length);
   const out = parts.map((part) => {
-    // alle Wörter der Stelle mit Fundort
+    // alle Stücke der Stelle mit Fundort
     const words = [];
     part.verses.forEach((v, vi) => {
-      for (const m of v.text.matchAll(/\S+/g)) {
-        const n = norm(m[0]);
-        if (n) words.push({ vi, start: m.index, end: m.index + m[0].length, n, mark: false });
-      }
+      for (const t of tokens(v.text)) words.push({ ...t, vi, mark: false });
     });
     return { part, words };
   });
   for (const phrase of wanted) {
-    let best = null; // { o, i, len }
+    let best = null; // { o, i, len, exact }
     for (const [o, { words }] of out.entries()) {
       for (let i = 0; i < words.length; i++) {
         // längster Lauf ab Wort i, der irgendwo im Begriff beginnt
         for (let k = 0; k < phrase.length; k++) {
           let len = 0;
-          while (i + len < words.length && k + len < phrase.length && sameWord(words[i + len].n, phrase[k + len])) len++;
-          if (len && (!best || len > best.len)) best = { o, i, len };
+          while (i + len < words.length && k + len < phrase.length && fits(words[i + len], phrase[k + len])) len++;
+          if (!len) continue;
+          // bei gleicher Länge gewinnt die Stelle mit mehr genau gleichen Wörtern („Noah“ vor „noch“)
+          let exact = 0;
+          for (let x = 0; x < len; x++) if (words[i + x].n === phrase[k + x].n) exact++;
+          if (!best || len > best.len || (len === best.len && exact > best.exact)) best = { o, i, len, exact };
         }
       }
     }
     const full = best && best.len === phrase.length;
-    if (!best || (!full && best.len < 3 && best.len / phrase.length < 0.6)) continue;
-    found += 1;
-    for (let x = 0; x < best.len; x++) out[best.o].words[best.i + x].mark = true;
+    let any = false;
+    let rest = phrase;
+    if (best && (full || best.len >= 3 || best.len / phrase.length >= 0.6)) {
+      any = true;
+      const run = out[best.o].words.slice(best.i, best.i + best.len);
+      for (const w of run) w.mark = true;
+      rest = phrase.filter((p) => !run.some((w) => fits(w, p)));
+    }
+    // Einzelne kennzeichnende Wörter – Zahlen, groß geschriebene Namen und Hauptwörter, lange andere Wörter
+    // („Wasser in Wein“ → „Wasser“, „Wein“), jeweils die erste Stelle
+    const all = out.flatMap(({ words }) => words);
+    const seen = new Set();
+    for (const p of rest) {
+      if (seen.has(p.n) || (p.n[0] !== '#' && ((p.cap ? p.n.length < 4 : p.n.length < 7) || STOP.has(p.n)))) continue;
+      seen.add(p.n);
+      const hit = all.find((x) => fits(x, p));
+      if (hit) { hit.mark = true; any = true; }
+    }
+    if (any) found += 1;
   }
   const parts2 = out.map(({ part, words }) => ({
     ...part,
@@ -286,4 +414,33 @@ export function markPassage(parts, phrases) {
     }),
   }));
   return { parts: parts2, found, total: wanted.length };
+}
+
+/**
+ * Kurzfassung einer markierten Stelle (Ergebnis von markPassage(...).parts) für die Bühne, wenn der ganze Text
+ * nicht passt: nur Verse mit Markierung, Lücken als gap: true; Abschnitte ohne Markierung behalten nur ihre Überschrift.
+ * Ist nichts markiert, die ersten `max` Verse (wie früher).
+ */
+export function condensePassage(parts, max = MAX_VERSES) {
+  if (!parts.some((p) => p.verses.some((v) => v.segments?.some((s) => s.mark)))) {
+    let left = max;
+    return parts.map((part) => {
+      const verses = part.verses.slice(0, Math.max(0, left));
+      left -= verses.length;
+      if (verses.length === part.verses.length) return part;
+      const range = verses.length > 1 ? `${verses[0].n}–${verses[verses.length - 1].n}` : verses.length ? String(verses[0].n) : null;
+      const title = range ? part.title.replace(/,[\d–]+$/, `,${range}`) : part.title;
+      return { ...part, title, verses, cut: true };
+    });
+  }
+  return parts.map((part) => {
+    const verses = [];
+    let prev = null;
+    part.verses.forEach((v, i) => {
+      if (!v.segments?.some((s) => s.mark)) return;
+      verses.push({ ...v, gap: prev === null ? i > 0 : i > prev + 1 });
+      prev = i;
+    });
+    return { ...part, verses, cut: part.cut || (prev !== null && prev < part.verses.length - 1) };
+  });
 }

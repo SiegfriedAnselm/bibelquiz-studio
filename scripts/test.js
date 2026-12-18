@@ -951,6 +951,30 @@ await test('Antwortabgleich: Tippfehler und Schreibweisen ja, andere Namen nein'
   for (const [a, g] of no) assert.equal(answerMatches(a, g), false, `${a} | ${g}`);
 });
 
+await test('Antwortabgleich: Stichworte bei Emoji-Titeln, Wort für Wort bei Wendungen', () => {
+  const kw = { keywords: true };
+  // Sigis Fall: Gleichnis in Emojis
+  assert.equal(answerMatches('Vom Salz der Erde', 'ihr seid das Salz der Welt', kw), true);
+  assert.equal(answerMatches('Vom Salz der Erde', 'Salz der Erde', kw), true);
+  assert.equal(answerMatches('Vom Splitter und Balken im Auge', 'Splitter im Auge', kw), true);
+  assert.equal(answerMatches('Der verlorene Groschen (Schlachter: Die verlorene Drachme)', 'verlorene Drachme', kw), true);
+  assert.equal(answerMatches('Vom Salz der Erde', 'Ihr seid das Licht der Welt', kw), false);
+  assert.equal(answerMatches('Der Turmbau zu Babel', 'Babel', kw), false);
+  assert.equal(answerMatches('Der reiche Fischzug des Petrus', 'Petrus verleugnet Jesus dreimal', kw), false);
+  assert.equal(answerMatches('Kain und Abel', 'Abel', kw), false);
+  assert.equal(answerMatches('Daniel in der Löwengrube', 'Daniel im Feuerofen', kw), false);
+  assert.equal(answerMatches('Daniel in der Löwengrube', 'Daniel in der Löwengrube', kw), true);
+  // Zweitname in Klammern bleibt gültig, auch wenn er „Jesus“ heißt
+  assert.equal(answerMatches('Immanuel (Jesus)', 'Jesus'), true);
+  // ohne Stichwort-Abgleich (andere Fragearten) bleibt es streng
+  assert.equal(answerMatches('Vom Salz der Erde', 'ihr seid das Salz der Welt'), false);
+  // verschiedene Gleichnisse mit ähnlichem Namen, „(Gleichnis)“ ist keine eigene Lösung
+  assert.equal(answerMatches('Der verlorene Sohn (Gleichnis)', 'Das verlorene Schaf', kw), false);
+  assert.equal(answerMatches('Der verlorene Sohn (Gleichnis)', 'Das Gleichnis vom Sämann', kw), false);
+  assert.equal(answerMatches('Die Witwe von Zarpath', 'Witwe zu Zarpath'), true);
+  assert.equal(answerMatches('Auf dem Karmel', 'Seine Kamele'), false);
+});
+
 await test('Schätzfrage per Handy: Zahl nötig, nächster Tipp gewinnt', () => {
   const { engine, game, rot, blau, gruen, scores, done } = phoneEngine([{ id: 'q1', type: 'estimate', points: 200, answer: '969 Jahre', estimate: { value: 969 } }]);
   engine.openQuestion('q1'); engine.next();
@@ -1085,7 +1109,7 @@ await test('Bibeltext markieren: Hinweise bzw. richtige Entweder-Oder-Möglichke
     const r = bib.markPassage(bib.passageText(bible, ref), phrases);
     return { found: r.found, texts: r.parts.flatMap((p) => p.verses.flatMap((v) => v.segments.filter((s) => s.mark).map((s) => s.text))), r };
   };
-  assert.deepEqual(marked('1. Mose 16,13', m.markPhrases(choice)).texts, ['Du Gott siehst mich.']);
+  assert.deepEqual(marked('1. Mose 16,13', m.markPhrases(choice)).texts, ['Du Gott siehst mich']); // Satzzeichen am Ende bleiben unmarkiert
   const j = marked('Josua 7,21', ['babylonischen Mantel', 'zweihundert Silberlinge', 'Goldstange']);
   assert.deepEqual(j.texts, ['babylonischen Mantel', 'zweihundert Silberlinge']);
   assert.equal(j.found, 2);
@@ -1097,6 +1121,55 @@ await test('Bibeltext markieren: Hinweise bzw. richtige Entweder-Oder-Möglichke
   assert.equal(marked('Lukas 2,7', ['Kamel']).found, 0);
   // Wendung über eine Versgrenze
   assert.equal(marked('Lukas 2,10–11', ['großer Freude, die allem Volk widerfahren wird; denn euch ist heute']).found, 1);
+});
+
+await test('Bibeltext kürzen: nur markierte Verse, sonst die ersten Verse', async () => {
+  const bib = await import('../src/shared/bible.js');
+  const bible = await bib.loadBible();
+  // mehrere Abschnitte: der zweite wird nicht mehr weggelassen
+  const parts = bib.passageText(bible, 'Hesekiel 40,1–12; Offenbarung 21,10–21', bib.STAGE_VERSES);
+  assert.equal(parts.length, 2);
+  const marked = bib.markPassage(parts, ['Jaspis']).parts;
+  const short = bib.condensePassage(marked);
+  assert.equal(short[0].verses.length, 0); // ohne Markierung nur die Überschrift
+  assert.equal(short[0].title, 'Hesekiel 40,1–12');
+  assert.deepEqual(short[1].verses.map((v) => v.n), [11]);
+  assert.equal(short[1].verses[0].gap, true);
+  assert.equal(short[1].cut, true);
+  // nichts markiert: die ersten 12 Verse, Überschrift passt dazu
+  const plain = bib.condensePassage(bib.markPassage(bib.passageText(bible, '1. Mose 1', bib.STAGE_VERSES), []).parts);
+  assert.equal(plain[0].verses.length, bib.MAX_VERSES);
+  assert.equal(plain[0].title, '1. Mose 1,1–12');
+  assert.equal(plain[0].cut, true);
+});
+
+await test('Bibeltext markieren: Zahlwörter, alte Schreibweisen, Endungen, einzelne Schlüsselwörter', async () => {
+  const bib = await import('../src/shared/bible.js');
+  const bible = await bib.loadBible();
+  const marked = (ref, phrases) => {
+    const r = bib.markPassage(bib.passageText(bible, ref), phrases);
+    return { found: r.found, texts: r.parts.flatMap((p) => p.verses.flatMap((v) => v.segments.filter((s) => s.mark).map((s) => s.text))) };
+  };
+  assert.equal(bib.numberWord('hundertundsiebenundzwanzig'), 127);
+  assert.equal(bib.numberWord('hundertvierundvierzigtausend'), 144000);
+  assert.equal(bib.numberWord('ein'), null);
+  assert.equal(bib.numberWord('zwolf'), 12);
+  // Ziffern ↔ Zahlwörter (auch über mehrere Wörter)
+  assert.deepEqual(marked('Ester 1,1', ['127']).texts, ['hundert und siebenundzwanzig']);
+  assert.deepEqual(marked('1. Mose 5,27', ['969 Jahre']).texts, ['neunhundert und neunundsechzig Jahre']);
+  assert.deepEqual(marked('Offenbarung 7,4', ['144.000']).texts, ['hundertvierundvierzigtausend']);
+  assert.deepEqual(marked('Richter 7,7', ['Mit 300 Männern']).texts, ['dreihundert Mann']);
+  assert.deepEqual(marked('Johannes 6,13', ['12 Körbe']).texts, ['zwölf Körbe']);
+  assert.equal(marked('Ester 1,1', ['128']).found, 0);
+  // alte Schreibweise (Japheth) und Bindestrich-Namen
+  assert.deepEqual(marked('1. Mose 6,10', ['Jafet']).texts, ['Japheth']);
+  assert.deepEqual(marked('Rut 1,1', ['Bethlehem']).texts, ['Bethlehem-Juda']);
+  // keine Wendung im Text: einzelne Hauptwörter, nicht „ging“ oder ähnliche Allerweltswörter
+  assert.deepEqual(marked('Johannes 2,1–11', ['Wasser in Wein']).texts.sort(), ['Wasser', 'Wein']);
+  assert.deepEqual(marked('Rut 1,1–2', ['Ich ging mit meiner Schwiegermutter nach Bethlehem.']).texts, ['Bethlehem-Juda']);
+  // Name nicht mit einem ähnlichen klein geschriebenen Wort verwechseln, alte Form am Satzanfang aber finden
+  assert.deepEqual(marked('1. Mose 7,1', ['Noah']).texts, ['Noah']);
+  assert.equal(marked('1. Mose 16,13', ['Siehst mich']).found, 1);
 });
 
 await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird erkannt', () => {

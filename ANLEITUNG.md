@@ -295,6 +295,9 @@ Es gibt zwei Arten, wie die Teams antworten:
   Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.
   Antworten, die zur Lösung passen, sind **schon angekreuzt** und mit „erkannt“ markiert. Kleine Tippfehler, Groß-/Kleinschreibung, Umlaute (ö/oe)
   und Schreibweisen wie Eliphas/Elifas stören dabei nicht. Kurze Namen müssen genau stimmen (Saul ist nicht Paul).
+  Bei **Emoji-Fragen** (z. B. Gleichnisse in Emojis) reicht es, wenn die Hälfte der Hauptwörter stimmt und sonst nur Wörter gleicher Bedeutung
+  dastehen: „Ihr seid das Salz der Welt“ passt zu „Vom Salz der Erde“, aber „Daniel im Feuerofen“ nicht zu „Daniel in der Löwengrube“,
+  „Das verlorene Schaf“ nicht zu „Der verlorene Sohn“ und „Babel“ allein nicht zu „Der Turmbau zu Babel“.
   Das ist nur ein Vorschlag: **Du entscheidest**. Antippen schaltet richtig/falsch um, erst beim Auflösen gibt es Punkte.
   - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
   - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.
@@ -391,10 +394,14 @@ Nach der Auflösung (erst richtig/falsch, dann ggf. die Antwort der Zusatzfrage)
   - Hochformatige Seiten erscheinen zu zweit nebeneinander, breite Ausschnitte einzeln; weitere Seiten blättert **Weiter** um. Mit ◀ ordnest du Seiten um, ✕ entfernt eine Seite (z. B. eine leere).
 - **Bibelstellen:** der **Bibeltext** aus der mitgelieferten *Lutherbibel 1912* (gemeinfrei, aus SoftProjector, mit Luther-Verszählung; die Übersetzung steht unten im Overlay).
   Standard ist die Bibelstelle der Frage. Unter *Bibelstelle zum Einblenden* kannst du eine andere angeben (z. B. „Lukas 2,8–14“, mehrere mit „;“)
-  oder mit „-“ nichts zeigen. Gezeigt werden höchstens 12 Verse. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
+  oder mit „-“ nichts zeigen. Gezeigt werden bis zu 40 Verse, auch bei mehreren Abschnitten. Passt der Text nicht auf den Beamer, wird die Schrift
+  etwas kleiner; reicht das nicht, zeigt das Overlay nur die Verse mit Markierung (Lücken als „…“, ohne Markierung die ersten 12 Verse) und
+  zuletzt nur die Stellenangaben – abgeschnitten wird nichts mehr. Angaben wie „S. Reimer“ oder „ca. 400 Jahre“ sind keine Bibelstelle und werden übersprungen.
   Solange das Bibel-Overlay offen ist, blenden **▲ Vers davor** und **▼ Vers danach** in der Moderation (und am Tablet) bis zu je 5 zusätzliche Kontext-Verse ein (**↺ Standard** setzt zurück).
 - **Markierungen im Bibeltext:** Bei *Wörter erscheinen* (z. B. *Welches Lied?*) werden die **Hinweise**, bei *Entweder-Oder* die **richtige Möglichkeit**
-  und bei allen anderen Fragen die **Antwort** (bzw. ein Zitat in „…“ daraus) automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“). Steht es in der Lutherbibel anders da, trägst du unter
+  und bei allen anderen Fragen die **Antwort** (bzw. ein Zitat in „…“ daraus) automatisch im Bibeltext gesucht und gelb markiert (auch bei alter Schreibweise wie „siehest“ oder „Japheth“, anderer Endung wie „Männern“/„Mann“
+  und Zahlen: „127“ findet „hundert und siebenundzwanzig“). Findet sich die ganze Wendung nicht, werden ihre Namen, Hauptwörter und Zahlen einzeln markiert.
+  Das passiert beim Aufdecken in Sekundenbruchteilen, im Fragenpool muss dafür nichts hinterlegt sein. Steht es in der Lutherbibel anders da, trägst du unter
   *Im Bibeltext gelb markieren* selbst ein, was markiert werden soll (ein Wort oder eine Wendung je Zeile; „-“ = nichts). Der Editor zeigt, wie viel gefunden wurde.
 - Mit **B** blendest du das Overlay jederzeit ein und aus (auch in der Moderation: Knopf *🎼 Noten* / *📖 Bibelstelle*). **Zurück** schließt es wieder.
 - In der Editor-Vorschau gibt es dafür den Reiter **Noten** bzw. **Bibelstelle**.

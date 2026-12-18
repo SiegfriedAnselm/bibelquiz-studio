@@ -120,7 +120,13 @@ function close(guess, cand) {
   const g = guess.replace(/ /g, '');
   const c = cand.replace(/ /g, '');
   if (isConfusable(g, c)) return false;
-  if (editDistance(g, c) <= tolerance(c.length)) return true;
+  const gw = guess.split(' ');
+  const cw = cand.split(' ');
+  if (gw.length > 1 && gw.length === cw.length) {
+    // Wort für Wort: „verlorene Sohn“ ist nicht „verlorene Schaf“, auch wenn nur wenige Buchstaben anders sind
+    const d = gw.map((w, i) => (sameKey(w, cw[i]) || (PREP.has(w) && PREP.has(cw[i])) ? 0 : editDistance(w, cw[i])));
+    if (d.every((x, i) => x <= Math.floor(Math.max(gw[i].length, cw[i].length) / 2)) && d.reduce((a, b) => a + b, 0) <= tolerance(c.length)) return true;
+  } else if (editDistance(g, c) <= tolerance(c.length)) return true;
   // Lösung steckt als ganze Wörter in der Eingabe („Ich glaube Amos“)
   if (c.length >= 4 && ` ${guess} `.includes(` ${cand} `)) return true;
   // Titel + Name: Eingabe trifft das Hauptwort („Josia“ für „König Josia“)
@@ -195,17 +201,84 @@ function variants(answer) {
     for (const part of p.split(/,|;|\/|\boder\b/i)) {
       // Andere Übersetzung: „Mardochai (Schlachter: Mordechai)“ → „Mordechai“
       const s = simplify(part.replace(/^\s*(?:Schlachter|Luther)(?:\s*\d{4})?\s*:/i, ''));
-      if (s && s.split(' ').length <= 3) out.add(s);
+      // „(Gleichnis)“ ist nur eine Erklärung, keine eigene Lösung
+      if (s && s.split(' ').length <= 3 && !EXPLAIN.has(s)) out.add(s);
     }
   }
   out.delete('');
-  return { cands: [...out], lists };
+  // Rohtexte für den Stichwort-Abgleich: Hauptteil und Zweitnamen in Klammern („Schlachter: Die verlorene Drachme“)
+  const heads = [head, ...parens.filter((p) => /^\s*(?:Schlachter|Luther)(?:\s*\d{4})?\s*:/i.test(p)).map((p) => p.replace(/^[^:]*:/, ''))];
+  return { cands: [...out], lists, heads };
 }
 
-/** Passt eine eingetippte Antwort zur Lösung (mit Tippfehlern, Umlauten, Groß-/Kleinschreibung)? */
-export function answerMatches(answer, guess) {
+// Wörter ohne eigene Aussage für den Stichwort-Abgleich (vereinfacht wie von simplify)
+const MINOR = new Set(`
+  ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen ihre mein meine sein seine unser
+  und oder aber als wie wenn dass auch nur nicht kein keine
+  mit von vom zum zur auf aus bei nach vor fur uber unter durch gegen ohne um an am im in ins bis zu
+  ist sind war waren wurde wurden werden wird hat hatte haben bin bist seid sei
+  gleichnis geschichte gott herr herrn jesus christus
+`.trim().split(/\s+/));
+
+// „Die Witwe zu/von Zarpath“: Verhältniswörter dürfen sich unterscheiden
+const PREP = new Set(['zu', 'von', 'vom', 'zum', 'zur', 'in', 'im', 'an', 'am', 'bei', 'aus', 'auf', 'nach', 'uber', 'unter', 'vor']);
+
+// Klammerzusätze, die nur erklären und keine eigene Lösung sind („Der verlorene Sohn (Gleichnis)“)
+const EXPLAIN = new Set(['gleichnis', 'geschichte', 'wunder', 'bild', 'zitat']);
+
+// Wörter, die in Titeln dasselbe meinen („Salz der Welt“ ↔ „Salz der Erde“), vereinfacht wie von simplify
+const SAME_MEANING = [
+  ['welt', 'erde'], ['himmelreich', 'reich', 'himmel'], ['schaf', 'lamm'], ['sohn', 'kind'], ['knecht', 'diener'],
+  ['groschen', 'drachme', 'munze', 'silberling'], ['zentner', 'talent', 'pfund'], ['samann', 'saemann', 'bauer'],
+  ['weinberg', 'weingarten'], ['jungfrau', 'brautjungfer'], ['fels', 'stein'], ['feigenbaum', 'baum'],
+];
+const sameMeaning = (a, b) => SAME_MEANING.some((g) => g.some((x) => sameKey(a, x)) && g.some((x) => sameKey(b, x)));
+
+/** Gleiches Wort bis auf Tippfehler oder Endung („Salzes“/„Salz“, „Felsen“/„Fels“)? */
+function sameKey(a, b) {
+  if (a === b) return true;
+  if (/\d/.test(a) || /\d/.test(b) || isConfusable(a, b)) return false;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s.length >= 4 && l.startsWith(s) && /^(?:e|n|s|en|er|es|em|ern|ens)$/.test(l.slice(s.length))) return true;
+  return editDistance(a, b) <= tolerance(Math.max(a.length, b.length));
+}
+
+/**
+ * Stichwort-Abgleich für längere Lösungen wie Gleichnis- oder Geschichtentitel: Es reicht, wenn die Hälfte
+ * der Hauptwörter (groß geschrieben) getroffen ist – „Ihr seid das Salz der Welt“ passt zu „Vom Salz der Erde“,
+ * „Das verlorene Schaf“ aber nicht zu „Der verlorene Sohn“. Namenslisten („Kain und Abel“) bleiben streng.
+ */
+function keywordMatch(raw, guess) {
+  const text = raw.replace(/\([^)]*\)/g, ' ');
+  if (simplify(text).split(' ').length < 3) return false;
+  const keys = [...new Set(
+    (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [])
+      .filter((w) => /^\p{Lu}/u.test(w))
+      .map((w) => simplify(w).replace(/ /g, ''))
+      .filter((w) => w && !MINOR.has(w)),
+  )];
+  if (keys.length < 2) return false;
+  const words = guess.split(' ').filter((w) => !MINOR.has(w));
+  const hits = keys.filter((k) => words.some((w) => sameKey(w, k))).length;
+  const missed = keys.filter((k) => !words.some((w) => sameKey(w, k)));
+  const extra = words.filter((w) => !keys.some((k) => sameKey(w, k)));
+  // Mindestens die Hälfte der Hauptwörter getroffen und mehr als ein einzelnes Wort („Babel“ allein ist nicht
+  // „Der Turmbau zu Babel“). Fremde Wörter nur, wenn sie ein fehlendes Hauptwort gleicher Bedeutung ersetzen –
+  // „Salz der Welt“ passt zu „Salz der Erde“, „Daniel im Feuerofen“ aber nicht zu „Daniel in der Löwengrube“.
+  return words.length >= 2 && hits >= Math.ceil(keys.length / 2)
+    && extra.every((w) => missed.some((k) => sameMeaning(w, k)));
+}
+
+/**
+ * Passt eine eingetippte Antwort zur Lösung (mit Tippfehlern, Umlauten, Groß-/Kleinschreibung)?
+ * keywords: zusätzlich Stichwort-Abgleich für Titel (Emoji-Geschichten, Gleichnisse).
+ */
+export function answerMatches(answer, guess, { keywords = false } = {}) {
   const g = simplify(guess);
   if (!g) return false;
-  const { cands, lists } = variants(answer);
-  return cands.some((c) => close(g, c)) || lists.some((items) => listMatch(guess, items));
+  const { cands, lists, heads } = variants(answer);
+  if (cands.some((c) => close(g, c)) || lists.some((items) => listMatch(guess, items))) return true;
+  // Stichworte nur bei Titeln/Wendungen, nicht bei Zahlen oder Aufzählungen
+  if (!keywords || lists.length || digits(heads.join(' ')).length) return false;
+  return heads.some((h) => keywordMatch(h, g));
 }

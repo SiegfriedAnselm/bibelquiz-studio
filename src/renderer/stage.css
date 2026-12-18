@@ -709,6 +709,8 @@ button.cell.played:disabled { opacity: 1; }
 @keyframes hl-text { to { background-size: 100% 100%; } }
 .src-passage sup { font-size: 0.6em; font-weight: 700; color: #8a7a55; margin-right: 0.25em; }
 .src-ctx { opacity: 0.68; }
+.src-passage.refs h3 { font-size: calc(5cqh * var(--fs, 1)); }
+.src-note { margin: 1.5cqh 0 0; font-size: calc(3cqh * var(--fs, 1)); color: #6e5f3d; font-style: italic; }
 .src-version { margin-top: 1.6cqh; text-align: right; font-size: calc(2.4cqh * var(--fs, 1)); font-weight: 600; color: #6e5f3d; font-style: italic; }
 .src-loading { font-size: calc(3cqh * var(--fs, 1)); color: #8a7a55; }
 
