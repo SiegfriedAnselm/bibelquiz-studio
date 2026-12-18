@@ -982,7 +982,7 @@ export class GameEngine {
     }
     const auto = found.q.type === 'choice'
       ? early ? answerMatches(choiceCorrect(found.q), clean) : clean === norm(choiceCorrect(found.q))
-      : found.q.type !== 'estimate' && answerMatches(found.q.answer, clean);
+      : found.q.type !== 'estimate' && answerMatches(found.q.answer, clean, { keywords: found.q.type === 'emoji' });
     p.answers[teamId] = {
       text: clean,
       at: Date.now(),

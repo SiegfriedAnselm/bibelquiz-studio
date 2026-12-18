@@ -110,6 +110,9 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 10b. [ ] **Noten zuschneiden und markieren:** Im Editor bei einer Liedfrage eine mehrseitige Noten-PDF wählen → erscheint der Seiten-Auswahldialog (Bereich z. B. `1-2`, Option „Original-PDF danach entfernen“)? Werden exakt die gewählten Seitenbilder erzeugt? Seite anklicken, Ausschnitt ziehen,
     dann **✨ Hinweise automatisch markieren** testen (werden die Hinweiswörter inkl. Silbentrennung gelb markiert?) oder von Hand markieren, Übernehmen. Vorschau-Reiter *Noten*: nur der Ausschnitt, groß, mit gelben Stellen? Im Spiel nach der Auflösung genauso auf dem Beamer?
     Normale Frage mit Bibelstelle (Weihnachtsquiz, Weihnachten 100): Ist „Augustus“ gelb markiert, ohne dass etwas eingetragen ist?
+    Frage mit Zahl (Antwort „127“, Bibelstelle „Ester 1,1“): Ist „hundert und siebenundzwanzig“ markiert?
+    Lange Stelle oder mehrere Abschnitte (z. B. „Hesekiel 40,1–12; Offenbarung 21,10–21“, Antwort „Jaspis“): Ist unten nichts abgeschnitten,
+    erscheinen beide Überschriften und bei zu viel Text nur die Verse mit Markierung?
     Entweder-Oder mit Bibelstelle: Ist die richtige Möglichkeit im Bibeltext gelb markiert? Eigener Eintrag unter *Im Bibeltext gelb markieren* wird gefunden (Anzeige „gefunden: x von y“)?
 10c. [ ] **Pausen-Screen (W / ☕ Pause):** Vor der ersten Frage Taste **W** drücken → „Gleich geht’s weiter …“ (bei aktiven Handys mit QR-Code)? **Esc** schließt? Nach gespielter Frage mit Punkten erneut **W** → „☕ Pause – Gleich geht’s weiter“ mit kompaktem Punktestand? Öffnen einer Frage schließt die Pause automatisch?
 10d. [ ] **Spickzettel drucken:** Im Editor **🖨️ Spickzettel drucken** klicken → öffnet den Druckdialog mit sauber formatierten Kategorien, fett gedruckten Lösungen, markierten Entweder-Oder-Antworten und Blitzrunden-Tabellen?
@@ -129,6 +132,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    Bei ✘ Falsch ist das nächste Team dran, bei ✔ Richtig gibt es Punkte.
 4. [ ] **Eingabe-Frage** (Emoji/Hinweise): Teams loggen nach verschiedenen Hinweisen ein. Stimmt „nach Hinweis …“? Bekommt das **erste** richtige Team die Punkte? Dann in der Moderation auf **✍ Jede richtige** umschalten (vor dem ersten Einloggen): Bekommen jetzt alle richtigen Teams die Punkte – gestaffelt nach Hinweisen (400-Punkte-Frage: nach Hinweis 1 → 400, nach Hinweis 2 → 300, nach Hinweis 3 → 200)? Steht bei jeder angekreuzten Antwort die richtige Punktzahl?
    Mit Tippfehlern einloggen (z. B. „Melchisedeck“ statt „Melchisedek“): Ist die Antwort schon angekreuzt und mit „erkannt“ markiert? Eine falsche Antwort (z. B. „Paul“ statt „Saul“) darf nicht angekreuzt sein. Antippen schaltet um. Steht in der Lösung eine Schlachter-Form in Klammern (z. B. „Mardochai (Schlachter: Mordechai)“), wird auch „Mordechai“ erkannt.
+   Emoji-Frage „Vom Salz der Erde“: „Ihr seid das Salz der Welt“ eintippen → schon angekreuzt? „Das Licht der Welt“ → nicht angekreuzt?
 5. [ ] **Schätzfrage**: Tipps per Handy, Zahlenstrahl, der nächste Tipp gewinnt.
 5a. [ ] **Entweder-Oder per Handy** (läuft automatisch mit „jede richtige zählt“): Nach „Frage zeigen“ sehen Beamer und Handy nur die Frage mit dem Hinweis auf **+100 Extrapunkte**; das Handy hat ein Eingabefeld.
    Ein Team tippt die richtige Antwort frei ein (Groß-/Kleinschreibung egal): Ist sie angekreuzt und steht „ohne Möglichkeiten +100“ dabei?

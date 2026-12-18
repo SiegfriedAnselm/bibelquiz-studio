@@ -4,7 +4,7 @@
 
 import { h, multiline } from '../dom.js';
 import { boardLabel, halfPoints, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, passageRef, isPdf, sheetGroups, pageRatio, markPhrases } from '../../shared/model.js';
-import { loadBible, passageText, hasPassage, markPassage, MAX_VERSES } from '../../shared/bible.js';
+import { loadBible, passageText, hasPassage, markPassage, condensePassage, STAGE_VERSES } from '../../shared/bible.js';
 import {
   SHEET_PAGES_PER_VIEW, findQuestion, teamScores, currentPoints, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceOptionsShown, isEarlyChoiceAnswer, ranking, closestTeams, introSlides, extraLines,
   phoneState, hasBonus,
@@ -47,6 +47,7 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, onPlayedClick, 
  * Lange Entweder-Oder-Möglichkeiten oder Antworten laufen so nicht mehr über den Rand.
  */
 export function fitStage(root) {
+  for (const el of root.querySelectorAll('.src-passage')) fitPassage(el);
   for (const body of root.querySelectorAll('.q-body')) {
     let fs = 1;
     body.style.setProperty('--fs', '1');
@@ -634,28 +635,67 @@ export function renderSheetPage(p, mediaUrl, i = 0, delay = 0) {
 }
 
 function fillPassage(el, ref, phrases = [], { before = 0, after = 0 } = {}) {
-  const parts = passageText(bible, ref, MAX_VERSES, { before, after });
+  const parts = passageText(bible, ref, STAGE_VERSES, { before, after });
   if (!parts.length) {
     el.remove();
     return;
   }
+  const marked = markPassage(parts, phrases).parts;
+  el.passageView = { marked, condensed: condensePassage(marked), mode: null };
+  showPassage(el, 'full');
+  if (el.isConnected) fitPassage(el);
+}
+
+/**
+ * Bibeltext zeichnen. mode: 'full' (ganzer Text), 'marked' (nur Verse mit Markierung, Lücken als „…“;
+ * ohne Markierung die ersten Verse)
+ * oder 'refs' (nur die Stellenangaben – wenn selbst die Kurzfassung nicht auf die Bühne passt).
+ */
+function showPassage(el, mode) {
+  const view = el.passageView;
+  view.mode = mode;
+  const parts = mode === 'full' ? view.marked : mode === 'marked' ? view.condensed : view.marked.map((p) => ({ ...p, verses: [], cut: false }));
   const chars = parts.reduce((n, p) => n + p.verses.reduce((m, v) => m + v.text.length, 0), 0);
-  el.classList.add(chars > 1100 ? 'long' : chars > 550 ? 'mid' : 'short');
+  el.classList.remove('short', 'mid', 'long', 'refs');
+  el.classList.add(mode === 'refs' ? 'refs' : chars > 1100 ? 'long' : chars > 550 ? 'mid' : 'short');
   let k = 0;
   el.replaceChildren(
-    ...markPassage(parts, phrases).parts.map((p) => h('section', {},
+    ...parts.map((p) => h('section', {},
       h('h3', {}, p.title),
-      h('p', {}, p.verses.map((v) => {
+      p.verses.length ? h('p', {}, p.verses.map((v) => {
         const inner = [
+          v.gap ? '… ' : null,
           h('sup', {}, String(v.n)),
           v.segments.map((s) => (s.mark ? h('mark', { class: 'src-hl', style: { '--md': `${0.8 + k++ * 0.35}s` } }, s.text) : s.text)),
           ' ',
         ];
         return v.context ? h('span', { class: 'src-ctx' }, inner) : inner;
-      }), p.cut ? '…' : ''),
+      }), p.cut ? '…' : '') : null,
     )),
+    ...(mode === 'refs' ? [h('p', { class: 'src-note' }, 'Der Text ist zu lang für die Bühne – bitte in der Bibel nachlesen.')] : []),
     h('div', { class: 'src-version' }, `Übersetzung: ${bible.name}`),
   );
+}
+
+/**
+ * Bibeltext auf die Bühne einpassen: erst die Schrift etwas verkleinern (bis 80 %, sonst ist sie am Beamer nicht mehr lesbar), dann nur die markierten Verse,
+ * zuletzt nur die Stellenangaben zeigen – so wird unten nichts mehr abgeschnitten.
+ */
+export function fitPassage(el) {
+  const view = el.passageView;
+  if (!view || !el.clientHeight) return;
+  const over = () => el.scrollHeight > el.clientHeight + 1;
+  const modes = ['full', 'marked', 'refs'];
+  for (const mode of modes) {
+    if (view.mode !== mode) showPassage(el, mode);
+    let fs = 1;
+    el.style.setProperty('--fs', '1');
+    while (over() && fs > 0.8) {
+      fs = Math.round((fs - 0.05) * 100) / 100;
+      el.style.setProperty('--fs', String(fs));
+    }
+    if (!over()) return;
+  }
 }
 
 // ---------------------------------------------------------------- Entweder-Oder
