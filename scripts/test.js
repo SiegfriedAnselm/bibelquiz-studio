@@ -820,7 +820,19 @@ await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () =>
   engine.checkTimers();
   assert.equal(engine.phoneBuzz(blau).ok, false);
   assert.deepEqual(phoneState(quiz, game).queue, [rot]); // wer vorher gedrückt hat, bleibt dran
+  engine.closeQuestion();
+  // Timer läuft schon im Intro ab: die Frage bleibt offen
+  engine.openQuestion('q1'); engine.toggleTimer(30);
+  game.timer.endsAt = Date.now() - 1;
+  engine.checkTimers();
+  engine.next();
+  assert.equal(phoneView(quiz, game).question.open, true);
+  assert.equal(engine.phoneAnswer(rot, 'Mose').ok, true);
   done();
+  // abgelaufener Timer aus einem gespeicherten Spiel schließt nichts
+  const again = new GameEngine(quiz, { ...game, timer: { endsAt: Date.now() - 60000, seconds: 30, done: false } }, {});
+  assert.equal(again.game.timer, null);
+  again.dispose();
 });
 
 await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', () => {

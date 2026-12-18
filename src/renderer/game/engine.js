@@ -281,12 +281,17 @@ export function phoneState(quiz, game) {
   };
 }
 
-/** Ist für die offene Frage die Zeit abgelaufen (⏱ Timer)? Gilt auch, wenn der Timer danach ausgeschaltet wird. */
+/**
+ * Ist für die offene Frage die Zeit abgelaufen (⏱ Timer)? Gilt auch, wenn der Timer danach ausgeschaltet wird.
+ * Läuft der Timer schon im Intro ab, bleibt die Frage offen – zu ist sie nur, wenn die Zeit endet, während die Frage zu sehen ist.
+ */
 export function timeUp(game, now = Date.now()) {
-  const p = game.current?.phone;
+  const cur = game.current;
+  const p = cur?.phone;
   if (!p) return false;
+  if (p.closed) return true;
   const t = game.timer;
-  return Boolean(p.closed || (t && (t.done || now >= t.endsAt)));
+  return Boolean(t && !t.done && now >= t.endsAt && cur.phase === 'question');
 }
 
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
@@ -413,6 +418,8 @@ export class GameEngine {
     game.phones = Boolean(game.phones);
     game.showJoin = Boolean(game.showJoin);
     game.pause = Boolean(game.pause);
+    // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
+    if (game.timer && !(Date.now() < game.timer.endsAt)) game.timer = null;
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -1123,7 +1130,8 @@ export class GameEngine {
     const t = this.game.timer;
     if (t && !t.done && now >= t.endsAt) {
       t.done = true;
-      if (this.game.current?.phone) this.game.current.phone.closed = true; // Frage zu: kein Buzzer, kein Einloggen mehr
+      const cur = this.game.current;
+      if (cur?.phone && cur.phase === 'question') cur.phone.closed = true; // Frage zu: kein Buzzer, kein Einloggen mehr
       this.sound.playEffect(this.quiz.settings.sounds.stop);
       this.changed();
     }
