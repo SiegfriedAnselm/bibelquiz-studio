@@ -8,7 +8,7 @@
 // Jeder Eintrag: { id, kind, level (1–5), tags: [Themen], kids?, q: Frage ohne id/points }
 //
 // Läuft im Desktop-Programm, im Browser und in Node (Tests) – keine Node- oder DOM-Funktionen.
-import { createQuiz, createCategory, newId, normalizeQuiz, answerText, DEFAULT_COLORS } from '../model.js';
+import { createQuiz, createCategory, newId, normalizeQuiz, answerText } from '../model.js';
 import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
@@ -77,11 +77,53 @@ export const KINDS = {
   zahlen: { names: ['Zahlen der Bibel'], color: '#C62828', answerMode: 'all', icon: '🧮',
     description: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.' },
   buecher: { names: ['Blitzrunde'], color: '#6B6B6B', icon: '⚡',
-    description: 'Ein Team, ein Countdown, fünf schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
+    description: 'Ein Team, ein Countdown, 25 schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
   ohrwurm: { names: ['Ohrwurm: Lied und Vers'], color: '#00897B', icon: '🎵', onlyChosen: true,
     description: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das? Bonus: Auf welchem Bibelvers beruht es?' },
 };
 const FULL = 5; // Felder pro Kategorie: 100–500
+const BLITZ_ITEMS = 25; // Fragen je Blitzrunde (30–45 Sekunden, jede Frage mind. 1 s lesen + 1 s antworten)
+
+/** Gut unterscheidbare Kategorie-Farben (weiße Schrift lesbar) – Ersatz, wenn die Farbe einer Art schon zu ähnlich vergeben ist. */
+const DISTINCT_COLORS = ['#E02020', '#E8731A', '#B8860B', '#00A651', '#0F8B8D', '#0070C0', '#7030A0', '#C2185B', '#6D4C41',
+  '#1F1F1F', '#6B6B6B', '#1A237E', '#5D7A00'];
+const hexRgb = (hex) => { const n = parseInt(String(hex).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+/** Farbabstand nach „redmean“ (grobe Annäherung an das menschliche Sehen). */
+export function colorDistance(a, b) {
+  const [r1, g1, b1] = hexRgb(a);
+  const [r2, g2, b2] = hexRgb(b);
+  const rm = (r1 + r2) / 2;
+  const dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+  return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
+}
+const SIMILAR = 110; // darunter gelten zwei Farben als „gleich“ (z. B. zwei Orangetöne)
+/** Farbe für eine neue Kategorie: die eigene, wenn sie sich von allen vergebenen deutlich unterscheidet – sonst die unähnlichste. */
+export function pickColor(wanted, taken) {
+  const nearest = (c) => Math.min(Infinity, ...taken.map((t) => colorDistance(c, t)));
+  if (nearest(wanted) >= SIMILAR) return wanted;
+  return [...DISTINCT_COLORS].sort((a, b) => nearest(b) - nearest(a))[0];
+}
+
+/** Blitzrunden auf BLITZ_ITEMS Fragen auffüllen: weitere Pool-Runden möglichst gleicher Stufe anhängen. */
+function growBlitz(slots, list, used) {
+  for (const slot of slots) {
+    if (!slot.e) continue;
+    slot.more = [];
+    let have = slot.e.q.blitz?.items?.length || 0;
+    while (have < BLITZ_ITEMS) {
+      let best = null;
+      for (const e of list) {
+        if (!used.free(e)) continue;
+        if (!best || Math.abs(e.level - slot.e.level) < Math.abs(best.level - slot.e.level)) best = e;
+      }
+      if (!best) break;
+      used.take(best);
+      slot.more.push(best);
+      have += best.q.blitz?.items?.length || 0;
+    }
+  }
+  return slots;
+}
 const MIN = 3; // kleinere Kategorien lohnen sich nicht
 
 /** Kategorie-Arten, die mit Fragen zum Thema gefüllt werden können (Reihenfolge wird je Quiz gemischt). */
@@ -318,7 +360,7 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
 
   const quiz = createQuiz(String(title || '').trim() || (label ? `Bibelquiz: ${label}` : 'Bibelquiz Querbeet'));
   const nameCount = {};
-  const usedColors = new Set();
+  const usedColors = [];
   const made = [];
 
   function addCategory(kind, slots, { onTheme = false } = {}) {
@@ -332,8 +374,8 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
     // kein Name doppelt – auch nicht, wenn das Thema wie eine Kategorie heißt („Frauen der Bibel“)
     const base = name;
     for (let k = 2; quiz.categories.some((c) => c.name === name); k++) name = `${base} ${k}`;
-    const color = !usedColors.has(def.color) ? def.color : DEFAULT_COLORS.find((c) => !usedColors.has(c)) || def.color;
-    usedColors.add(color);
+    const color = pickColor(def.color, usedColors);
+    usedColors.push(color);
     const cat = createCategory(name, color);
     cat.description = named
       ? `Alles rund um das Thema „${label}“.`
@@ -341,6 +383,7 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
         : [def.description, onTheme && `Diesmal alles zum Thema „${label}“.`].filter(Boolean).join(' ');
     if (def.answerMode) cat.answerMode = def.answerMode;
     quiz.categories.push(cat);
+    if (kind === 'buecher') growBlitz(slots, ofKind(grown, 'buecher'), used);
     const m = { cat, kind, onTheme, slots, kidSlots: [] };
     made.push(m);
     return m;
@@ -426,7 +469,14 @@ function buildQuiz(plan, extra = new Map()) {
   for (const m of made) {
     // von leicht nach schwer: 100 Punkte = leichteste Frage (auch wenn Ersatz- oder KI-Fragen dazwischen liegen)
     const ladder = (slots) => build(slots).filter(Boolean).sort((a, b) => a.level - b.level);
-    m.cat.questions = ladder(m.slots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
+    m.cat.questions = ladder(m.slots).map((e, n) => {
+      const q = toQuestion(e, (n + 1) * 100, rnd);
+      const more = m.slots.find((s) => s.e === e)?.more || [];
+      if (q.type === 'blitz' && more.length) {
+        q.blitz.items = [...q.blitz.items, ...more.flatMap((x) => structuredClone(x.q.blitz.items))].slice(0, BLITZ_ITEMS);
+      }
+      return q;
+    });
     m.cat.kidsQuestions = ladder(m.kidSlots).map((e, n) => toQuestion(e, (n + 1) * 100, rnd));
   }
   const result = normalizeQuiz(quiz);

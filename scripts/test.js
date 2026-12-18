@@ -4170,6 +4170,33 @@ await test('Quiz nach Thema: Thema frei eingeben, Themen- und Querbeet-Kategorie
   }
 });
 
+await test('Quiz nach Thema: Blitzrunden haben 25 Fragen, Kategorie-Farben deutlich verschieden', async () => {
+  const { generateQuiz, colorDistance } = await import('../src/shared/pool/index.js');
+  let blitzCount = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { quiz } = generateQuiz({ theme: seed % 2 ? 'Weihnachten' : '', themed: seed % 2 ? 2 : 0, total: 8, seed });
+    const items = new Set();
+    for (const c of quiz.categories) {
+      for (const q of c.questions.filter((x) => x.type === 'blitz')) {
+        blitzCount++;
+        assert.equal(q.blitz.items.length, 25, `Blitzrunde ${q.label} (Startwert ${seed})`);
+        for (const it of q.blitz.items) {
+          assert.ok(!items.has(it.q), `Blitzfrage doppelt: ${it.q}`);
+          items.add(it.q);
+        }
+      }
+    }
+    const colors = quiz.categories.map((c) => c.color);
+    for (let i = 0; i < colors.length; i++) {
+      for (let j = i + 1; j < colors.length; j++) {
+        assert.ok(colorDistance(colors[i], colors[j]) >= 100, `zu ähnliche Farben ${colors[i]} / ${colors[j]} (Startwert ${seed})`);
+      }
+    }
+  }
+  assert.ok(blitzCount > 0, 'mindestens eine Blitzrunde erzeugt');
+  assert.ok(colorDistance('#E8731A', '#EF6C00') < 100, 'zwei Orangetöne gelten als ähnlich');
+});
+
 await test('Quiz nach Thema: wie Weihnachtsfeier 2026 – 2 Kategorien Weihnachten, Rest Querbeet', async () => {
   const { generateQuiz, POOL } = await import('../src/shared/pool/index.js');
   const { quiz, stats } = generateQuiz({ theme: 'Weihnachten', themed: 2, total: 8, seed: 7 });

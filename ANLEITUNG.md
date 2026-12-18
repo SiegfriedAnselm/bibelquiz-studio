@@ -81,6 +81,8 @@ So wird das Quiz gebaut:
   wie das Thema, z. B. „Weihnachten“). Die übrigen sind **Querbeet** durch die ganze Bibel, jede Art höchstens einmal.
 - **Jede Kategorie ist immer voll:** fünf Felder mit 100–500 Punkten von leicht nach schwer (auch Entweder-Oder;
   Blitzrunde ⚡ 1–5) und – wenn Kinderfragen an sind – immer genau 2 Kinderfragen (100 und 200). Keine Antwort kommt doppelt vor.
+  Jede Blitzrunde hat **25 Fragen** (genug für 30–45 Sekunden). Die Kategorien bekommen **deutlich verschiedene Farben**
+  (nie zwei fast gleiche, z. B. zwei Orangetöne).
   Jedes Mal entsteht ein etwas anderes Quiz.
 - Fehlen zum Thema Fragen, schreibt sie die **KI** (Fragen von der KI stehen in den Notizen mit „Von der KI geschrieben“ –
   bitte kurz prüfen). Ohne KI oder ohne Internet werden die Lücken mit Fragen derselben Art aus dem Pool gefüllt; reicht es
