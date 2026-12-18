@@ -32,6 +32,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
    - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
    - [ ] Jede Kategorie hat alle fünf Felder 100–500 (auch Entweder-Oder; Blitzrunde ⚡ 1–5) und genau 2 Kinderfragen (außer Blitzrunde).
+   - [ ] Jede Blitzrunde ⚡ 1–5 hat 25 Fragen. Keine zwei Kategorien haben fast dieselbe Farbe (z. B. zwei Orangetöne).
    - [ ] Thema *Passion & Ostern* (Vorschlag antippen): Die Themen-Kategorie heißt „Passion & Ostern“ (nicht doppelt).
    - [ ] **Mit KI:** Haken „Fehlende Fragen von der KI schreiben lassen“, Schlüssel eintragen, Thema *Hirten*, 4 zum Thema, 8 insgesamt:
      Nach etwa einer Minute steht ein volles Quiz da, 4 Kategorien zum Thema; die Meldung nennt die Zahl der KI-Fragen,
