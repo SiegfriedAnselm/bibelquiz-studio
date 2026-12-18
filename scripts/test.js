@@ -1279,6 +1279,72 @@ await test('Weihnachtsquiz mit Handys: jede Frage spielbar, Kinderfragen und Bli
   engine.dispose();
 });
 
+await test('Team wählt am Handy: nur das Team, das dran ist, nur offene Felder, öffnet die Frage', () => {
+  const { quiz, engine, game, rot, blau, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }, { id: 'q2', points: 200, answer: 'y', label: 'Zwei' }]);
+  assert.equal(phoneView(quiz, game).pick, null); // Einstellung aus
+  assert.equal(engine.phonePick(rot, 'q1').ok, false);
+  engine.setPhonePick(true);
+  const pick = phoneView(quiz, game).pick;
+  assert.equal(pick.teamId, rot);
+  assert.deepEqual(pick.cats.map((c) => c.fields.map((f) => [f.id, f.label, f.kids])), [[['q1', '100', false], ['q2', 'Zwei', false]]]);
+  game.kids = true;
+  assert.deepEqual(phoneView(quiz, game).pick.cats[0].fields.map((f) => f.id), ['q1', 'q2', 'k1']);
+  game.kids = false;
+  assert.match(engine.phonePick(blau, 'q1').error, /anderes Team/);
+  assert.equal(engine.phonePick(rot, 'k1').ok, false); // Kinderfragen nicht im Spiel
+  assert.equal(engine.phonePick(rot, 'gibtsnicht').ok, false);
+  assert.equal(game.current, null);
+  assert.deepEqual(engine.phonePick(rot, 'q1'), { ok: true });
+  assert.equal(game.current.qid, 'q1');
+  assert.equal(game.current.phase, 'intro'); // ab hier weiter wie bisher am Moderationsplatz
+  assert.equal(phoneView(quiz, game).pick, null);
+  assert.equal(engine.phonePick(rot, 'q2').ok, false); // Frage offen → nichts aussuchen
+  engine.next(); engine.next(); engine.next();
+  engine.closeQuestion();
+  game.played.q1 = true;
+  const after = phoneView(quiz, game).pick;
+  assert.equal(after.teamId, game.turnTeamId);
+  assert.deepEqual(after.cats[0].fields.map((f) => f.id), ['q2']);
+  assert.equal(engine.phonePick(after.teamId, 'q1').ok, false); // schon gespielt
+  engine.setPhones(false);
+  assert.equal(phoneView(quiz, game).pick, null);
+  done();
+});
+
+await test('Team wählt am Handy: Einstellung beim Spielstart, Joker bleiben geheim, Kategorien ohne freie Felder fehlen', () => {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [
+    { name: 'A', questions: [{ id: 'a1', points: 100, answer: 'x' }] },
+    { name: 'B', questions: [{ id: 'b1', points: 100, answer: 'x' }] },
+  ] });
+  assert.equal(createGame(quiz, { teams: [{ name: 'Rot' }], phonePick: true }).phonePick, false); // ohne Handys aus
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], phones: true, phonePick: true, jokers: true });
+  assert.equal(game.phonePick, true);
+  game.played.a1 = true;
+  const pick = phoneView(quiz, game).pick;
+  assert.deepEqual(pick.cats.map((c) => c.name), ['B']);
+  assert.ok(!JSON.stringify(pick).includes('joker'));
+  game.pause = true;
+  assert.equal(phoneView(quiz, game).pick, null);
+});
+
+await test('Handy-Server: Feld aussuchen (/api/pick) geht an das Quiz', async () => {
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const actions = [];
+  const server = new PhoneServer({ onAction: async (msg) => (actions.push(msg), { ok: true }) });
+  const { port } = await server.start(0, '127.0.0.1');
+  try {
+    const res = await (await fetch(`http://127.0.0.1:${port}/api/pick`, { method: 'POST', body: JSON.stringify({ teamId: 't1', qid: 'q7' }) })).json();
+    assert.deepEqual(res, { ok: true });
+    assert.deepEqual(actions, [{ type: 'pick', teamId: 't1', qid: 'q7' }]);
+    const bad = await (await fetch(`http://127.0.0.1:${port}/api/pick`, { method: 'POST', body: 'kaputt' })).json();
+    assert.equal(bad.ok, false);
+    const page = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+    assert.match(page, /Sucht eine Kategorie aus/);
+  } finally {
+    await server.stop();
+  }
+});
+
 await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () => {
   const { PhoneServer, lanAddress } = await import('../src/main/phones.js');
   assert.equal(lanAddress({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en0: [{ family: 'IPv4', address: '192.168.178.20', internal: false }] }), '192.168.178.20');

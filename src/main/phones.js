@@ -5,6 +5,7 @@
 //   GET  /api/events       Server-Sent Events: aktueller Stand (phoneView) – ?client=<id>&team=<id> bindet & zählt das Handy beim Team
 //   POST /api/buzz         { clientId, teamId }
 //   POST /api/answer       { clientId, teamId, text }
+//   POST /api/pick         { clientId, teamId, qid } – 📱 Team wählt am Handy: Feld am Brett aussuchen
 //   POST /api/test-buzz    { clientId, teamId } – Lobby-Verbindungstest ohne Spielwirkung
 //
 // Moderator-Tablet (nur mit dem geheimen Schlüssel k aus dem Moderator-QR-Code):
@@ -91,7 +92,7 @@ export function lanAddress(interfaces = os.networkInterfaces()) {
 export class PhoneServer {
   /**
    * @param {object} opts
-   *   onAction(msg) → Promise<{ ok, error }>   msg = { type: 'buzz'|'answer', teamId, text }
+   *   onAction(msg) → Promise<{ ok, error }>   msg = { type: 'buzz'|'answer', teamId, text } oder { type: 'pick', teamId, qid }
    *   onClients(counts, meta)                   counts = { teamId: Anzahl Handys, '': ohne Team }, meta = { devices, teamLock }
    *   onTestBuzz({ teamId, clientId, num, at }) Lobby-Test-Buzzer ohne Spielwirkung
    *   modToken                                  Schlüssel für das Moderator-Tablet
@@ -518,6 +519,22 @@ export class PhoneServer {
             text: String(body.text ?? '').slice(0, 500),
           });
         }
+      }
+      res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(result || { ok: false, error: 'Das Quiz antwortet gerade nicht.' }));
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/pick') {
+      const body = await readJson(req);
+      let result;
+      if (!body) {
+        result = { ok: false, error: 'Ungültige Anfrage.' };
+      } else {
+        const clientId = String(body.clientId || '').trim().slice(0, 80);
+        const requestedTeam = String(body.teamId || '').trim().slice(0, 80);
+        const resolved = this.resolveActionTeam(clientId, requestedTeam);
+        if (!resolved.ok) result = resolved;
+        else result = await this.onAction?.({ type: 'pick', teamId: resolved.teamId, qid: String(body.qid || '').trim().slice(0, 80) });
       }
       res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(result || { ok: false, error: 'Das Quiz antwortet gerade nicht.' }));

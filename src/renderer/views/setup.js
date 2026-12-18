@@ -21,6 +21,7 @@ export async function showSetup(root, quizId) {
     jokers: true,
     intro: true,
     phones: Boolean(saved?.phones),
+    phonePick: Boolean(saved?.phonePick),
     startTeam: 0, // Index des Teams, das beginnt; -1 = Zufall
     mode: info.displays > 1 ? 'beamer' : 'solo',
   };
@@ -140,6 +141,12 @@ export async function showSetup(root, quizId) {
                 ' Teams spielen mit dem Handy mit – jedes Team kann jede Frage beantworten',
               )
             : h('p', { class: 'warn' }, 'Geht nur mit der Desktop-App: Sie startet dafür einen kleinen Server im WLAN.'),
+          info.platform === 'desktop'
+            ? h('label', { class: 'check' },
+                h('input', { type: 'checkbox', checked: state.phonePick, onchange: (e) => (state.phonePick = e.target.checked) }),
+                ' 🎯 Das Team, das dran ist, wählt Kategorie und Punkte selbst am Handy',
+              )
+            : null,
           h('p', { class: 'muted small' },
             'Normale Fragen: 🔔 Buzzer – wer zuerst drückt, antwortet laut. Hinweis-, Lied- und Schätzfragen: ✍ Antwort aufs Handy einloggen – ' +
             'das erste richtige Team bekommt die Punkte (Schätzen: der nächste Tipp) – oder auf Wunsch jedes richtige Team. Pro Frage im Editor oder im Spiel umstellbar. ' +
@@ -175,7 +182,7 @@ export async function showSetup(root, quizId) {
               }
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
               const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
-              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop' }));
+              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop', phonePick: state.phonePick }));
             },
           }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
         ),

@@ -80,6 +80,22 @@
   .opt b { flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: var(--team); }
   .opt.sel { border-color: #e0a400; background: #e0a40033; }
   .send:disabled { opacity: .5; }
+  .pick-list { display: grid; gap: 12px; width: 100%; max-width: 440px; }
+  .pick-cat {
+    font-size: 1.2rem; font-weight: 800; padding: 16px; border-radius: 14px; border: none; color: #fff; text-align: left;
+    background: var(--cat); display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+  }
+  .pick-cat span { flex: 1; }
+  .pick-cat small { font-weight: 600; opacity: .85; white-space: nowrap; }
+  .pick-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; width: 100%; max-width: 440px; }
+  .pick-field {
+    font-size: 1.8rem; font-weight: 900; padding: 18px 8px; border-radius: 14px; color: #fff;
+    background: var(--cat); border: 4px solid transparent; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+  }
+  .pick-field.sel { border-color: #ffd54a; transform: scale(1.05); }
+  .pick-field:disabled { opacity: .6; }
+  .pick-back { background: none; border: 1px solid #ffffff44; color: inherit; border-radius: 10px; padding: 10px 16px; font-size: 1rem; }
   .prompt { font-size: 1.05rem; background: #ffffff10; border-radius: 12px; padding: 12px 14px; max-width: 440px; white-space: pre-line; }
   .error { color: #ff8a80; font-weight: 600; min-height: 1.2em; }
   .early { background: #ffd54a22; border: 2px dashed #ffd54a; border-radius: 12px; padding: 10px 14px; max-width: 440px; line-height: 1.4; }
@@ -137,6 +153,7 @@ let testTimer = null;
 let clockOffset = 0; // Uhr des Laptops minus Uhr des Handys
 let barEndsAt = null;
 let lowTimer = null;
+let pickCat = null; // 📱 Team wählt am Handy: gerade geöffnete Kategorie
 
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -278,6 +295,8 @@ function render() {
   $('switchTeam').hidden = teamLocked;
 
   const q = view.question;
+  if (!q && view.pick) return pickScreen(view.pick);
+  pickCat = null;
   if (!q) {
     return screen(`board:${teamId}`, () => {
       const status = h('p', { class: 'test-status small' });
@@ -404,6 +423,70 @@ function render() {
       },
     }, input, btn, err);
     return [head2(), prompt(), early, form, h('p', { class: 'muted small' }, q.rule)];
+  });
+}
+
+/**
+ * 📱 Team wählt am Handy: Das Team, das dran ist, sucht erst eine Kategorie aus, dann die Punkte.
+ * Die anderen Teams sehen, wer gerade aussucht.
+ */
+function pickScreen(pick) {
+  if (pick.teamId !== teamId) {
+    pickCat = null;
+    const other = view.teams.find((t) => t.id === pick.teamId);
+    return screen(`pick-wait:${pick.teamId}`, () => [
+      h('div', { class: 'state-icon' }, '🎯'),
+      h('p', { class: 'big' }, `${other?.name || 'Ein anderes Team'} sucht die nächste Frage aus`),
+      h('p', { class: 'muted' }, 'Gleich geht es weiter – schaut auf den Beamer.'),
+    ]);
+  }
+  const cat = pick.cats.find((c) => c.id === pickCat) || null;
+  if (!cat) {
+    pickCat = null;
+    const sig = pick.cats.map((c) => `${c.id}:${c.fields.length}`).join();
+    return screen(`pick-cats:${sig}`, () => [
+      h('div', { class: 'state-icon turn' }, '🎯'),
+      h('p', { class: 'big good' }, 'Ihr seid dran!'),
+      h('p', {}, 'Sucht eine Kategorie aus:'),
+      h('div', { class: 'pick-list' }, pick.cats.map((c) => h('button', {
+        class: 'pick-cat', type: 'button', style: { '--cat': c.color },
+        onclick: () => { pickCat = c.id; render(); },
+      }, h('span', {}, c.name), h('small', {}, c.fields.length === 1 ? '1 Frage frei' : `${c.fields.length} Fragen frei`)))),
+    ]);
+  }
+  const sig = cat.fields.map((f) => f.id).join();
+  return screen(`pick-fields:${cat.id}:${sig}`, () => {
+    const err = h('p', { class: 'error' });
+    let chosen = null;
+    const buttons = cat.fields.map((f) => h('button', {
+      class: 'pick-field', type: 'button', style: { '--cat': cat.color },
+      onclick: async (e) => {
+        const btn = e.currentTarget;
+        if (chosen !== btn) {
+          buttons.forEach((b) => b.classList.remove('sel'));
+          btn.classList.add('sel');
+          chosen = btn;
+          err.textContent = 'Nochmal antippen, um diese Frage zu nehmen.';
+          return;
+        }
+        buttons.forEach((b) => { b.disabled = true; });
+        const res = await post('/api/pick', { clientId, teamId, qid: f.id });
+        if (res?.ok) {
+          navigator.vibrate?.(60);
+          err.textContent = '';
+        } else {
+          err.textContent = res?.error || 'Hat nicht geklappt.';
+          buttons.forEach((b) => { b.disabled = false; });
+        }
+      },
+    }, f.kids ? `🧒 ${f.label}` : f.label));
+    return [
+      h('span', { class: 'chip', style: { '--cat': cat.color } }, cat.name),
+      h('p', {}, 'Für wie viele Punkte?'),
+      h('div', { class: 'pick-fields' }, buttons),
+      err,
+      h('button', { class: 'pick-back', type: 'button', onclick: () => { pickCat = null; render(); } }, '← Andere Kategorie'),
+    ];
   });
 }
 

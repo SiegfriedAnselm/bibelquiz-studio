@@ -85,7 +85,7 @@ export function stageKey(game, selected = null, phone = null) {
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
     Boolean(game.pause), game.pause ? teamScores(game) : null,
-    game.phones, game.showJoin, game.phones ? phone : null,
+    game.phones, game.phones && game.phonePick, game.showJoin, game.phones ? phone : null,
     game.current ? game.extraHints?.[game.current.qid] : null,
     awards,
   ]);
@@ -205,7 +205,7 @@ function renderBoard({ quiz, game, onCellClick, onPlayedClick, selected, phone }
   return h(
     'div',
     { class: `board${turn ? ' with-turn' : ''}`, style: { '--cols': cats.length, '--rows': rows + kidsRows } },
-    turn ? h('div', { class: `turn-banner${pinged?.id === turn.id ? ' ping' : ''}`, style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist an der Reihe') : null,
+    turn ? h('div', { class: `turn-banner${pinged?.id === turn.id ? ' ping' : ''}`, style: { '--team': turn.color } }, h('strong', {}, turn.name), game.phones && game.phonePick ? ' wählt am Handy 📱' : ' ist an der Reihe') : null,
     cats.map((cat) => h('div', { class: 'cat-head', style: { '--cat': cat.color, '--fit': headFit(cat.name, cats.length) } }, cat.name)),
     Array.from({ length: rows }, (_, r) => cats.map((cat) => cell(cat, cat.questions[r], false))),
     Array.from({ length: kidsRows }, (_, r) => cats.map((cat) => cell(cat, cat.kidsQuestions[r], true))),

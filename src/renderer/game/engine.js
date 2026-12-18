@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
+import { boardLabel, choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -21,11 +21,12 @@ export const SONG_FADE = 3;
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
 
-export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false, phones = false }) {
+export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false, phones = false, phonePick = false }) {
   const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
     jokers: jokers ? pickJokers(quiz, list.length) : [],
     phones: Boolean(phones),
+    phonePick: Boolean(phones && phonePick),
     showJoin: false,
     pause: false,
     finale: null,
@@ -352,6 +353,29 @@ function gainedPoints(game, qid) {
   return out;
 }
 
+/**
+ * 📱 Team wählt am Handy: Darf das Team, das dran ist, gerade eine Frage am Handy aussuchen?
+ * Nur mit Handys und eingeschalteter Einstellung, am Brett (keine offene Frage, kein Intro, kein Finale, keine Pause).
+ */
+export function phonePickOpen(game) {
+  return Boolean(game.phones && game.phonePick && !game.current && !game.intro && !game.finale && !game.pause
+    && game.teams.some((t) => t.id === game.turnTeamId));
+}
+
+/**
+ * Offene Felder fürs Handy, nach Kategorie: nur Kategorien mit mindestens einem offenen Feld.
+ * Kinderfragen nur, wenn sie im Spiel sind. Joker bleiben geheim.
+ */
+export function pickableCategories(quiz, game) {
+  const out = [];
+  for (const cat of quiz.categories) {
+    const list = [...cat.questions.map((q) => [q, false]), ...(game.kids ? cat.kidsQuestions.map((q) => [q, true]) : [])];
+    const fields = list.filter(([q]) => !game.played[q.id]).map(([q, kids]) => ({ id: q.id, label: boardLabel(q), kids }));
+    if (fields.length) out.push({ id: cat.id, name: cat.name, color: cat.color, fields });
+  }
+  return out;
+}
+
 /** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
 export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
   const scores = teamScores(game);
@@ -360,6 +384,8 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     title: quiz.title,
     teams: game.teams.map((t) => ({ id: t.id, name: t.name, color: t.color, score: scores[t.id] })),
     question: null,
+    // 📱 Team wählt am Handy: welches Team gerade aussucht und welche Felder noch offen sind
+    pick: phonePickOpen(game) ? { teamId: game.turnTeamId, cats: pickableCategories(quiz, game) } : null,
   };
   const cur = game.current;
   const st = phoneState(quiz, game);
@@ -417,6 +443,7 @@ export class GameEngine {
     game.finale ||= null;
     game.intro ||= null;
     game.phones = Boolean(game.phones);
+    game.phonePick = Boolean(game.phonePick);
     game.showJoin = Boolean(game.showJoin);
     game.pause = Boolean(game.pause);
     // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
@@ -738,6 +765,24 @@ export class GameEngine {
     this.game.phones = Boolean(on);
     if (!on) this.game.showJoin = false;
     this.changed();
+  }
+
+  /** 📱 Team wählt am Handy ein-/ausschalten. */
+  setPhonePick(on) {
+    this.game.phonePick = Boolean(on);
+    this.changed();
+  }
+
+  /** Das Team, das dran ist, hat am Handy ein Feld ausgesucht → Frage öffnen wie mit einem Klick am Brett. Liefert { ok, error }. */
+  phonePick(teamId, qid) {
+    if (!this.game.phones || !this.game.phonePick) return { ok: false, error: 'Aussuchen am Handy ist gerade aus.' };
+    if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
+    if (!phonePickOpen(this.game)) return { ok: false, error: 'Gerade kann man keine Frage aussuchen.' };
+    if (teamId !== this.game.turnTeamId) return { ok: false, error: 'Ein anderes Team ist an der Reihe.' };
+    const open = pickableCategories(this.quiz, this.game).some((c) => c.fields.some((f) => f.id === qid));
+    if (!open) return { ok: false, error: 'Dieses Feld ist nicht mehr frei.' };
+    this.openQuestion(qid);
+    return { ok: true };
   }
 
   /** QR-Code zum Mitspielen auf dem Beamer zeigen (nur am Brett). */
@@ -1359,7 +1404,7 @@ export class GameEngine {
  */
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
-  'setGuess', 'pickClosest', 'setPhones', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
+  'setGuess', 'pickClosest', 'setPhones', 'setPhonePick', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
   'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
