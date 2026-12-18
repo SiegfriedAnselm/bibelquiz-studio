@@ -797,6 +797,7 @@ await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () =>
   assert.equal(engine.phoneAnswer(rot, 'Mose').ok, true); // vor Ablauf: zählt
   game.timer.endsAt = Date.now() - 1; // Zeit um, noch bevor der Takt es merkt
   assert.equal(engine.phoneAnswer(blau, 'Mose').ok, false); // späte Eingabe wird abgewiesen
+  assert.equal(phoneView(quiz, game).question.timer, null); // kein Balken mehr, auch vor dem Takt
   engine.checkTimers();
   assert.equal(game.timer.done, true);
   const v = phoneView(quiz, game).question;
@@ -828,6 +829,8 @@ await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () =>
   engine.next();
   assert.equal(phoneView(quiz, game).question.open, true);
   assert.equal(engine.phoneAnswer(rot, 'Mose').ok, true);
+  engine.toggleTimer(30); // abgelaufener Intro-Timer: T startet sofort neue Zeit
+  assert.equal(game.timer?.done, false);
   done();
   // abgelaufener Timer aus einem gespeicherten Spiel schließt nichts
   const again = new GameEngine(quiz, { ...game, timer: { endsAt: Date.now() - 60000, seconds: 30, done: false } }, {});

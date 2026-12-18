@@ -87,7 +87,7 @@
   .answer-box { background: #ffffff12; border-radius: 12px; padding: 12px 16px; max-width: 440px; }
   .good { color: #69f0ae; }
   .bad { color: #ff8a80; }
-  .tbar { height: 6px; background: #ffffff14; }
+  .tbar { height: 6px; background: #ffffff14; overflow: hidden; flex-shrink: 0; }
   .tbar i { display: block; height: 100%; width: 100%; background: var(--team); transform-origin: left; }
   .tbar.low i { background: #ff8a80; }
   .offline {
@@ -222,7 +222,7 @@ async function post(path, body) {
 function renderTimerBar() {
   const bar = $('tbar');
   const q = view?.question;
-  const t = q && myTeam() && !q.done && q.phase !== 'answer' ? q.timer : null;
+  const t = q && myTeam() && !q.done && q.phase === 'question' && !q.closed ? q.timer : null;
   if (!t) {
     bar.hidden = true;
     barEndsAt = null;
@@ -236,7 +236,7 @@ function renderTimerBar() {
   const left = Math.max(0, t.endsAt - (Date.now() + clockOffset));
   const fill = bar.firstElementChild;
   fill.style.transition = 'none';
-  fill.style.transform = `scaleX(${left / total})`;
+  fill.style.transform = `scaleX(${Math.min(1, left / total)})`;
   void fill.offsetWidth;
   fill.style.transition = `transform ${left}ms linear`;
   fill.style.transform = 'scaleX(0)';
@@ -502,6 +502,8 @@ document.addEventListener('visibilitychange', () => {
     const stale = !source || source.readyState !== EventSource.OPEN || $('offline').classList.contains('show') || (hiddenAt && Date.now() - hiddenAt > 2000);
     hiddenAt = 0;
     if (stale) connect();
+    barEndsAt = null; // Balken nach dem Entsperren neu an der Uhr ausrichten
+    renderTimerBar();
     requestWakeLock();
   }
 });

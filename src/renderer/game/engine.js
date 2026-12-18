@@ -289,9 +289,10 @@ export function timeUp(game, now = Date.now()) {
   const cur = game.current;
   const p = cur?.phone;
   if (!p) return false;
+  if (cur.phase !== 'question') return false;
   if (p.closed) return true;
   const t = game.timer;
-  return Boolean(t && !t.done && now >= t.endsAt && cur.phase === 'question');
+  return Boolean(t && !t.done && now >= t.endsAt);
 }
 
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
@@ -392,7 +393,7 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     answer: cur.phase === 'answer' ? answerText(q) : '',
     closed: st.closed,
     // ⏱ Timer für den Balken auf den Handys (Endzeitpunkt in der Uhrzeit des Laptops)
-    timer: game.timer && !game.timer.done ? { endsAt: game.timer.endsAt, seconds: game.timer.seconds } : null,
+    timer: !st.closed && game.timer && !game.timer.done ? { endsAt: game.timer.endsAt, seconds: game.timer.seconds } : null,
     gained: st.done ? gainedPoints(game, cur.qid) : {},
   };
   if (includeTeamAnswers) {
@@ -1112,8 +1113,11 @@ export class GameEngine {
   // ---------- Timer ----------
 
   toggleTimer(seconds = DEFAULT_TIMER_SECONDS) {
-    const p = this.game.current?.phone;
-    if (this.game.timer) {
+    const cur = this.game.current;
+    const p = cur?.phone;
+    // Schon im Intro abgelaufen (Frage nicht zu): T startet gleich neue Zeit statt nur den alten Timer wegzuräumen
+    const stale = this.game.timer?.done && p && !p.closed && cur.phase === 'question';
+    if (this.game.timer && !stale) {
       // Ausschalten: Ist die Zeit schon um, bleibt die Frage zu
       if (p && timeUp(this.game)) p.closed = true;
       this.game.timer = null;
