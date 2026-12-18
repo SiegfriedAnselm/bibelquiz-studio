@@ -1327,6 +1327,156 @@ await test('Team wählt am Handy: Einstellung beim Spielstart, Joker bleiben geh
   assert.equal(phoneView(quiz, game).pick, null);
 });
 
+await test('Wählendes Team zuerst: Timer läuft ab „Frage zeigen“, andere erst nach falsch oder Zeitablauf', () => {
+  const { quiz, engine, game, rot, blau, gruen, scores, done } = phoneEngine([
+    { id: 'q1', points: 100, answer: 'x' },
+    { id: 'q2', type: 'emoji', points: 200, answer: 'Salz der Erde', emoji: '🧂🌍' },
+    { id: 'q3', type: 'estimate', points: 300, answer: '40', estimate: { value: 40 } },
+  ]);
+  const { turnSecondsOf, DEFAULT_TURN_SECONDS } = engineMod;
+  assert.equal(game.turnFirst, false);
+  assert.equal(game.turnSeconds, DEFAULT_TURN_SECONDS);
+  assert.equal(DEFAULT_TURN_SECONDS, 45);
+  engine.setTurnFirst(true);
+  // Rot ist dran und wählt q1 → Rot steht schon vorne, Buzzer der anderen gesperrt
+  engine.openQuestion('q1');
+  let ps = phoneState(quiz, game);
+  assert.equal(ps.first, rot);
+  assert.equal(ps.active, rot);
+  assert.equal(game.timer, null); // im Intro läuft noch nichts
+  engine.next(); // Frage zeigen
+  assert.equal(game.timer.seconds, 45);
+  assert.ok(game.timer.endsAt > Date.now() + 40000);
+  assert.match(engine.phoneBuzz(blau).error, /Rot antwortet zuerst/);
+  assert.equal(phoneView(quiz, game).question.first, rot);
+  // Rot falsch → Timer aus, die anderen dürfen buzzern
+  engine.phoneJudge(false);
+  assert.equal(game.timer, null);
+  assert.equal(phoneState(quiz, game).first, null);
+  assert.equal(engine.phoneBuzz(blau).ok, true);
+  assert.equal(phoneState(quiz, game).active, blau);
+  engine.phoneJudge(true);
+  assert.equal(scores()[blau], 100);
+  engine.next(); engine.closeQuestion();
+  assert.equal(game.turnTeamId, blau);
+
+  // Eintipp-Frage (Emojis) wird mit „zuerst“ zur Buzzer-Frage für das wählende Team; Zeit ablaufen lassen
+  engine.setTurnSeconds(20);
+  engine.openQuestion('q2');
+  assert.equal(game.current.phone.mode, 'buzzer');
+  assert.equal(phoneState(quiz, game).first, blau);
+  engine.next();
+  assert.equal(game.timer.seconds, 20);
+  game.timer.endsAt = Date.now() - 1;
+  assert.equal(engine.phoneBuzz(gruen).ok, false); // bis zum nächsten Tick noch gesperrt, aber die Frage ist nicht zu
+  engine.checkTimers();
+  ps = phoneState(quiz, game);
+  assert.equal(ps.closed, false);
+  assert.equal(ps.open, true);
+  assert.equal(ps.first, null);
+  assert.equal(ps.active, blau); // Blau darf noch zu Ende antworten
+  assert.equal(engine.phoneBuzz(gruen).ok, true);
+  assert.deepEqual(ps.queue.concat(gruen), phoneState(quiz, game).queue);
+  engine.phoneJudge(false); // Blau falsch
+  assert.equal(phoneState(quiz, game).active, gruen);
+  engine.phoneJudge(true);
+  assert.equal(scores()[gruen], 200);
+  engine.next(); engine.closeQuestion();
+
+  // Schätzfrage: alle tippen wie gewohnt, Timer läuft trotzdem sofort und schließt danach die Frage
+  engine.openQuestion('q3');
+  assert.equal(game.current.phone.mode, 'input');
+  assert.equal(game.current.phone.first, undefined);
+  engine.next();
+  assert.equal(game.timer.seconds, 20);
+  game.timer.endsAt = Date.now() - 1;
+  engine.checkTimers();
+  assert.equal(phoneState(quiz, game).closed, true);
+  engine.next(); engine.closeQuestion();
+
+  // Ausgeschaltet: wieder normaler Buzzer ohne Timer
+  engine.setTurnFirst(false);
+  game.played = {};
+  engine.openQuestion('q1');
+  engine.next();
+  assert.equal(game.timer, null);
+  assert.equal(phoneState(quiz, game).first, null);
+  assert.equal(engine.phoneBuzz(blau).ok, true);
+  done();
+
+  assert.equal(turnSecondsOf('60'), 60);
+  assert.equal(turnSecondsOf('abc'), 45);
+  assert.equal(turnSecondsOf(''), 45);
+  assert.equal(turnSecondsOf(0), 5); // −5 bei 5 s bleibt bei 5
+  assert.equal(turnSecondsOf(605), 600);
+});
+
+await test('Wählendes Team zuerst: Timer mit T aus/an, nach Neustart, Kinderfragen ohne', () => {
+  const { quiz, engine, game, rot, blau, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }, { id: 'q2', points: 200, answer: 'y' }]);
+  engine.setTurnFirst(true);
+  engine.setTurnSeconds(60);
+  engine.openQuestion('q1');
+  engine.next();
+  engine.toggleTimer(); // T: Zeit des wählenden Teams aus → die anderen dürfen buzzern
+  assert.equal(game.timer, null);
+  assert.equal(phoneState(quiz, game).first, null);
+  assert.equal(phoneState(quiz, game).active, rot);
+  assert.equal(engine.phoneBuzz(blau).ok, true);
+  engine.closeQuestion();
+  engine.openQuestion('q2');
+  engine.next();
+  engine.toggleTimer(); engine.setTurnSeconds(0);
+  assert.equal(game.turnSeconds, 5);
+  done();
+  // Nach einem Absturz ist die Zeit des wählenden Teams verloren → die anderen dürfen buzzern
+  game.current.phone.firstOut = false;
+  game.timer = { endsAt: Date.now() - 1000, seconds: 45, done: false, auto: true };
+  const again = new GameEngine(quiz, game, {});
+  again.flushSave = () => {};
+  assert.equal(game.timer, null);
+  assert.equal(phoneState(quiz, game).first, null);
+  again.dispose();
+  // Kinderfragen: kein „zuerst“, kein Timer
+  game.current = null;
+  const kid = new GameEngine(quiz, game, {});
+  kid.flushSave = () => {}; kid.sound.playJingle = () => {};
+  quiz.categories[0].kidsQuestions[0].phoneMode = 'buzzer';
+  kid.openQuestion('k1');
+  assert.equal(game.current.phone.first, undefined);
+  kid.next();
+  assert.equal(game.timer, null);
+  kid.dispose();
+});
+
+await test('Wählendes Team zuerst: richtig beendet die Zeit, Umschalten vor dem ersten Buzzer, Spielstart', () => {
+  const { quiz, engine, game, rot, blau, scores, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }, { id: 'q2', points: 200, answer: 'y' }]);
+  engine.setTurnFirst(true);
+  engine.openQuestion('q1');
+  engine.next();
+  assert.ok(game.timer);
+  engine.phoneJudge(true);
+  assert.equal(game.timer, null);
+  assert.equal(scores()[rot], 100);
+  assert.deepEqual(game.current.phone.winners, [rot]);
+  engine.next(); engine.closeQuestion();
+  // Moderation stellt vor dem ersten Buzzer auf „Erste richtige“ um – der feste Platz zählt nicht als Buzzer
+  engine.openQuestion('q2');
+  assert.equal(phoneState(quiz, game).first, blau);
+  engine.setPhoneMode('input');
+  assert.equal(game.current.phone.mode, 'input');
+  assert.equal(phoneState(quiz, game).first, null);
+  engine.setPhoneMode('buzzer');
+  assert.equal(phoneState(quiz, game).first, blau);
+  done();
+
+  const q = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ id: 'a1', points: 100, answer: 'x' }] }] });
+  assert.equal(createGame(q, { teams: [{ name: 'Rot' }], turnFirst: true }).turnFirst, false); // ohne Handys aus
+  const g = createGame(q, { teams: [{ name: 'Rot' }], phones: true, turnFirst: true, turnSeconds: 60 });
+  assert.equal(g.turnFirst, true);
+  assert.equal(g.turnSeconds, 60);
+  assert.ok(engineMod.REMOTE_ACTIONS.has('setTurnFirst') && engineMod.REMOTE_ACTIONS.has('setTurnSeconds'));
+});
+
 await test('Handy-Server: Feld aussuchen (/api/pick) geht an das Quiz', async () => {
   const { PhoneServer } = await import('../src/main/phones.js');
   const actions = [];

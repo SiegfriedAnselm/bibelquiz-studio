@@ -258,6 +258,10 @@ function teamById(game, id) {
 function renderPhoneTag(game, ps, intro) {
   if (ps.mode === 'buzzer') {
     const active = teamById(game, ps.active);
+    const first = teamById(game, ps.first);
+    if (first) {
+      return h('div', { class: 'turn-tag', style: { '--team': first.color } }, '⏳ ', h('strong', {}, first.name), ' antwortet zuerst – danach dürfen die anderen buzzern');
+    }
     if (active && !intro) {
       return h('div', { class: 'turn-tag buzzed', style: { '--team': active.color } }, '🔔 ', h('strong', {}, active.name), ' antwortet!');
     }

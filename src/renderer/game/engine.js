@@ -20,13 +20,24 @@ export const SONG_FADE = 3;
 
 export const TEAM_COLORS = ['#E8731A', '#0F8B8D', '#C2185B', '#6A9A1F', '#5E35B1', '#D4A017', '#1565C0', '#8D6E63'];
 export const DEFAULT_TIMER_SECONDS = 30;
+/** ⏳ Wählendes Team zuerst: so viele Sekunden hat das Team, das gewählt hat, bevor die anderen buzzern dürfen. */
+export const DEFAULT_TURN_SECONDS = 45;
 
-export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false, phones = false, phonePick = false }) {
+/** Gültige Sekundenzahl für „Wählendes Team zuerst“: 5–600 (darüber/darunter die Grenze), ohne Zahl 45. */
+export function turnSecondsOf(value) {
+  const n = Math.round(Number(value));
+  if (value === null || value === undefined || value === '' || !Number.isFinite(n)) return DEFAULT_TURN_SECONDS;
+  return Math.min(600, Math.max(5, n));
+}
+
+export function createGame(quiz, { teams, kids, startTeam = 0, jokers = true, intro = false, phones = false, phonePick = false, turnFirst = false, turnSeconds = DEFAULT_TURN_SECONDS }) {
   const list = teams.map((t, i) => ({ id: t.id || newId('team'), name: t.name, color: t.color || TEAM_COLORS[i % TEAM_COLORS.length] }));
   return {
     jokers: jokers ? pickJokers(quiz, list.length) : [],
     phones: Boolean(phones),
     phonePick: Boolean(phones && phonePick),
+    turnFirst: Boolean(phones && turnFirst),
+    turnSeconds: turnSecondsOf(turnSeconds),
     showJoin: false,
     pause: false,
     finale: null,
@@ -233,10 +244,40 @@ export function currentPoints(quiz, game) {
 
 // ---------------------------------------------------------------- Handys
 
-/** Leerer Handy-Zustand einer Frage. */
-function newPhoneState(mode) {
+/**
+ * Leerer Handy-Zustand einer Frage.
+ * first: ⏳ Wählendes Team zuerst – dieses Team steht schon als Erstes in der Buzzer-Reihe, die anderen dürfen erst
+ * buzzern, wenn es falsch lag oder seine Zeit um ist (firstOut).
+ */
+function newPhoneState(mode, first = null) {
   const all = mode === 'inputAll'; // Eingabe, bei der jedes richtige Team punktet
-  return { mode: all ? 'input' : mode, all, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [], closed: false };
+  const p = { mode: all ? 'input' : mode, all, buzzes: [], answers: {}, marked: [], wrong: [], done: false, winners: [], closed: false };
+  if (first && p.mode === 'buzzer') {
+    p.first = first;
+    p.firstOut = false;
+    p.buzzes.push({ teamId: first, at: Date.now(), after: 0, first: true });
+  }
+  return p;
+}
+
+/**
+ * ⏳ Wählendes Team zuerst: Gilt das für diese Frage? Nur bei Fragen, bei denen sonst ein Team allein punktet
+ * (Buzzer oder „erste richtige“). Schätzfragen, „jede richtige zählt“, „Alle Teams“, Kinderfragen und Blitzrunden laufen wie gewohnt.
+ */
+export function turnFirstApplies(found, mode) {
+  if (!found || found.isKids || found.q.type === 'blitz' || found.q.type === 'estimate') return false;
+  if (answerMode(found) === 'all') return false;
+  return mode === 'buzzer' || mode === 'input';
+}
+
+/** Wartet das wählende Team noch auf seine Antwort (die anderen dürfen noch nicht buzzern)? */
+function firstPending(p) {
+  return Boolean(p?.first && !p.firstOut && !p.done && !p.wrong.includes(p.first));
+}
+
+/** Hat bei dieser Frage schon jemand gebuzzert oder eingeloggt? (Der feste Platz des wählenden Teams zählt nicht.) */
+export function phoneTouched(p) {
+  return Boolean(p && (p.buzzes.some((b) => !b.first) || Object.keys(p.answers).length || p.done || p.wrong.length || p.firstOut));
 }
 
 /** Fortschritt der Frage (wie viele Hinweise/Ausschnitte schon zu sehen sind) – zeigt, wie früh ein Team abgegeben hat. */
@@ -255,6 +296,8 @@ export function questionProgress(q, cur) {
  *  - queue     Buzzer: Reihenfolge der Teams, die gedrückt haben (ohne die, die falsch lagen)
  *  - order     Eingabe: Teams in der Reihenfolge ihrer Abgabe
  *  - closed    der ⏱ Timer ist abgelaufen: für diese Frage kein Buzzer und kein Einloggen mehr
+ *  - first     ⏳ Wählendes Team zuerst: Team, das gerade allein antworten darf (sonst null)
+ *  - turnFirst die Frage läuft mit „Wählendes Team zuerst“
  */
 export function phoneState(quiz, game) {
   const cur = game.current;
@@ -277,6 +320,8 @@ export function phoneState(quiz, game) {
     done: p.done,
     winners: p.winners,
     closed,
+    first: firstPending(p) ? p.first : null,
+    turnFirst: Boolean(p.first),
     kind: found?.q.type === 'estimate' ? 'number' : found?.q.type === 'choice' ? 'choice' : 'text',
     rule: phoneRule(found, p.mode, p),
   };
@@ -292,6 +337,7 @@ export function timeUp(game, now = Date.now()) {
   if (!p) return false;
   if (cur.phase !== 'question') return false;
   if (p.closed) return true;
+  if (firstPending(p)) return false; // die Zeit des wählenden Teams schließt die Frage nicht, sie gibt sie für die anderen frei
   const t = game.timer;
   return Boolean(t && !t.done && now >= t.endsAt);
 }
@@ -299,6 +345,7 @@ export function timeUp(game, now = Date.now()) {
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
 export function phoneRule(found, mode, p = null) {
   if (!found) return '';
+  if (mode === 'buzzer' && p?.first) return 'Das Team, das gewählt hat, antwortet zuerst. Falsch oder Zeit um → die anderen dürfen buzzern.';
   if (mode === 'buzzer') return 'Wer zuerst buzzert, antwortet. Falsch → das nächste Team ist dran.';
   if (found.q.type === 'estimate') return 'Der Tipp, der am nächsten dran ist, gewinnt.';
   if (found.q.type === 'choice') {
@@ -414,6 +461,8 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     queue: st.queue,
     wrong: st.wrong,
     answered,
+    first: st.first,
+    turnFirst: st.turnFirst,
     done: st.done,
     winners: st.winners,
     answer: cur.phase === 'answer' ? answerText(q) : '',
@@ -444,10 +493,15 @@ export class GameEngine {
     game.intro ||= null;
     game.phones = Boolean(game.phones);
     game.phonePick = Boolean(game.phonePick);
+    game.turnFirst = Boolean(game.turnFirst);
+    game.turnSeconds = turnSecondsOf(game.turnSeconds);
     game.showJoin = Boolean(game.showJoin);
     game.pause = Boolean(game.pause);
     // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
     if (game.timer && !(Date.now() < game.timer.endsAt)) game.timer = null;
+    // ⏳ Die Zeit des wählenden Teams ist dabei verloren gegangen → die anderen dürfen buzzern
+    const p0 = game.current?.phone;
+    if (!game.timer && game.current?.phase === 'question' && firstPending(p0)) p0.firstOut = true;
     this.sound.onClipEnded = () => {
       if (this.game.current?.audioFull) {
         this.game.current.audioFull = false;
@@ -493,13 +547,29 @@ export class GameEngine {
     this.game.showJoin = false;
     this.game.pause = false;
     const mode = this.game.phones ? phoneModeFor(found.q, found.isKids) : 'off';
-    if (mode !== 'off') this.game.current.phone = newPhoneState(mode);
+    if (mode !== 'off') {
+      // ⏳ Wählendes Team zuerst: Das Team antwortet laut, die anderen buzzern danach (auch bei sonst eingetippten Fragen)
+      const first = this.game.turnFirst && turnFirstApplies(found, mode) ? this.game.turnTeamId : null;
+      this.game.current.phone = first ? newPhoneState('buzzer', first) : newPhoneState(mode);
+    }
     if (isJoker(this.game, qid)) this.sound.playJingle('joker');
     if (found.q.type === 'blitz') {
       this.game.current.blitz = { teamId: this.game.turnTeamId || null, correct: 0, index: 0, results: [], endsAt: 0, seconds: this.blitzSeconds(found.q) };
     }
     this.game.timer = null;
     this.changed();
+  }
+
+  /**
+   * ⏳ Wählendes Team zuerst: Sobald die Frage zu sehen ist, läuft der ⏱ Timer von selbst (Standard 45 s).
+   * Bei Fragen mit „zuerst“ ist es die Zeit des wählenden Teams; sonst (z. B. Schätzen) die normale Zeit, danach ist die Frage zu.
+   */
+  autoTimer() {
+    const p = this.game.current?.phone;
+    if (!this.game.phones || !this.game.turnFirst || !p || this.currentQuestion?.isKids) return; // Kinderfragen und Fragen ohne Handys ohne Timer
+    if (p.done || p.firstOut || p.closed) return;
+    if (p?.first && !firstPending(p)) return;
+    this.game.timer = { endsAt: Date.now() + this.game.turnSeconds * 1000, seconds: this.game.turnSeconds, done: false, auto: true };
   }
 
   blitzSeconds(q) {
@@ -518,6 +588,7 @@ export class GameEngine {
     if (cur.phase === 'intro') {
       cur.phase = 'question';
       cur.step = 0;
+      this.autoTimer();
     } else if (cur.phase === 'question') {
       if (judgeState(this.quiz, this.game)?.picking) return this.finishJudging();
       if (q.type === 'audio') {
@@ -767,6 +838,18 @@ export class GameEngine {
     this.changed();
   }
 
+  /** ⏳ Wählendes Team zuerst ein-/ausschalten (gilt ab der nächsten Frage). */
+  setTurnFirst(on) {
+    this.game.turnFirst = Boolean(on);
+    this.changed();
+  }
+
+  /** ⏳ Zeit für das wählende Team in Sekunden (gilt ab der nächsten Frage). */
+  setTurnSeconds(seconds) {
+    this.game.turnSeconds = turnSecondsOf(seconds);
+    this.changed();
+  }
+
   /** 📱 Team wählt am Handy ein-/ausschalten. */
   setPhonePick(on) {
     this.game.phonePick = Boolean(on);
@@ -801,8 +884,9 @@ export class GameEngine {
     const cur = this.game.current;
     if (!cur || this.currentQuestion?.q.type === 'blitz') return;
     const p = cur.phone;
-    if (p && (p.buzzes.length || Object.keys(p.answers).length || p.done)) return;
-    cur.phone = mode === 'buzzer' || mode === 'input' || mode === 'inputAll' ? newPhoneState(mode) : null;
+    if (phoneTouched(p)) return;
+    const first = mode === 'buzzer' && this.game.phones && this.game.turnFirst && turnFirstApplies(this.currentQuestion, 'buzzer') ? this.game.turnTeamId : null;
+    cur.phone = mode === 'buzzer' || mode === 'input' || mode === 'inputAll' ? newPhoneState(mode, first) : null;
     cur.judge = null;
     this.changed();
   }
@@ -816,6 +900,10 @@ export class GameEngine {
     if (p.done || cur.phase !== 'question') return { ok: false, error: 'Gerade ist kein Buzzer frei.' };
     if (timeUp(this.game)) return { ok: false, error: '⏱ Die Zeit ist abgelaufen.' };
     if (p.buzzes.some((b) => b.teamId === teamId)) return { ok: true };
+    if (firstPending(p)) {
+      const name = this.game.teams.find((t) => t.id === p.first)?.name || 'Das wählende Team';
+      return { ok: false, error: `${name} antwortet zuerst – liegt es falsch oder ist die Zeit um, dürft ihr buzzern.` };
+    }
     const wasFree = !phoneState(this.quiz, this.game).active;
     p.buzzes.push({ teamId, at: Date.now(), after: questionProgress(this.currentQuestion.q, cur) });
     if (wasFree) {
@@ -835,6 +923,11 @@ export class GameEngine {
     if (!found || !st || st.mode !== 'buzzer' || !st.active) return;
     const { q } = found;
     const teamId = st.active;
+    // ⏳ Das wählende Team ist bewertet: Seine Zeit ist vorbei, der Timer geht aus, die anderen dürfen buzzern
+    if (firstPending(cur.phone) && teamId === cur.phone.first) {
+      cur.phone.firstOut = true;
+      this.game.timer = null;
+    }
     if (correct) {
       const early = choiceEarly(q, cur) ? CHOICE_EARLY_BONUS : 0;
       const pts = jokerPoints(this.game, q) + early;
@@ -1162,7 +1255,15 @@ export class GameEngine {
     const p = cur?.phone;
     // Schon im Intro abgelaufen (Frage nicht zu): T startet gleich neue Zeit statt nur den alten Timer wegzuräumen
     const stale = this.game.timer?.done && p && !p.closed && cur.phase === 'question';
-    if (this.game.timer && !stale) {
+    if (firstPending(p) && cur.phase === 'question') {
+      // ⏳ Zeit des wählenden Teams: Ausschalten gibt den Buzzer für die anderen frei, Einschalten startet seine Zeit
+      if (this.game.timer) {
+        p.firstOut = true;
+        this.game.timer = null;
+      } else {
+        this.game.timer = { endsAt: Date.now() + this.game.turnSeconds * 1000, seconds: this.game.turnSeconds, done: false, auto: true };
+      }
+    } else if (this.game.timer && !stale) {
       // Ausschalten: Ist die Zeit schon um, bleibt die Frage zu
       if (p && timeUp(this.game)) p.closed = true;
       this.game.timer = null;
@@ -1180,7 +1281,11 @@ export class GameEngine {
     if (t && !t.done && now >= t.endsAt) {
       t.done = true;
       const cur = this.game.current;
-      if (cur?.phone && cur.phase === 'question') cur.phone.closed = true; // Frage zu: kein Buzzer, kein Einloggen mehr
+      if (cur?.phone && cur.phase === 'question') {
+        // ⏳ Zeit des wählenden Teams um: Jetzt dürfen die anderen buzzern (das Team bleibt vorne, bis es bewertet ist)
+        if (firstPending(cur.phone)) cur.phone.firstOut = true;
+        else cur.phone.closed = true; // Frage zu: kein Buzzer, kein Einloggen mehr
+      }
       this.sound.playEffect(this.quiz.settings.sounds.stop);
       this.changed();
     }
@@ -1404,7 +1509,7 @@ export class GameEngine {
  */
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
-  'setGuess', 'pickClosest', 'setPhones', 'setPhonePick', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
+  'setGuess', 'pickClosest', 'setPhones', 'setPhonePick', 'setTurnFirst', 'setTurnSeconds', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'phoneMark', 'phoneFinish', 'phoneReset',
   'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
