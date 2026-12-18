@@ -306,6 +306,10 @@ Welche Art eine Frage hat, stellst du im Editor unter **📱 Wenn Handys mitspie
 Mit **Ohne Handys** läuft die Frage wie gewohnt. Kinderfragen und Blitzrunden laufen standardmäßig ohne Handys, Entweder-Oder mit „jede richtige zählt“.
 Auf einem Jokerfeld bekommt der Gewinner doppelte Punkte. Beim Buzzer kostet eine falsche Antwort die halben Punkte.
 
+**⏱ Timer mit Handys:** Startest du während einer Frage den **⏱ Timer** (Taste **T**), sehen die Handys oben einen schmalen Balken, der in 30 Sekunden leer läuft (gleichzeitig mit dem Countdown am Beamer, in den letzten 5 Sekunden rot).
+Ist die Zeit um, ist die Frage zu: Buzzer und Eingabefelder sind gesperrt, die Handys zeigen „⏱ Zeit abgelaufen“. Was vorher gebuzzert oder eingeloggt wurde, zählt; wer nichts abgeschickt hat, geht leer aus.
+Auch späte Eingaben, die noch unterwegs waren, werden abgewiesen. Den Timer auszuschalten öffnet die Frage nicht wieder; ein neuer Start gibt neue Zeit. Bei der nächsten Frage ist alles wieder offen. Ohne Timer läuft alles wie bisher.
+
 ### 📲 Moderatoransicht auf dem Tablet
 
 Mit der **Desktop-App** kannst du die komplette Moderatoransicht auf ein **Tablet** (oder Handy) holen und damit durch die Reihen gehen:
