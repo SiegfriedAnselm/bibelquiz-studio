@@ -295,8 +295,9 @@ Es gibt zwei Arten, wie die Teams antworten:
   Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.
   Antworten, die zur Lösung passen, sind **schon angekreuzt** und mit „erkannt“ markiert. Kleine Tippfehler, Groß-/Kleinschreibung, Umlaute (ö/oe)
   und Schreibweisen wie Eliphas/Elifas stören dabei nicht. Kurze Namen müssen genau stimmen (Saul ist nicht Paul).
-  Bei **Emoji-Fragen** (z. B. Gleichnisse in Emojis) reicht es, wenn die Hälfte der Hauptwörter stimmt: „Ihr seid das Salz der Welt“ passt zu
-  „Vom Salz der Erde“, „Das verlorene Schaf“ aber nicht zu „Der verlorene Sohn“ und „Babel“ allein nicht zu „Der Turmbau zu Babel“.
+  Bei **Emoji-Fragen** (z. B. Gleichnisse in Emojis) reicht es, wenn die Hälfte der Hauptwörter stimmt und sonst nur Wörter gleicher Bedeutung
+  dastehen: „Ihr seid das Salz der Welt“ passt zu „Vom Salz der Erde“, aber „Daniel im Feuerofen“ nicht zu „Daniel in der Löwengrube“,
+  „Das verlorene Schaf“ nicht zu „Der verlorene Sohn“ und „Babel“ allein nicht zu „Der Turmbau zu Babel“.
   Das ist nur ein Vorschlag: **Du entscheidest**. Antippen schaltet richtig/falsch um, erst beim Auflösen gibt es Punkte.
   - **✍ Eintippen – erste richtige gewinnt** (Standard): Das **erste** Team mit richtiger Antwort bekommt die Punkte.
   - **✍ Eintippen – jede richtige zählt**: **Jedes** Team mit richtiger Antwort bekommt die Punkte. So läuft es auch immer in einer „Alle Teams“-Kategorie.

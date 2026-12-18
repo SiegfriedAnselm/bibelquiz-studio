@@ -202,7 +202,7 @@ function variants(answer) {
       // Andere Übersetzung: „Mardochai (Schlachter: Mordechai)“ → „Mordechai“
       const s = simplify(part.replace(/^\s*(?:Schlachter|Luther)(?:\s*\d{4})?\s*:/i, ''));
       // „(Gleichnis)“ ist nur eine Erklärung, keine eigene Lösung
-      if (s && s.split(' ').length <= 3 && !MINOR.has(s)) out.add(s);
+      if (s && s.split(' ').length <= 3 && !EXPLAIN.has(s)) out.add(s);
     }
   }
   out.delete('');
@@ -222,6 +222,17 @@ const MINOR = new Set(`
 
 // „Die Witwe zu/von Zarpath“: Verhältniswörter dürfen sich unterscheiden
 const PREP = new Set(['zu', 'von', 'vom', 'zum', 'zur', 'in', 'im', 'an', 'am', 'bei', 'aus', 'auf', 'nach', 'uber', 'unter', 'vor']);
+
+// Klammerzusätze, die nur erklären und keine eigene Lösung sind („Der verlorene Sohn (Gleichnis)“)
+const EXPLAIN = new Set(['gleichnis', 'geschichte', 'wunder', 'bild', 'zitat']);
+
+// Wörter, die in Titeln dasselbe meinen („Salz der Welt“ ↔ „Salz der Erde“), vereinfacht wie von simplify
+const SAME_MEANING = [
+  ['welt', 'erde'], ['himmelreich', 'reich', 'himmel'], ['schaf', 'lamm'], ['sohn', 'kind'], ['knecht', 'diener'],
+  ['groschen', 'drachme', 'munze', 'silberling'], ['zentner', 'talent', 'pfund'], ['samann', 'saemann', 'bauer'],
+  ['weinberg', 'weingarten'], ['jungfrau', 'brautjungfer'], ['fels', 'stein'], ['feigenbaum', 'baum'],
+];
+const sameMeaning = (a, b) => SAME_MEANING.some((g) => g.some((x) => sameKey(a, x)) && g.some((x) => sameKey(b, x)));
 
 /** Gleiches Wort bis auf Tippfehler oder Endung („Salzes“/„Salz“, „Felsen“/„Fels“)? */
 function sameKey(a, b) {
@@ -249,10 +260,13 @@ function keywordMatch(raw, guess) {
   if (keys.length < 2) return false;
   const words = guess.split(' ').filter((w) => !MINOR.has(w));
   const hits = keys.filter((k) => words.some((w) => sameKey(w, k))).length;
-  const misses = words.filter((w) => !keys.some((k) => sameKey(w, k))).length;
-  // mindestens die Hälfte der Hauptwörter getroffen, nicht mehr fremde Wörter als Treffer,
-  // und mehr als ein einzelnes Wort („Babel“ allein ist nicht „Der Turmbau zu Babel“)
-  return words.length >= 2 && hits >= Math.ceil(keys.length / 2) && misses <= hits;
+  const missed = keys.filter((k) => !words.some((w) => sameKey(w, k)));
+  const extra = words.filter((w) => !keys.some((k) => sameKey(w, k)));
+  // Mindestens die Hälfte der Hauptwörter getroffen und mehr als ein einzelnes Wort („Babel“ allein ist nicht
+  // „Der Turmbau zu Babel“). Fremde Wörter nur, wenn sie ein fehlendes Hauptwort gleicher Bedeutung ersetzen –
+  // „Salz der Welt“ passt zu „Salz der Erde“, „Daniel im Feuerofen“ aber nicht zu „Daniel in der Löwengrube“.
+  return words.length >= 2 && hits >= Math.ceil(keys.length / 2)
+    && extra.every((w) => missed.some((k) => sameMeaning(w, k)));
 }
 
 /**

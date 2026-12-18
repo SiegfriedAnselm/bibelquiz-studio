@@ -962,6 +962,10 @@ await test('Antwortabgleich: Stichworte bei Emoji-Titeln, Wort für Wort bei Wen
   assert.equal(answerMatches('Der Turmbau zu Babel', 'Babel', kw), false);
   assert.equal(answerMatches('Der reiche Fischzug des Petrus', 'Petrus verleugnet Jesus dreimal', kw), false);
   assert.equal(answerMatches('Kain und Abel', 'Abel', kw), false);
+  assert.equal(answerMatches('Daniel in der Löwengrube', 'Daniel im Feuerofen', kw), false);
+  assert.equal(answerMatches('Daniel in der Löwengrube', 'Daniel in der Löwengrube', kw), true);
+  // Zweitname in Klammern bleibt gültig, auch wenn er „Jesus“ heißt
+  assert.equal(answerMatches('Immanuel (Jesus)', 'Jesus'), true);
   // ohne Stichwort-Abgleich (andere Fragearten) bleibt es streng
   assert.equal(answerMatches('Vom Salz der Erde', 'ihr seid das Salz der Welt'), false);
   // verschiedene Gleichnisse mit ähnlichem Namen, „(Gleichnis)“ ist keine eigene Lösung
@@ -1163,8 +1167,9 @@ await test('Bibeltext markieren: Zahlwörter, alte Schreibweisen, Endungen, einz
   // keine Wendung im Text: einzelne Hauptwörter, nicht „ging“ oder ähnliche Allerweltswörter
   assert.deepEqual(marked('Johannes 2,1–11', ['Wasser in Wein']).texts.sort(), ['Wasser', 'Wein']);
   assert.deepEqual(marked('Rut 1,1–2', ['Ich ging mit meiner Schwiegermutter nach Bethlehem.']).texts, ['Bethlehem-Juda']);
-  // Name nicht mit einem ähnlichen klein geschriebenen Wort verwechseln
-  assert.equal(marked('1. Mose 7,1', ['noch']).texts.includes('Noah'), false);
+  // Name nicht mit einem ähnlichen klein geschriebenen Wort verwechseln, alte Form am Satzanfang aber finden
+  assert.deepEqual(marked('1. Mose 7,1', ['Noah']).texts, ['Noah']);
+  assert.equal(marked('1. Mose 16,13', ['Siehst mich']).found, 1);
 });
 
 await test('Entweder-Oder per Handy: nur Möglichkeiten antippen, richtige wird erkannt', () => {

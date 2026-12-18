@@ -326,8 +326,12 @@ const STOP = new Set(`
 `.trim().split(/\s+/));
 
 /** Passt ein Stück des Bibeltexts zu einem Wort des Begriffs? */
-// Tippfehler-Spielraum nur bei gleicher Groß-/Kleinschreibung: „Noah“ soll nicht „noch“ treffen.
-const fits = (w, p) => w.n === p.n || sameWord(w.n, p.n, w.cap === p.cap) || Boolean(w.parts?.some((x) => sameWord(x, p.n, w.cap === p.cap)));
+// Kein Tippfehler-Spielraum zwischen einem Namen/Hauptwort mitten im Begriff und einem klein geschriebenen Wort im Text
+// („Sohn des Noah“ soll nicht „noch“ treffen). Am Anfang eines Begriffs sagt die Großschreibung nichts („Siehst“ ↔ „siehest“).
+const fits = (w, p) => {
+  const typos = !(p.cap && !p.first && !w.cap);
+  return w.n === p.n || sameWord(w.n, p.n, typos) || Boolean(w.parts?.some((x) => sameWord(x, p.n, typos)));
+};
 
 /**
  * Begriffe im Bibeltext finden und markieren.
@@ -339,7 +343,7 @@ const fits = (w, p) => w.n === p.n || sameWord(w.n, p.n, w.cap === p.cap) || Boo
  */
 export function markPassage(parts, phrases) {
   let found = 0;
-  const wanted = (phrases || []).map((p) => tokens(p)).filter((w) => w.length);
+  const wanted = (phrases || []).map((p) => tokens(p).map((t, i) => ({ ...t, first: i === 0 }))).filter((w) => w.length);
   const out = parts.map((part) => {
     // alle Stücke der Stelle mit Fundort
     const words = [];
@@ -349,14 +353,18 @@ export function markPassage(parts, phrases) {
     return { part, words };
   });
   for (const phrase of wanted) {
-    let best = null; // { o, i, len }
+    let best = null; // { o, i, len, exact }
     for (const [o, { words }] of out.entries()) {
       for (let i = 0; i < words.length; i++) {
         // längster Lauf ab Wort i, der irgendwo im Begriff beginnt
         for (let k = 0; k < phrase.length; k++) {
           let len = 0;
           while (i + len < words.length && k + len < phrase.length && fits(words[i + len], phrase[k + len])) len++;
-          if (len && (!best || len > best.len)) best = { o, i, len };
+          if (!len) continue;
+          // bei gleicher Länge gewinnt die Stelle mit mehr genau gleichen Wörtern („Noah“ vor „noch“)
+          let exact = 0;
+          for (let x = 0; x < len; x++) if (words[i + x].n === phrase[k + x].n) exact++;
+          if (!best || len > best.len || (len === best.len && exact > best.exact)) best = { o, i, len, exact };
         }
       }
     }
