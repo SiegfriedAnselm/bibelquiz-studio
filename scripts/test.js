@@ -1439,8 +1439,9 @@ await test('Wählendes Team zuerst: Team tippt allein am Handy, Abgabe stoppt de
   assert.equal(phoneView(quiz, game).question.firstWrong, rot);
   assert.match(engine.phoneAnswer(rot, 'Mose').error, /schon/);
   assert.equal(engine.phoneAnswer(gruen, 'Mose').ok, true);
-  assert.equal(engine.phoneAnswer(blau, 'Mose').ok, true);
+  assert.ok(game.timer); // Blau fehlt noch, die Zeit läuft
   engine.next(); // auflösen: erste richtige gewinnt
+  assert.equal(game.timer, null); // Sigis Fehler: Timer lief nach dem Auflösen weiter
   assert.equal(scores()[gruen], 100);
   assert.equal(scores()[blau] || 0, 0);
   assert.equal(scores()[rot] || 0, 0);
@@ -1515,9 +1516,15 @@ await test('Wählendes Team zuerst: Zeit um ohne Antwort, später Ablauf ohne To
   assert.equal(phoneState(quiz, game).first, rot);
   engine.judge(false); // N → falsch, alle anderen
   assert.equal(phoneState(quiz, game).firstWrong, rot);
-  engine.phoneAnswer(blau, '84'); engine.phoneAnswer(gruen, '84');
+  assert.ok(game.timer); // Timer für die anderen läuft
+  engine.phoneAnswer(blau, '84');
+  assert.ok(game.timer); // Grün fehlt noch
+  engine.phoneAnswer(gruen, '84');
+  assert.equal(game.timer, null); // alle, die durften, haben eingeloggt → Timer still weg
   engine.next();
   assert.deepEqual([scores()[blau], scores()[gruen], scores()[rot] || 0], [200, 200, 0]);
+  engine.toggleTimer(); // auch ein von Hand gestarteter Timer verschwindet, sobald die Lösung zu sehen ist
+  assert.equal(game.timer, null);
   // Umstellen nur, bis jemand eingeloggt hat
   engine.closeQuestion();
   done();
