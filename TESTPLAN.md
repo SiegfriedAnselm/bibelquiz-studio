@@ -32,6 +32,8 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
 2b. [ ] **Quiz nach Thema:** „✨ Quiz nach Thema“, Thema *Weihnachten*, 2 Kategorien zum Thema, 8 insgesamt, „Quiz erstellen“:
    - [ ] Der Editor öffnet sich, die Prüfliste zeigt „Alles vollständig“. Die ersten zwei Kategorien sind zu Weihnachten, der Rest Querbeet.
    - [ ] Jede Kategorie hat alle fünf Felder 100–500 (auch Entweder-Oder; Blitzrunde ⚡ 1–5) und genau 2 Kinderfragen (außer Blitzrunde).
+   - [ ] Kinderfragen passen zur Kategorie: unter *Entweder-Oder* nur Entweder-Oder, unter *Wer bin ich?* nur Rate-Fragen (erster Tipp noch nicht eindeutig), unter *Emojis* nur Emojis.
+   - [ ] *Schätzen* hat keine Wissensfragen (kein Methusalah, kein Psalm 119), *Essen und Trinken* und *Zahlen der Bibel* sind gemischt (nicht nur Entweder-Oder). Bei Entweder-Oder mit Zahlen ist die richtige nicht die einzige „krumme“ Zahl.
    - [ ] Die Blitzfelder ⚡ 1–5 haben keine eigenen Fragen; unter Einstellungen steht ein ⚡ Blitz-Stapel mit 120 gemischten Fragen. Keine zwei Kategorien haben fast dieselbe Farbe (z. B. zwei Orangetöne).
    - [ ] Thema *Passion & Ostern* (Vorschlag antippen): Die Themen-Kategorie heißt „Passion & Ostern“ (nicht doppelt).
    - [ ] **Mit KI:** Haken „Fehlende Fragen von der KI schreiben lassen“, Schlüssel eintragen, Thema *Hirten*, 4 zum Thema, 8 insgesamt:
@@ -61,6 +63,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 3. [ ] **Lesbarkeit von hinten im Raum:**
    - [ ] Kategorien, Punkte, Fragen, Antworten
    - [ ] Emojis
+   - [ ] **Emoji-Erklärung:** Eine schwere Emoji-Frage (400/500) bis zur Antwort spielen – steht unter jedem Emoji kurz, wofür es steht? Ist es lesbar und passt alles auf den Beamer?
    - [ ] Punktestand (**S**)
    - [ ] Timer (**T**)
 4. [ ] **Ton über die Beamer- bzw. Saal-Lautsprecher:**

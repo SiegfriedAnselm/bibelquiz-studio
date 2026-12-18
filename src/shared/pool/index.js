@@ -13,8 +13,29 @@ import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
 import claude from './claude.js';
+import umsortiert from './umsortiert.js';
+import emojiNotes from './emoji-erklaerungen.js';
 
-export const POOL = [...seed, ...extra, ...kategorien, ...claude];
+/** Umsortierungen (umsortiert.js) und Emoji-Erklärungen (emoji-erklaerungen.js) an die Pool-Einträge anbringen. */
+function polish(e) {
+  const change = umsortiert[e.id];
+  const notes = emojiNotes[e.id];
+  if (!change && !notes) return e;
+  const out = { ...e, q: { ...e.q } };
+  if (change) {
+    for (const key of ['kind', 'kids', 'level']) if (key in change) out[key] = change[key];
+    Object.assign(out.q, change.q || {});
+    if (change.choice) {
+      out.q.type = 'choice';
+      out.q.choice = { options: change.choice, correct: 0 };
+      delete out.q.estimate;
+    }
+  }
+  if (notes) out.q.hintNotes = notes;
+  return out;
+}
+
+export const POOL = [...seed, ...extra, ...kategorien, ...claude].map(polish);
 
 /** Themen zur Auswahl. „alle“ nimmt den ganzen Pool. */
 export const TOPICS = [
@@ -73,9 +94,9 @@ export const KINDS = {
   tiere: { names: ['Tiere der Bibel'], color: '#6D4C41', icon: '🐑',
     description: 'Welches Tier spielte in dieser Geschichte mit?' },
   essen: { names: ['Essen und Trinken'], color: '#AD1457', icon: '🍞',
-    description: 'Vier Antworten, nur eine stimmt – rund ums Essen und Trinken in der Bibel.' },
+    description: 'Rund ums Essen und Trinken in der Bibel – mal mit vier Möglichkeiten, mal ganz ohne Hilfe.' },
   zahlen: { names: ['Zahlen der Bibel'], color: '#C62828', answerMode: 'all', icon: '🧮',
-    description: 'Keiner weiß es genau – wer am nächsten dran liegt, gewinnt.' },
+    description: 'Man kann es wissen, muss es aber nicht: mal ankreuzen, mal schätzen – wer am nächsten dran liegt, gewinnt.' },
   buecher: { names: ['Blitzrunde'], color: '#6B6B6B', icon: '⚡',
     description: 'Ein Team, ein Countdown, schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
   ohrwurm: { names: ['Ohrwurm: Lied und Vers'], color: '#00897B', icon: '🎵', onlyChosen: true,
@@ -290,7 +311,7 @@ export const AI_KINDS = ['wissen', 'werbinich', 'schaetzen', 'choice', 'zitate',
 
 /** Fragetyp, den eine Kategorie-Art braucht (für Lücken, die die KI füllt). */
 export function kindType(kind) {
-  if (kind === 'werbinich' || kind === 'orte' || kind === 'frauenraten') return 'reveal';
+  if (kind === 'werbinich' || kind === 'orte' || kind === 'frauenraten' || kind === 'lied') return 'reveal';
   if (kind === 'emoji' || kind === 'gleichnisse') return 'emoji';
   if (kind === 'choice' || kind === 'essen') return 'choice';
   if (kind === 'schaetzen' || kind === 'zahlen') return 'estimate';
@@ -353,6 +374,19 @@ const LEVELS = [1, 2, 3, 4, 5];
 const KID_LEVELS = [1, 2];
 /** Kinderfragen, die in jede Kategorie passen (Schätzfragen nur in Schätz-Kategorien). */
 const anyKids = (list) => list.filter((e) => !['blitz', 'audio', 'estimate'].includes(e.q.type));
+/**
+ * Fragetypen, die in eine Kategorie-Art passen – auch für die Kinderfragen: unter „Entweder-Oder“ steht nie ein
+ * „Wer bin ich?“, unter „Emojis“ nie eine normale Frage. „Essen und Trinken“ und „Zahlen der Bibel“ mischen zwei Typen.
+ */
+export function kindTypes(kind) {
+  if (kind === 'essen') return ['choice', 'standard'];
+  if (kind === 'zahlen') return ['estimate', 'choice'];
+  if (kind === 'querbeet') return ['standard', 'reveal', 'emoji'];
+  return [kindType(kind)];
+}
+const ofTypes = (list, kind) => { const t = kindTypes(kind); return list.filter((e) => t.includes(e.q.type)); };
+/** Arten, deren Kinderfragen auch in diese Kategorie passen (gleicher Typ und gleiche Sorte Frage). */
+const KID_KINDS = { werbinich: ['frauenraten'], frauenraten: ['werbinich'], emoji: ['gleichnisse'], wissen: ['tiere', 'ersten', 'wunderjesu'] };
 
 /**
  * Plant ein Quiz wie das „Weihnachtsfeier 2026“-Quiz: einige Kategorien zum Thema, der Rest Querbeet durch die Bibel.
@@ -463,10 +497,14 @@ function planQuiz({ theme = '', themed = 2, total = 8, kids = true, seed = Date.
   if (kids) {
     for (const m of made) {
       if (m.kind === 'buecher') continue;
-      const same = (list) => (m.kind === 'querbeet' ? anyKids(list) : ofKind(list, m.kind));
-      const fit = (list) => (kindType(m.kind) === 'estimate' ? list.filter((e) => e.q.type === 'estimate') : anyKids(list));
-      const sources = m.onTheme ? [same(themeChildren), fit(themeChildren)] : [same(children)];
-      const fallbacks = m.onTheme ? [same(children), fit(children)] : [fit(children)];
+      const same = (list) => (m.kind === 'querbeet' ? anyKids(list) : ofTypes(ofKind(list, m.kind), m.kind));
+      const near = (list) => ofTypes(list.filter((e) => (KID_KINDS[m.kind] || []).includes(e.kind)), m.kind);
+      // zur Not eine Kinderfrage desselben Typs aus einer anderen Art – aber nie ein Lied oder Ort als Person
+      const fit = (list) => (['lied', 'orte', 'gleichnisse'].includes(m.kind) ? [] : ofTypes(list, m.kind));
+      // nur wo normale Fragen hingehören, darf ganz zum Schluss jede Kinderfrage einspringen
+      const last = kindTypes(m.kind).includes('standard') ? [anyKids(children)] : [];
+      const sources = m.onTheme ? [same(themeChildren), near(themeChildren)] : [same(children)];
+      const fallbacks = m.onTheme ? [same(children), near(children), fit(children), ...last] : [near(children), fit(children), ...last];
       // KI nur für Themen-Kategorien – Querbeet-Kategorien bekommen ihre Kinderfragen immer aus dem Pool
       m.kidSlots = fillSlots(KID_LEVELS, sources, fallbacks, used, ai && m.onTheme);
     }
@@ -547,7 +585,7 @@ export async function generateQuizAi(options = {}, ask) {
     const add = (s, kidsQ) => {
       if (!s.gap) return;
       const kind = kidsQ && m.kind === 'querbeet' ? 'wissen' : m.kind;
-      gaps.push({ slot: s, id: `l${gaps.length + 1}`, kind, type: kidsQ && ['reveal', 'emoji'].includes(kindType(kind)) ? 'standard' : kindType(kind),
+      gaps.push({ slot: s, id: `l${gaps.length + 1}`, kind, type: kindType(kind),
         level: s.level, kids: kidsQ, category: m.cat.name, description: m.cat.description });
     };
     m.slots.forEach((s) => add(s, false));
