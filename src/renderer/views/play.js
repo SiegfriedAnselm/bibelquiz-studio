@@ -3,13 +3,16 @@ import { h, multiline, choose, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf,
+  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
 import { loadBible } from '../../shared/bible.js';
 
 let active = null; // aktuell laufende Ansicht (zum Aufräumen beim Verlassen)
+/** ⏱ Grenzen des Reglers für die Timer-Länge (Sekunden). */
+const TIMER_MIN = 5;
+const TIMER_MAX = 180;
 
 /** Entweder-Oder-Möglichkeiten fürs Moderator-Panel mit stabilen Buchstaben (Originalindex vor dem Filtern). */
 export function choiceAnswerItems(choice) {
@@ -104,6 +107,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   let lastBlitz = { qid: null, index: -1 };
   let rendering = false;
   let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
+  let timerMenu = false; // ⏱ Regler für die Timer-Länge aufgeklappt (nur am Brett)
 
   const engine = remote ? remoteEngine(quiz, game, remote.call) : new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
 
@@ -123,7 +127,10 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     openSelection: () => selected && !game.played[selected] && engine.openQuestion(selected),
     fullscreen: () => (solo ? window.studio.toggleFullscreen() : window.studio.toggleBeamerFullscreen()),
     help: () => { showHelp = !showHelp; update(); },
+    // Einzelbildschirm hat keine Leiste mit dem ⏱-Knopf – dort bleibt T wie bisher
+    timerMenu: solo ? undefined : () => { timerMenu = !timerMenu; update(); },
     closeOverlay: () => {
+      if (timerMenu) { timerMenu = false; update(); return true; }
       if (showHelp) { showHelp = false; update(); return true; }
       if (showModQr) { showModQr = false; update(); return true; }
       return false;
@@ -497,7 +504,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           h('button', { class: game.pause ? 'on' : '', onclick: () => engine.togglePause(), title: 'W – Pausen- / Einlass-Screen am Beamer' }, '☕ Pause'),
           h('button', { class: game.intro ? 'on' : '', onclick: () => engine.toggleIntro(), title: 'K' }, '🎬 Intro'),
           h('button', { class: game.finale ? 'on' : '', onclick: () => engine.toggleFinale(), title: 'G' }, '🏆 Siegerehrung'),
-          h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T' }, '⏱ Timer'),
+          renderTimerButton(),
           renderPhoneButton() || '',
           renderModButton() || '',
           h('label', { class: 'check' },
@@ -538,6 +545,36 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     }
     shell.teams.replaceChildren(...renderTeams());
     shell.help.replaceChildren(showHelp ? helpOverlay() : showModQr ? modOverlay() : '');
+  }
+
+  // ---------- ⏱ Timer ----------
+  /**
+   * In einer Frage startet/stoppt der Knopf den Timer. Am Brett öffnet er einen Regler für die Länge
+   * (sekundengenau, gilt für alle Fragen außer der Blitzrunde).
+   */
+  function renderTimerButton() {
+    const secs = turnSecondsOf(game.turnSeconds);
+    if (game.current) {
+      if (timerMenu) timerMenu = false;
+      return h('button', { class: game.timer ? 'on' : '', onclick: () => engine.toggleTimer(), title: 'T – Länge am Brett einstellen' }, `⏱ Timer ${secs} s`);
+    }
+    const label = h('strong', {}, `${secs} s`);
+    const menu = timerMenu
+      ? h('div', { class: 'timer-menu' },
+          h('div', { class: 'row' }, h('span', { class: 'grow' }, '⏱ Timer-Länge: ', label),
+            h('button', { class: 'small-btn', onclick: () => { timerMenu = false; update(); } }, '✕')),
+          h('input', {
+            type: 'range', min: TIMER_MIN, max: TIMER_MAX, step: 1, value: Math.min(TIMER_MAX, secs), 'aria-label': 'Timer-Länge in Sekunden',
+            oninput: (e) => { label.textContent = `${e.target.value} s`; },
+            onchange: (e) => engine.setTurnSeconds(Number(e.target.value)),
+          }),
+          h('div', { class: 'row muted small' }, h('span', { class: 'grow' }, `${TIMER_MIN} s`), h('span', {}, `${TIMER_MAX} s`)),
+          h('p', { class: 'muted small' }, 'Gilt für alle Fragen außer der Blitzrunde. Ändern geht nur hier am Brett, nicht während einer Frage.'),
+        )
+      : null;
+    return h('span', { class: 'timer-wrap' },
+      h('button', { class: timerMenu ? 'on' : '', onclick: () => { timerMenu = !timerMenu; update(); }, title: 'T – Timer-Länge einstellen' }, `⏱ Timer ${secs} s`),
+      menu);
   }
 
   // ---------- Moderator-Tablet (nur am Laptop) ----------
@@ -843,15 +880,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         }, game.phonePick ? '🎯 Team wählt am Handy: an' : '🎯 Team wählt am Handy: aus'),
         h('button', {
           class: game.turnFirst ? 'on' : '',
-          title: 'Das Team, das gewählt hat, antwortet zuerst; der ⏱ Timer läuft, sobald die Frage zu sehen ist (gilt ab der nächsten Frage)',
+          title: 'Grundeinstellung: Das Team, das gewählt hat, antwortet zuerst am Handy; der ⏱ Timer läuft von selbst. Pro Frage lässt sich die Antwortart trotzdem umstellen (gilt ab der nächsten Frage).',
           onclick: () => engine.setTurnFirst(!game.turnFirst),
         }, game.turnFirst ? '⏳ Wählendes Team zuerst: an' : '⏳ Wählendes Team zuerst: aus'),
-        game.turnFirst
-          ? h('span', { class: 'turn-secs' },
-              h('button', { title: '5 Sekunden weniger', onclick: () => engine.setTurnSeconds(turnSecondsOf(game.turnSeconds) - 5) }, '−5'),
-              h('strong', {}, ` ⏱ ${turnSecondsOf(game.turnSeconds)} s `),
-              h('button', { title: '5 Sekunden mehr', onclick: () => engine.setTurnSeconds(turnSecondsOf(game.turnSeconds) + 5) }, '+5'))
-          : null,
         h('button', {
           onclick: async () => {
             const ok = await choose('Handys ausschalten?', 'Handys für die nächsten Fragen ausschalten?', [
@@ -898,9 +929,11 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     const ps = phoneState(quiz, game);
     const p = cur.phone;
     const locked = phoneTouched(p);
-    const modeNow = p ? (p.all ? 'inputAll' : p.mode) : 'off';
+    const modeNow = phoneModeKey(p);
+    const modes = [['turnFirst', '⏳ Wählendes Team zuerst'], ['buzzer', '🔔 Buzzer'], ['input', '✍ Erste richtige'], ['inputAll', '✍ Jede richtige'], ['off', 'Ohne Handys']]
+      .filter(([m]) => m !== 'turnFirst' || (turnFirstAllowed(engine.currentQuestion) && engine.turnTeam));
     const switcher = h('div', { class: 'phone-modes' },
-      [['buzzer', '🔔 Buzzer'], ['input', '✍ Erste richtige'], ['inputAll', '✍ Jede richtige'], ['off', 'Ohne Handys']].map(([m, label]) =>
+      modes.map(([m, label]) =>
         h('button', { class: modeNow === m ? 'on' : '', disabled: locked && modeNow !== m, onclick: () => engine.setPhoneMode(m) }, label)),
     );
     if (!ps) {
@@ -914,9 +947,33 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           ps.winners.length ? `✔ Punkte für ${ps.winners.map((id) => team(id)?.name).join(', ')}` : '✘ Kein Team hatte recht.')
       : null;
     let body;
-    if (ps.mode === 'buzzer') {
+    if (ps.first) {
+      // ⏳ Wählendes Team zuerst: nur dessen Antwort, Richtig/Falsch durch die Moderation
+      const t = team(ps.first);
+      const a = ps.firstAnswer;
+      const on = a && (ps.marked.includes(ps.first) || a.second?.auto);
+      body = [
+        h('p', { class: 'muted small' }, ps.rule),
+        a
+          ? h('div', { class: 'phone-answers-mod' },
+              h('div', { class: `pick phone-answer${on ? ' on-good' : ''}`, style: { '--team': t?.color } },
+                h('span', { class: 'pick-mark' }, on ? '✔' : '○'),
+                h('strong', {}, t?.name || ''),
+                h('span', { class: 'pa-a' }, a.text),
+                a.second ? h('span', { class: 'small' }, `2. Versuch: ${a.second.text} ${a.second.auto ? '✔' : '✘'}`) : null,
+                h('span', { class: 'muted small' }, a.auto || a.second?.auto ? 'erkannt' : 'nicht erkannt – bitte prüfen')))
+          : h('p', { class: 'muted' }, cur.phase === 'intro'
+            ? `⏳ ${t?.name || 'Das Team'} antwortet zuerst am Handy, sobald die Frage gezeigt wird.`
+            : ps.closed ? `⏱ Zeit um – ${t?.name || 'das Team'} hat nichts abgegeben.` : `⏳ Warte auf die Antwort von ${t?.name || 'dem Team'} …`),
+        cur.phase === 'question'
+          ? h('div', { class: 'row judge-buttons' },
+              a ? h('button', { class: 'good', onclick: () => engine.firstJudge(true), title: 'J' }, `✔ Richtig – auflösen`) : null,
+              h('button', { class: 'danger', onclick: () => engine.firstJudge(false), title: 'N' }, '✘ Falsch – alle anderen dürfen'))
+          : null,
+      ];
+    } else if (ps.mode === 'buzzer') {
       const buzzes = p.buzzes;
-      const base = buzzes.find((b) => !b.first)?.at; // Abstände ab dem ersten echten Buzzer
+      const base = buzzes[0]?.at; // Abstände ab dem ersten Buzzer
       body = [
         h('p', { class: 'muted small' }, ps.rule),
         buzzes.length
@@ -926,7 +983,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
               const cls = [ps.wrong.includes(b.teamId) && 'wrong', ps.active === b.teamId && 'active', ps.winners.includes(b.teamId) && 'win'].filter(Boolean).join(' ');
               return h('li', { class: cls, style: { '--team': t.color } },
                 h('span', { class: 'team-dot', style: { background: t.color } }), ` ${t.name}`,
-                h('span', { class: 'muted small' }, b.first ? '  ⏳ hat gewählt, antwortet zuerst' : b.at === base ? '  zuerst' : `  +${((b.at - base) / 1000).toFixed(2)} s`),
+                h('span', { class: 'muted small' }, b.at === base ? '  zuerst' : `  +${((b.at - base) / 1000).toFixed(2)} s`),
                 ps.active === b.teamId ? h('strong', {}, '  ← antwortet') : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Die Buzzer werden frei, sobald die Frage gezeigt wird.' : '⏳ Warte auf den ersten Buzzer …'),
@@ -939,11 +996,15 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         result,
       ];
     } else {
-      const missing = game.teams.filter((t) => !p.answers[t.id]);
+      const missing = game.teams.filter((t) => !p.answers[t.id] && t.id !== ps.firstWrong);
       body = [
         h('p', { class: 'muted small' }, ps.rule),
+        ps.firstWrong
+          ? h('p', { class: 'muted small' }, `✘ ${team(ps.firstWrong)?.name || 'Das wählende Team'} lag falsch – jetzt die anderen. `,
+              !ps.done && cur.phase === 'question' ? h('button', { class: 'small-btn', onclick: () => engine.firstUndo() }, '↺ Doch nicht falsch') : null)
+          : null,
         ps.order.length
-          ? h('div', { class: 'phone-answers-mod' }, ps.order.map((id, i) => {
+          ? h('div', { class: 'phone-answers-mod' }, ps.order.filter((id) => id !== ps.firstWrong).map((id, i) => {
               const t = team(id);
               const a = p.answers[id];
               if (!t || !a) return null;
@@ -972,7 +1033,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       ];
     }
     return h('div', { class: 'judge-box phone-box' },
-      h('div', { class: 'label' }, ps.mode === 'buzzer' ? '🔔 Handy-Buzzer' : '✍ Antworten von den Handys'),
+      h('div', { class: 'label' }, ps.first ? '⏳ Wählendes Team zuerst' : ps.mode === 'buzzer' ? '🔔 Handy-Buzzer' : '✍ Antworten von den Handys'),
       switcher,
       ...body.filter(Boolean),
       ps.done ? h('button', { class: 'small-btn', onclick: () => engine.phoneReset() }, '↺ Bewertung zurücksetzen') : null,

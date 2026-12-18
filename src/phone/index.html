@@ -354,12 +354,7 @@ function render() {
   if (q.mode === 'buzzer') {
     if (q.wrong.includes(teamId)) return screen(`wrong:${q.id}`, () => [head2(), h('div', { class: 'state-icon' }, '✘'), h('p', { class: 'big bad' }, 'Leider falsch'), h('p', { class: 'muted' }, 'Bei dieser Frage seid ihr raus.')]);
     const pos = q.queue.indexOf(teamId);
-    if (q.active === teamId) return screen(`turn:${q.id}:${q.first === teamId}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, q.first === teamId ? 'Ihr habt gewählt – antwortet zuerst, laut.' : 'Antwortet laut.'), q.first === teamId ? prompt() : null]);
-    if (q.first && q.open) {
-      // ⏳ Wählendes Team zuerst: Buzzer erst frei, wenn das Team falsch lag oder seine Zeit um ist
-      const firstName = view.teams.find((t) => t.id === q.first)?.name || 'Das wählende Team';
-      return screen(`first:${q.id}:${q.first}`, () => [head2(), prompt(), h('div', { class: 'state-icon' }, '⏳'), h('p', { class: 'big' }, `${firstName} antwortet zuerst`), h('p', { class: 'muted' }, 'Liegt das Team falsch oder ist die Zeit um, dürft ihr buzzern.')]);
-    }
+    if (q.active === teamId) return screen(`turn:${q.id}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, 'Antwortet laut.')]);
     if (pos > 0) return screen(`queue:${q.id}:${pos}`, () => [head2(), h('div', { class: 'state-icon' }, '✋'), h('p', { class: 'big' }, `Gedrückt – Platz ${pos + 1}`), h('p', { class: 'muted' }, 'Wenn die anderen falsch liegen, seid ihr dran.')]);
     if (!q.open) return screen(`closed:${q.id}:${Boolean(q.closed)}`, () => closedScreen(q, head2));
     return screen(`buzz:${q.id}`, () => [
@@ -371,6 +366,15 @@ function render() {
   }
 
   // Eingabe
+  if (q.first && q.first !== teamId) {
+    // ⏳ Wählendes Team zuerst: Die anderen warten (und sehen weder Möglichkeiten noch Antwort des Teams)
+    const firstName = view.teams.find((t) => t.id === q.first)?.name || 'Das wählende Team';
+    return screen(`first:${q.id}:${q.first}`, () => [head2(), h('div', { class: 'state-icon' }, '⏳'), h('p', { class: 'big' }, `${firstName} antwortet zuerst`), h('p', { class: 'muted' }, 'Liegt das Team falsch, dürft ihr auch eintippen – haltet euch bereit!')]);
+  }
+  if (q.firstWrong === teamId) {
+    return screen(`first-wrong:${q.id}:${syncAns}`, () => [head2(), h('div', { class: 'state-icon' }, '✘'), h('p', { class: 'big bad' }, 'Leider falsch'), ownAnswer(q), h('p', { class: 'muted' }, 'Jetzt dürfen die anderen Teams antworten.')]);
+  }
+  const firstTag = q.first === teamId ? h('p', { class: 'good' }, h('strong', {}, '⏳ Ihr habt gewählt – ihr antwortet zuerst!')) : null;
   const mine = q.answered[teamId];
   if (mine && q.kind === 'choice' && q.options?.length && q.open && mine.early && !mine.second) {
     // Entweder-Oder: schon vor den Möglichkeiten eingeloggt → zweiter Versuch (zählt nur, falls die erste Antwort falsch war)
@@ -388,12 +392,12 @@ function render() {
     ]);
   }
   if (!q.open) return screen(`closed:${q.id}:${Boolean(q.closed)}`, () => closedScreen(q, head2));
-  if (q.kind === 'choice' && q.options?.length) return screen(`choice:${q.id}`, () => choiceScreen(q, head2, prompt));
+  if (q.kind === 'choice' && q.options?.length) return screen(`choice:${q.id}:${Boolean(firstTag)}`, () => [firstTag, ...choiceScreen(q, head2, prompt)].filter(Boolean));
   const early = q.kind === 'choice' && q.early
     ? h('div', { class: 'early' }, h('strong', {}, `+${q.early} Extrapunkte`), ' wenn ihr die Antwort schon jetzt wisst – ohne die Möglichkeiten. ',
         h('span', { class: 'muted small' }, 'Sonst einfach warten, gleich kommen vier zur Auswahl.'))
     : null;
-  return screen(`input:${q.id}`, () => {
+  return screen(`input:${q.id}:${Boolean(firstTag)}`, () => {
     const input = h('input', {
       type: 'text', id: 'answer', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 140,
       placeholder: q.kind === 'number' ? 'Euer Tipp (Zahl)' : 'Eure Antwort',
@@ -427,7 +431,7 @@ function render() {
         }
       },
     }, input, btn, err);
-    return [head2(), prompt(), early, form, h('p', { class: 'muted small' }, q.rule)];
+    return [head2(), firstTag, prompt(), early, form, h('p', { class: 'muted small' }, q.rule)];
   });
 }
 

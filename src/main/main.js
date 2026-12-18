@@ -54,6 +54,9 @@ const webPreferences = {
   contextIsolation: true,
   sandbox: true,
   plugins: true, // eingebauter PDF-Betrachter für Noten ohne Seitenbilder
+  // Das Moderationsfenster liegt oft hinter dem Beamer-Fenster: ohne das würde Chromium seine Uhr bremsen,
+  // der ⏱ Timer merkte den Ablauf zu spät und der Stoppton käme erst bei der nächsten Aktion (z. B. Auflösen).
+  backgroundThrottling: false,
 };
 const INDEX = path.join(APP_ROOT, 'src', 'renderer', 'index.html');
 
