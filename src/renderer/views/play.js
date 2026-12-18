@@ -3,7 +3,7 @@ import { h, multiline, choose, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus,
+  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -842,6 +842,17 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           onclick: () => engine.setPhonePick(!game.phonePick),
         }, game.phonePick ? '🎯 Team wählt am Handy: an' : '🎯 Team wählt am Handy: aus'),
         h('button', {
+          class: game.turnFirst ? 'on' : '',
+          title: 'Das Team, das gewählt hat, antwortet zuerst; der ⏱ Timer läuft, sobald die Frage zu sehen ist (gilt ab der nächsten Frage)',
+          onclick: () => engine.setTurnFirst(!game.turnFirst),
+        }, game.turnFirst ? '⏳ Wählendes Team zuerst: an' : '⏳ Wählendes Team zuerst: aus'),
+        game.turnFirst
+          ? h('span', { class: 'turn-secs' },
+              h('button', { title: '5 Sekunden weniger', onclick: () => engine.setTurnSeconds(turnSecondsOf(game.turnSeconds) - 5) }, '−5'),
+              h('strong', {}, ` ⏱ ${turnSecondsOf(game.turnSeconds)} s `),
+              h('button', { title: '5 Sekunden mehr', onclick: () => engine.setTurnSeconds(turnSecondsOf(game.turnSeconds) + 5) }, '+5'))
+          : null,
+        h('button', {
           onclick: async () => {
             const ok = await choose('Handys ausschalten?', 'Handys für die nächsten Fragen ausschalten?', [
               { label: 'Abbrechen', value: false },
@@ -886,7 +897,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     if (!game.phones || q.type === 'blitz') return null;
     const ps = phoneState(quiz, game);
     const p = cur.phone;
-    const locked = Boolean(p && (p.buzzes.length || Object.keys(p.answers).length || p.done));
+    const locked = phoneTouched(p);
     const modeNow = p ? (p.all ? 'inputAll' : p.mode) : 'off';
     const switcher = h('div', { class: 'phone-modes' },
       [['buzzer', '🔔 Buzzer'], ['input', '✍ Erste richtige'], ['inputAll', '✍ Jede richtige'], ['off', 'Ohne Handys']].map(([m, label]) =>
@@ -905,6 +916,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     let body;
     if (ps.mode === 'buzzer') {
       const buzzes = p.buzzes;
+      const base = buzzes.find((b) => !b.first)?.at; // Abstände ab dem ersten echten Buzzer
       body = [
         h('p', { class: 'muted small' }, ps.rule),
         buzzes.length
@@ -914,7 +926,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
               const cls = [ps.wrong.includes(b.teamId) && 'wrong', ps.active === b.teamId && 'active', ps.winners.includes(b.teamId) && 'win'].filter(Boolean).join(' ');
               return h('li', { class: cls, style: { '--team': t.color } },
                 h('span', { class: 'team-dot', style: { background: t.color } }), ` ${t.name}`,
-                h('span', { class: 'muted small' }, b.at === buzzes[0].at ? '  zuerst' : `  +${((b.at - buzzes[0].at) / 1000).toFixed(2)} s`),
+                h('span', { class: 'muted small' }, b.first ? '  ⏳ hat gewählt, antwortet zuerst' : b.at === base ? '  zuerst' : `  +${((b.at - base) / 1000).toFixed(2)} s`),
                 ps.active === b.teamId ? h('strong', {}, '  ← antwortet') : null);
             }))
           : h('p', { class: 'muted' }, cur.phase === 'intro' ? 'Die Buzzer werden frei, sobald die Frage gezeigt wird.' : '⏳ Warte auf den ersten Buzzer …'),

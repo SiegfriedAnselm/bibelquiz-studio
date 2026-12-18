@@ -1,6 +1,6 @@
 // Spiel einrichten: Teams, Kindermodus, Bildschirm-Modus – oder gespeichertes Spiel fortsetzen.
 import { h, choose } from '../dom.js';
-import { createGame, teamScores, TEAM_COLORS } from '../game/engine.js';
+import { createGame, teamScores, TEAM_COLORS, turnSecondsOf } from '../game/engine.js';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -22,6 +22,8 @@ export async function showSetup(root, quizId) {
     intro: true,
     phones: Boolean(saved?.phones),
     phonePick: Boolean(saved?.phonePick),
+    turnFirst: Boolean(saved?.turnFirst),
+    turnSeconds: turnSecondsOf(saved?.turnSeconds),
     startTeam: 0, // Index des Teams, das beginnt; -1 = Zufall
     mode: info.displays > 1 ? 'beamer' : 'solo',
   };
@@ -147,6 +149,18 @@ export async function showSetup(root, quizId) {
                 ' 🎯 Das Team, das dran ist, wählt Kategorie und Punkte selbst am Handy',
               )
             : null,
+          info.platform === 'desktop'
+            ? h('label', { class: 'check' },
+                h('input', { type: 'checkbox', checked: state.turnFirst, onchange: (e) => (state.turnFirst = e.target.checked) }),
+                ' ⏳ Das wählende Team antwortet zuerst – Zeit ab „Frage zeigen“: ',
+                h('input', {
+                  type: 'number', min: 5, max: 600, step: 5, value: state.turnSeconds, class: 'secs', style: { width: '5em' },
+                  'aria-label': 'Sekunden für das wählende Team',
+                  onchange: (e) => { state.turnSeconds = turnSecondsOf(e.target.value); e.target.value = state.turnSeconds; },
+                }),
+                ' Sekunden',
+              )
+            : null,
           h('p', { class: 'muted small' },
             'Normale Fragen: 🔔 Buzzer – wer zuerst drückt, antwortet laut. Hinweis-, Lied- und Schätzfragen: ✍ Antwort aufs Handy einloggen – ' +
             'das erste richtige Team bekommt die Punkte (Schätzen: der nächste Tipp) – oder auf Wunsch jedes richtige Team. Pro Frage im Editor oder im Spiel umstellbar. ' +
@@ -182,7 +196,7 @@ export async function showSetup(root, quizId) {
               }
               const teams = state.teams.map((t, i) => ({ ...t, name: t.name.trim() || `Team ${i + 1}` }));
               const startTeam = state.startTeam < 0 ? Math.floor(Math.random() * teams.length) : state.startTeam;
-              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop', phonePick: state.phonePick }));
+              start(createGame(quiz, { teams, kids: state.kids, startTeam, jokers: state.jokers, intro: state.intro, phones: state.phones && info.platform === 'desktop', phonePick: state.phonePick, turnFirst: state.turnFirst, turnSeconds: state.turnSeconds }));
             },
           }, saved ? 'Neues Spiel starten' : 'Spiel starten'),
         ),

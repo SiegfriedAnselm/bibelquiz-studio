@@ -354,7 +354,12 @@ function render() {
   if (q.mode === 'buzzer') {
     if (q.wrong.includes(teamId)) return screen(`wrong:${q.id}`, () => [head2(), h('div', { class: 'state-icon' }, '✘'), h('p', { class: 'big bad' }, 'Leider falsch'), h('p', { class: 'muted' }, 'Bei dieser Frage seid ihr raus.')]);
     const pos = q.queue.indexOf(teamId);
-    if (q.active === teamId) return screen(`turn:${q.id}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, 'Antwortet laut.')]);
+    if (q.active === teamId) return screen(`turn:${q.id}:${q.first === teamId}`, () => [head2(), h('div', { class: 'state-icon turn' }, '🔔'), h('p', { class: 'big good' }, 'Ihr seid dran!'), h('p', {}, q.first === teamId ? 'Ihr habt gewählt – antwortet zuerst, laut.' : 'Antwortet laut.'), q.first === teamId ? prompt() : null]);
+    if (q.first && q.open) {
+      // ⏳ Wählendes Team zuerst: Buzzer erst frei, wenn das Team falsch lag oder seine Zeit um ist
+      const firstName = view.teams.find((t) => t.id === q.first)?.name || 'Das wählende Team';
+      return screen(`first:${q.id}:${q.first}`, () => [head2(), prompt(), h('div', { class: 'state-icon' }, '⏳'), h('p', { class: 'big' }, `${firstName} antwortet zuerst`), h('p', { class: 'muted' }, 'Liegt das Team falsch oder ist die Zeit um, dürft ihr buzzern.')]);
+    }
     if (pos > 0) return screen(`queue:${q.id}:${pos}`, () => [head2(), h('div', { class: 'state-icon' }, '✋'), h('p', { class: 'big' }, `Gedrückt – Platz ${pos + 1}`), h('p', { class: 'muted' }, 'Wenn die anderen falsch liegen, seid ihr dran.')]);
     if (!q.open) return screen(`closed:${q.id}:${Boolean(q.closed)}`, () => closedScreen(q, head2));
     return screen(`buzz:${q.id}`, () => [
