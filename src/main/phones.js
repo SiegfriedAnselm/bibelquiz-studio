@@ -4,7 +4,7 @@
 //   GET  /                 Handy-Seite
 //   GET  /api/events       Server-Sent Events: aktueller Stand (phoneView) – ?client=<id>&team=<id> bindet & zählt das Handy beim Team
 //   POST /api/buzz         { clientId, teamId }
-//   POST /api/answer       { clientId, teamId, text }
+//   POST /api/answer       { clientId, teamId, text, bonus? } – bonus: true = Antwort auf die Zusatzfrage
 //   POST /api/pick         { clientId, teamId, qid } – 📱 Team wählt am Handy: Feld am Brett aussuchen
 //   POST /api/test-buzz    { clientId, teamId } – Lobby-Verbindungstest ohne Spielwirkung
 //
@@ -92,7 +92,7 @@ export function lanAddress(interfaces = os.networkInterfaces()) {
 export class PhoneServer {
   /**
    * @param {object} opts
-   *   onAction(msg) → Promise<{ ok, error }>   msg = { type: 'buzz'|'answer', teamId, text } oder { type: 'pick', teamId, qid }
+   *   onAction(msg) → Promise<{ ok, error }>   msg = { type: 'buzz'|'answer'|'bonus', teamId, text } oder { type: 'pick', teamId, qid }
    *   onClients(counts, meta)                   counts = { teamId: Anzahl Handys, '': ohne Team }, meta = { devices, teamLock }
    *   onTestBuzz({ teamId, clientId, num, at }) Lobby-Test-Buzzer ohne Spielwirkung
    *   modToken                                  Schlüssel für das Moderator-Tablet
@@ -119,6 +119,7 @@ export class PhoneServer {
     this.stateJson = 'null';
     this.rawStateJson = 'null';
     this.teamAnswers = {};
+    this.bonusAnswers = {};
     this.gameId = null;
     this.teamLock = true;
     this.deviceTeams = new Map();
@@ -212,8 +213,9 @@ export class PhoneServer {
   stateJsonFor(teamId) {
     if (!this.state) return 'null';
     const myAnswer = (teamId && this.teamAnswers[teamId]) || null;
+    const myBonus = (teamId && this.bonusAnswers[teamId]) || null;
     // serverNow: Uhrzeit des Laptops beim Senden – damit gleicht das Handy seine Uhr für den ⏱ Timer-Balken ab
-    return JSON.stringify({ ...this.state, myAnswer, serverNow: Date.now() });
+    return JSON.stringify({ ...this.state, myAnswer, myBonus, serverNow: Date.now() });
   }
 
   sendAssign(client) {
@@ -249,6 +251,7 @@ export class PhoneServer {
     }
 
     let teamAnswers = {};
+    let bonusAnswers = {};
     let clean = null;
     if (view && typeof view === 'object') {
       const { teamAnswers: ta, ...rest } = view;
@@ -258,11 +261,18 @@ export class PhoneServer {
         if (qta && typeof qta === 'object' && !Object.keys(teamAnswers).length) teamAnswers = qta;
         rest.question = qRest;
       }
+      // Zusatzfrage: auch dort nur die eigene Antwort ans Handy
+      if (rest.bonus && typeof rest.bonus === 'object' && 'teamAnswers' in rest.bonus) {
+        const { teamAnswers: bta, ...bRest } = rest.bonus;
+        if (bta && typeof bta === 'object') bonusAnswers = bta;
+        rest.bonus = bRest;
+      }
       clean = rest;
     }
 
     this.state = clean;
     this.teamAnswers = teamAnswers;
+    this.bonusAnswers = bonusAnswers;
     this.stateJson = JSON.stringify(clean ?? null);
 
     const cache = new Map();
@@ -514,7 +524,7 @@ export class PhoneServer {
           result = resolved;
         } else {
           result = await this.onAction?.({
-            type: url.pathname === '/api/buzz' ? 'buzz' : 'answer',
+            type: url.pathname === '/api/buzz' ? 'buzz' : body.bonus === true ? 'bonus' : 'answer',
             teamId: resolved.teamId,
             text: String(body.text ?? '').slice(0, 500),
           });

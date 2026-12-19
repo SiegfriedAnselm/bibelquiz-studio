@@ -294,6 +294,7 @@ function render() {
   }
   $('switchTeam').hidden = teamLocked;
 
+  if (view.bonus) return bonusScreen(view.bonus);
   const q = view.question;
   if (!q && view.pick) return pickScreen(view.pick);
   pickCat = null;
@@ -536,6 +537,71 @@ function choiceScreen(q, head2, prompt, second = false) {
         h('span', { class: 'muted small' }, 'War eure erste Antwort richtig, zählt sie sowieso mit Extrapunkten.'))
     : null;
   return [head2(), prompt(), note, ownAnswer(q), h('div', { class: 'opts' }, buttons), err, h('p', { class: 'muted small' }, q.rule)];
+}
+
+/**
+ * ➕ Zusatzfrage: Sobald sie am Beamer steht, darf jedes Team einmal antworten.
+ * Nach der Auflösung: Lösung und ob es Bonuspunkte gab.
+ */
+function bonusScreen(b) {
+  const head2 = () => h('div', {}, h('span', { class: 'chip', style: { '--cat': b.color } }, b.cat), ' ', h('div', { class: 'points' }, `+${b.points}`));
+  const mineText = view?.myBonus?.text || localStorage.getItem(answerKey(b.id)) || '';
+  const own = () => (mineText ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Eure Antwort'), h('strong', {}, mineText)) : null);
+  const title = h('p', { class: 'good' }, h('strong', {}, '➕ Zusatzfrage'));
+  const prompt = b.question ? h('p', { class: 'prompt' }, b.question) : null;
+  if (b.done || b.answer) {
+    const won = b.winners.includes(teamId);
+    return screen(`bonus-done:${b.id}:${b.done}:${won}:${b.answer}:${mineText}`, () => [
+      head2(), title, prompt,
+      b.done ? h('div', { class: 'state-icon' }, won ? '🎉' : '🙈') : null,
+      b.done ? h('p', { class: `big ${won ? 'good' : ''}` }, won ? `Richtig! +${b.points}` : 'Diesmal nicht') : null,
+      b.answer ? h('div', { class: 'answer-box' }, h('div', { class: 'muted small' }, 'Lösung'), h('strong', {}, b.answer)) : null,
+      own(),
+    ]);
+  }
+  if (b.answered[teamId]) {
+    const doneCount = Object.keys(b.answered).length;
+    return screen(`bonus-answered:${b.id}:${mineText}:${doneCount}`, () => [
+      head2(), title, prompt,
+      h('div', { class: 'state-icon' }, '🔒'),
+      h('p', { class: 'big' }, 'Eingeloggt!'),
+      own(),
+      h('p', { class: 'muted small' }, `${doneCount} von ${view.teams.length} Teams haben eingeloggt.`),
+    ]);
+  }
+  if (!b.open) return screen(`bonus-closed:${b.id}`, () => [head2(), title, prompt, h('p', { class: 'muted' }, 'Einloggen ist vorbei.')]);
+  return screen(`bonus-input:${b.id}`, () => {
+    const input = h('input', { type: 'text', id: 'answer', autocomplete: 'off', autocapitalize: 'sentences', maxlength: 140, placeholder: 'Eure Antwort auf die Zusatzfrage' });
+    const btn = h('button', { class: 'send', type: 'submit' }, '🔒 Einloggen');
+    const err = h('p', { class: 'error' });
+    const form = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) { err.textContent = 'Bitte erst eine Antwort eintippen.'; return; }
+        if (!btn.classList.contains('confirm')) {
+          btn.classList.add('confirm');
+          btn.textContent = 'Sicher? Nochmal tippen – ändern geht nicht mehr';
+          clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '🔒 Einloggen'; }, 4000);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        btn.disabled = true;
+        const res = await post('/api/answer', { clientId, teamId, text, bonus: true });
+        if (res.ok) {
+          localStorage.setItem(answerKey(b.id), text);
+          navigator.vibrate?.(60);
+        } else {
+          err.textContent = res.error || 'Hat nicht geklappt.';
+          btn.disabled = false;
+          btn.classList.remove('confirm');
+          btn.textContent = '🔒 Einloggen';
+        }
+      },
+    }, input, btn, err);
+    return [head2(), title, prompt, form, h('p', { class: 'muted small' }, `Jedes Team darf antworten. Richtig = +${b.points} Punkte.`)];
+  });
 }
 
 function ownAnswer(q) {

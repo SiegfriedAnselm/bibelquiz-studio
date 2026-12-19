@@ -156,6 +156,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       if (res.ok) selected = msg.qid;
       return res;
     }
+    if (msg.type === 'bonus') return engine.phoneBonusAnswer(msg.teamId, msg.text);
     return msg.type === 'buzz' ? engine.phoneBuzz(msg.teamId) : engine.phoneAnswer(msg.teamId, msg.text);
   });
   const offPhoneClients = window.studio.onPhoneClients((payload) => {
@@ -730,6 +731,45 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         'Ausblenden'));
   }
 
+  /** 📱 Antworten der Teams auf die Zusatzfrage: erkannte sind angekreuzt, beim Auflösen gibt es die Bonuspunkte. */
+  function renderBonusPhones(q, cur) {
+    const b = cur?.bonusPhone;
+    if (!b || !cur.bonusAsked || !game.phones) return null;
+    const ids = Object.keys(b.answers).sort((x, y) => b.answers[x].at - b.answers[y].at);
+    const missing = game.teams.filter((t) => !b.answers[t.id]);
+    return h('div', { class: 'bonus-phones' },
+      h('div', { class: 'label' }, '📱 Antworten auf die Zusatzfrage'),
+      ids.length
+        ? h('div', { class: 'phone-answers-mod' }, ids.map((id) => {
+            const t = game.teams.find((x) => x.id === id);
+            const a = b.answers[id];
+            if (!t) return null;
+            const on = b.marked.includes(id);
+            const win = (b.winners || []).includes(id);
+            return h('button', {
+              class: `pick phone-answer${on ? ' on-good' : ''}${win ? ' win' : ''}`, style: { '--team': t.color },
+              disabled: b.done, onclick: () => engine.bonusMark(id), title: 'Richtig/falsch umschalten',
+            },
+              h('span', { class: 'pick-mark' }, win ? '🏆' : on ? '✔' : '○'),
+              h('strong', {}, t.name),
+              h('span', { class: 'pa-a' }, a.text),
+              a.auto ? h('span', { class: 'muted small' }, 'erkannt') : null,
+              on || win ? h('span', { class: 'small' }, `+${q.bonus.points}`) : null);
+          }))
+        : h('p', { class: 'muted small' }, b.done ? 'Keine Antworten eingeloggt.' : '⏳ Noch keine Antworten …'),
+      missing.length && !b.done ? h('p', { class: 'muted small' }, `Noch nicht eingeloggt: ${missing.map((t) => t.name).join(', ')}`) : null,
+      !b.done
+        ? h('p', { class: 'muted small' }, q.bonus.answer
+            ? 'Antippen schaltet richtig/falsch um. Mit „Antwort am Beamer zeigen“ bekommen die angekreuzten Teams die Bonuspunkte.'
+            : 'Antippen schaltet richtig/falsch um, dann auflösen.')
+        : null,
+      !b.done && (!q.bonus.answer || cur.bonusShown) && ids.length
+        ? h('button', { class: 'primary small-btn', onclick: () => engine.bonusFinish() }, `✔ Auflösen – +${q.bonus.points} für die angekreuzten`)
+        : null,
+      b.done ? h('button', { class: 'small-btn', onclick: () => engine.bonusReset() }, '↺ Zusatzfrage-Wertung zurücksetzen') : null,
+    );
+  }
+
   function renderAnswerBox(q) {
     const cur = game.current;
     return h('div', { class: 'answer-box' },
@@ -745,7 +785,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       q.bonus?.points
         ? h('div', { class: 'bonus' }, `Bonusfrage +${q.bonus.points}: `, multiline(q.bonus.question),
             q.bonus.answer ? h('div', {}, '→ ', multiline(q.bonus.answer)) : null,
-            renderBonusControls(q, cur))
+            renderBonusControls(q, cur),
+            renderBonusPhones(q, cur))
         : null,
     );
   }
