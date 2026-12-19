@@ -453,6 +453,9 @@ Bei Gleichstand teilen sich Teams den Platz. Esc führt zurück zum Brett.
 Ist bei einer Frage ein **Lied zur Auflösung** hinterlegt (beim Ohrwurm immer), gibt es **♫ Ganzes Lied abspielen**:
 Das spielt das Lied von Anfang an, z. B. nach der Auflösung. Ist eine Startstelle oder Dauer eingetragen, heißt der Knopf
 **♫ Lied abspielen (ab 1:23, 10 s)** und spielt nur diesen Ausschnitt mit Ausblenden; **Ganz von vorn** spielt trotzdem das ganze Lied. Ist ein Link eingetragen, öffnet **▶ YouTube-Video öffnen** ihn im Browser.
+**Autostart mit den Noten:** Hat die Frage Notenseiten, startet das Lied von selbst, sobald du nach der Auflösung **🎼 Noten zeigen**
+(Weiter oder Knopf 🎼 Noten) – mit der eingestellten Startstelle und Dauer (z. B. 15 s). Das passiert pro Frage einmal;
+noch einmal abspielen geht wie gewohnt mit **♫ Lied abspielen** bzw. Taste **L**, stoppen mit **■ Lied stoppen**.
 
 Hat eine Frage eine **💡 Zusatzhilfe**, blendest du mit **Erste Zeile einblenden** (oder Taste **E**) Zeile für Zeile ein,
 mit **− Ausblenden** (Umschalt + E) wieder aus. Sie erscheint gestrichelt unter den Hinweisen.
