@@ -249,6 +249,13 @@ export function stepCount(q) {
  * Sind alle Hinweise zu sehen (für den automatischen ⏱ Timer)? Emojis/„Wer bin ich“: letzter Hinweis aufgedeckt;
  * Ohrwurm: letzter Ausschnitt gespielt und zu Ende. Andere Fragen: sobald die Frage gezeigt wird.
  */
+/** Gibt es in der Frage noch Hinweise, Ausschnitte oder Möglichkeiten, die „Weiter“ als Nächstes zeigt? */
+export function stepsLeft(q, cur) {
+  if (!q || !cur || cur.phase !== 'question') return false;
+  if (q.type === 'audio') return Boolean(q.audio?.file) && cur.audioStage < stepCount(q) - 1;
+  return (cur.step || 0) < stepCount(q);
+}
+
 export function allHintsShown(q, cur) {
   if (!cur || cur.phase !== 'question') return false;
   if (q.type === 'emoji' || q.type === 'reveal') return (cur.step || 0) >= stepCount(q);
@@ -696,7 +703,8 @@ export class GameEngine {
       cur.step = 0;
       this.autoTimer();
     } else if (cur.phase === 'question') {
-      if (judgeState(this.quiz, this.game)?.picking) return this.finishJudging();
+      // Erst alle Hinweise/Ausschnitte/Möglichkeiten zeigen, dann „Fertig – Antwort zeigen“ (auch ohne Handys)
+      if (judgeState(this.quiz, this.game)?.picking && !stepsLeft(q, cur)) return this.finishJudging();
       if (q.type === 'audio') {
         if (cur.audioStage < stepCount(q) - 1 && q.audio?.file) {
           this.playAudioStage(cur.audioStage + 1);

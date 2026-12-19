@@ -593,6 +593,29 @@ await test('Noten zeigen startet das Lied zur Auflösung von selbst (eingestellt
   engine.dispose();
 });
 
+await test('Ohne Handys, alle Teams: erst alle Hinweise aufdecken, dann „Fertig – Antwort zeigen“', () => {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'Wer bin ich?', answerMode: 'all', questions: [
+    { id: 'w1', type: 'reveal', points: 100, answer: 'Samuel', hints: ['a', 'b', 'c'] },
+  ] }] });
+  assert.equal(quiz.categories[0].answerMode, 'all');
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  engine.sound.playJingle = () => {};
+  engine.openQuestion('w1');
+  engine.next(); // Frage
+  for (let i = 1; i <= 3; i++) {
+    engine.next();
+    assert.equal(game.current.phase, 'question', `Hinweis ${i} statt Auflösung`);
+    assert.equal(game.current.step, i);
+  }
+  engine.toggleTeamCorrect(game.teams[1].id);
+  engine.next(); // jetzt: Fertig – Antwort zeigen
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(teamScores(game)[game.teams[1].id], 100);
+  engine.dispose();
+});
+
 await test('Live-Tipps: dazuschreiben, ändern, löschen und ins Quiz speichern', async () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',
