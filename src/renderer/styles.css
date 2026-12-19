@@ -476,3 +476,9 @@ strong.good { color: var(--good); }
 }
 .timer-menu input[type='range'] { width: 100%; accent-color: var(--accent); }
 .timer-menu p { margin: 0; }
+
+/* ✎ Teilpunkte / Punkte von Hand an der Teamkarte */
+.partial-box { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.45rem 0.5rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel-2); }
+.partial-box .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.partial-box p { margin: 0; }
+.partial-num { width: 4.2rem; text-align: right; }
