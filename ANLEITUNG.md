@@ -250,6 +250,11 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
   - Sonst erscheint direkt die Antwort.
 - In Kategorien mit **Alle Teams** klickst du alle Teams an, die richtig lagen, dann **Fertig – Antwort zeigen**.
 - Verklickt? **↺ Bewertung zurücksetzen** nimmt die Bewertung samt Punkten zurück.
+- **✎ Teilpunkte:** Bei Fragen mit mehreren Antworten (z. B. 5 von 7 richtig) an der Teamkarte unten auf **✎** klicken.
+  „5 von 7“ eintragen (oder ¼, ⅓, ½, ⅔, ¾ antippen), das Programm rechnet die Punkte aus (auf 10 gerundet, z. B. 500 → 360),
+  die Zahl lässt sich noch ändern. **Buchen** (oder Enter) schreibt sie dem Team gut. Das zählt als bewertet.
+  Am Brett heißt der Knopf **✎ Punkte**: Dort trägst du einfach eine Zahl ein, z. B. als Korrektur (mit Minus wird abgezogen).
+  Geht auch am Tablet. Verbucht? **↶** (Taste **Z**) nimmt es zurück.
 - **Erst bewerten, dann zum Brett:** Solange eine Frage nicht bewertet ist (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst
   oder Punkte von Hand vergeben), führt **Weiter** nicht zurück zum Brett. Stattdessen leuchtet der Bewertungskasten orange
   und der Knopf heißt „Erst Richtig / Falsch wählen“. Wusste es keiner, klickst du **✘ Falsch**. Wer bewusst ohne Wertung

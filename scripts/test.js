@@ -427,6 +427,36 @@ await test('Bonusfrage: nur per Knopf nach der Antwort einblenden, dann auflöse
   engine.dispose();
 });
 
+await test('Teilpunkte: von Hand buchen, „5 von 7“ wird auf 10 gerundet, zählt als bewertet', async () => {
+  const { createGame, GameEngine, partialPoints, REMOTE_ACTIONS, teamScores } = await import('../src/renderer/game/engine.js');
+  assert.equal(partialPoints(500, 5, 7), 360);
+  assert.equal(partialPoints(400, 1, 2), 200);
+  assert.equal(partialPoints(300, 1, 3), 100);
+  assert.equal(partialPoints(300, 9, 3), 300); // mehr als alle zählt wie alle
+  assert.equal(partialPoints(300, 1, 0), 0);
+  assert.ok(REMOTE_ACTIONS.has('awardManual'), 'auch vom Tablet aus');
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ id: 'q1', points: 500, answer: 'x' }] }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('q1'); engine.next();
+  assert.equal(engine.needsJudging(), true);
+  engine.awardManual(game.teams[1].id, 357.4, 'Teilpunkte 5/7');
+  engine.awardManual(game.teams[0].id, 0);
+  engine.awardManual(game.teams[0].id, 'abc');
+  assert.equal(game.log.length, 1);
+  assert.equal(game.log[0].delta, 357);
+  assert.equal(game.log[0].reason, 'Teilpunkte 5/7');
+  assert.equal(engine.needsJudging(), false);
+  engine.closeQuestion();
+  engine.awardManual(game.teams[1].id, -50); // Korrektur am Brett
+  assert.equal(teamScores(game)[game.teams[1].id], 307);
+  engine.undo();
+  assert.equal(teamScores(game)[game.teams[1].id], 357);
+  engine.dispose();
+});
+
 await test('Entweder-Oder ohne Frühantwort: Möglichkeiten gleich mit der Frage, keine Extrapunkte', () => {
   const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [
     { id: 'q1', type: 'choice', points: 300, answer: '', choice: { options: ['a', 'b', 'c', 'd'], correct: 1, early: false } },

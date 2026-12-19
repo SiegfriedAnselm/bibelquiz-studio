@@ -3,7 +3,7 @@ import { h, multiline, choose, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
+  introSlides, phoneState, phoneView, extraLines, partialPoints, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -108,6 +108,8 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   let rendering = false;
   let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
   let timerMenu = false; // ⏱ Regler für die Timer-Länge aufgeklappt (nur am Brett)
+  // ✎ Teilpunkte: offenes Eingabefeld an einer Teamkarte (Felder bleiben über das Neuzeichnen erhalten)
+  let partial = null;
 
   const engine = remote ? remoteEngine(quiz, game, remote.call) : new GameEngine(quiz, game, { onChange: () => update(), mediaUrl });
 
@@ -130,6 +132,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     // Einzelbildschirm hat keine Leiste mit dem ⏱-Knopf – dort bleibt T wie bisher
     timerMenu: solo ? undefined : () => { timerMenu = !timerMenu; update(); },
     closeOverlay: () => {
+      if (partial) { partial = null; update(); return true; }
       if (timerMenu) { timerMenu = false; update(); return true; }
       if (showHelp) { showHelp = false; update(); return true; }
       if (showModQr) { showModQr = false; update(); return true; }
@@ -322,7 +325,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       window.studio.modState('state', { quizId: quiz.id, game, phone: modPhone(), beamerOpen, solo, selected });
     }
     // Beim Neuzeichnen wandern Tipp- und Schätz-Felder mit; Fokus und Cursor bleiben, wo sie waren.
-    const focused = [tip.input, tip.edit].find((el) => el && el === document.activeElement);
+    const focused = [tip.input, tip.edit, ...(partial?.inputs || [])].find((el) => el && el === document.activeElement);
     const sel = focused ? [focused.selectionStart, focused.selectionEnd] : null;
     const activeGuessEl = document.activeElement?.dataset?.guessTeam ? document.activeElement : null;
     const activeGuessTeam = activeGuessEl?.dataset?.guessTeam || null;
@@ -1385,6 +1388,58 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     );
   }
 
+  // ---------- ✎ Teilpunkte / Punkte von Hand ----------
+  function togglePartial(teamId) {
+    if (partial?.teamId === teamId) partial = null;
+    else {
+      const field = (placeholder, label) => h('input', { type: 'text', inputmode: 'numeric', class: 'partial-num', placeholder, 'aria-label': label });
+      partial = { teamId, right: field('5', 'richtig'), total: field('7', 'von insgesamt'), points: field('0', 'Punkte'), fromFraction: false };
+      partial.inputs = [partial.right, partial.total, partial.points];
+    }
+    update();
+    partial?.inputs.find((el) => el.isConnected)?.focus();
+  }
+
+  /** Eingabe „richtig von insgesamt“ (nur bei offener Frage) und freies Punktefeld, beides bucht Punkte. */
+  function renderPartial(t, pts) {
+    const p = partial;
+    const num = (el) => Number(String(el.value).trim().replace(',', '.').replace('−', '-'));
+    const recalc = () => {
+      if (!pts || p.right.value.trim() === '' || p.total.value.trim() === '') return;
+      p.points.value = String(partialPoints(pts, num(p.right), num(p.total)));
+      p.fromFraction = true;
+    };
+    const book = () => {
+      const n = Math.round(num(p.points));
+      if (!Number.isFinite(n) || !n) return p.points.focus();
+      const reason = p.fromFraction && pts ? `Teilpunkte ${p.right.value.trim()}/${p.total.value.trim()}` : 'von Hand';
+      partial = null;
+      engine.awardManual(t.id, n, reason);
+      update();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); book(); }
+      if (e.key === 'Escape') { e.stopPropagation(); partial = null; update(); }
+    };
+    p.right.oninput = recalc;
+    p.total.oninput = recalc;
+    p.points.oninput = () => { p.fromFraction = false; };
+    for (const el of p.inputs) el.onkeydown = onKey;
+    const quick = (a, b, label) => h('button', { class: 'small-btn', onclick: () => { p.right.value = String(a); p.total.value = String(b); recalc(); update(); } }, label);
+    return h('div', { class: 'partial-box' },
+      pts
+        ? [
+            h('div', { class: 'row' }, p.right, h('span', {}, 'von'), p.total, h('span', { class: 'muted small' }, `richtig · aus ${pts}`)),
+            h('div', { class: 'row' }, quick(1, 4, '¼'), quick(1, 3, '⅓'), quick(1, 2, '½'), quick(2, 3, '⅔'), quick(3, 4, '¾')),
+          ]
+        : null,
+      h('div', { class: 'row' }, h('span', {}, 'Punkte'), p.points,
+        h('button', { class: 'good', onclick: book }, 'Buchen'),
+        h('button', { class: 'small-btn', title: 'Schließen (Esc)', onclick: () => { partial = null; update(); } }, '✕')),
+      h('p', { class: 'muted small' }, pts ? 'Auf 10 gerundet, die Zahl lässt sich ändern. Mit Minus abziehen, z. B. -50.' : 'Korrektur am Punktestand. Mit Minus abziehen, z. B. -50.'),
+    );
+  }
+
   // ---------- Teams & Punkte ----------
   function renderTeams() {
     const scores = teamScores(game);
@@ -1411,9 +1466,12 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
                 h('button', { class: 'good', disabled: !pts, onclick: () => engine.awardCurrent(i, 1) }, `+${pts}`),
                 h('button', { disabled: !pts, onclick: () => engine.awardCurrent(i, -1) }, `−${pts}`),
                 bonus ? h('button', { onclick: () => engine.awardBonus(i) }, `+${bonus} Bonus`) : null,
+                h('button', { class: partial?.teamId === t.id ? 'on' : '', title: 'Teilpunkte oder beliebige Punkte von Hand buchen', onclick: () => togglePartial(t.id) }, '✎'),
                 got ? h('span', { class: 'got' }, `${got > 0 ? '+' : ''}${got}`) : null,
               )
-            : null,
+            : h('div', { class: 'team-actions' },
+                h('button', { class: partial?.teamId === t.id ? 'on' : '', title: 'Punkte von Hand anpassen', onclick: () => togglePartial(t.id) }, '✎ Punkte')),
+          partial?.teamId === t.id ? renderPartial(t, pts) : null,
         );
       }),
       h('button', { class: 'undo', onclick: () => engine.undo(), disabled: !game.log.length, title: 'Z' }, '↶'),

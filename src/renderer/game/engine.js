@@ -118,6 +118,16 @@ export function basePoints(game, q) {
   return parentsHelp(game, q) ? parentsPoints(q.points) : q.points;
 }
 
+/**
+ * Teilpunkte: „richtig von insgesamt“ → Anteil der Punkte, auf 10 gerundet (500 · 5/7 → 360).
+ * Ungültige Eingaben ergeben 0.
+ */
+export function partialPoints(points, right, total) {
+  const p = Number(points), r = Number(right), t = Number(total);
+  if (!Number.isFinite(p) || !Number.isFinite(r) || !Number.isFinite(t) || t <= 0 || r < 0) return 0;
+  return Math.round((p * Math.min(r, t)) / t / 10) * 10;
+}
+
 /** Hat die Frage eine Zusatzfrage? (erscheint erst, wenn die Moderation sie nach der Auflösung zeigt) */
 export function hasBonus(q) {
   return Boolean(q?.bonus?.points && String(q.bonus.question || '').trim() && q.type !== 'blitz');
@@ -1277,6 +1287,16 @@ export class GameEngine {
     if (pts) this.award(team.id, sign * pts, sign > 0 ? 'richtig' : 'abgezogen');
   }
 
+  /**
+   * Punkte von Hand buchen, z. B. Teilpunkte („5 von 7 richtig“) oder eine Korrektur.
+   * Ganze Zahl, darf negativ sein; 0 bucht nichts. Zählt wie jede Buchung als bewertet.
+   */
+  awardManual(teamId, delta, reason = 'von Hand') {
+    const n = Math.round(Number(delta));
+    if (!Number.isFinite(n) || !n) return;
+    this.award(teamId, n, String(reason || 'von Hand').slice(0, 40));
+  }
+
   awardBonus(teamIndex) {
     const team = this.game.teams[teamIndex];
     const q = this.currentQuestion?.q;
@@ -1666,7 +1686,7 @@ export class GameEngine {
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
   'setGuess', 'pickClosest', 'setPhones', 'setPhonePick', 'setTurnFirst', 'setTurnSeconds', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'firstJudge', 'firstUndo', 'phoneMark', 'phoneFinish', 'phoneReset',
-  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardManual', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
   'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust', 'setPlayed',
