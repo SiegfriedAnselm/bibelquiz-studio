@@ -557,6 +557,42 @@ await test('Lied zur Auflösung ab Startstelle mit Dauer und Ausblenden', () => 
   engine.dispose();
 });
 
+await test('Noten zeigen startet das Lied zur Auflösung von selbst (eingestellter Ausschnitt, nur einmal)', () => {
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'Lieder', questions: [
+    { id: 's1', points: 100, answer: 'Lied', sheet: 'media/lied.pdf', sheetPages: ['media/lied-1.jpg'], song: { file: 'media/lied.mp3', start: 12, seconds: 15 } },
+    { id: 's2', points: 100, answer: 'Lied', sheet: 'media/lied.pdf', sheetPages: ['media/lied-1.jpg'] },
+    { id: 's3', points: 100, answer: 'Lied', reference: 'Psalm 23,1', song: { file: 'media/p.mp3', seconds: 10 } },
+  ] }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const engine = new GameEngine(quiz, game, {});
+  engine.flushSave = () => {};
+  engine.sound.playJingle = () => {};
+  const played = [];
+  engine.sound.playClip = (...args) => played.push(args);
+  engine.openQuestion('s1');
+  engine.next(); engine.next(); engine.judge(true);
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(played.length, 0);
+  engine.next(); // 🎼 Noten zeigen
+  assert.equal(game.current.source, true);
+  assert.deepEqual(played.at(-1), ['media/lied.mp3', 12, 15, SONG_FADE]);
+  assert.equal(game.current.audioFull, true);
+  engine.toggleSource(false); engine.stopAudio(); engine.toggleSource(true); // nochmal öffnen: kein zweites Mal
+  assert.equal(played.length, 1);
+  // Per Knopf 🎼 Noten (ohne Weiter) startet es auch
+  engine.closeQuestion();
+  game.current = null;
+  engine.openQuestion('s2'); engine.next(); engine.next(); engine.judge(true);
+  engine.toggleSource(true);
+  assert.equal(played.length, 1); // ohne Audiodatei nichts
+  engine.closeQuestion();
+  engine.openQuestion('s3'); engine.next(); engine.next(); engine.judge(true);
+  engine.next(); // 📖 Bibelstelle – keine Noten, also kein Autostart
+  assert.equal(game.current.source, true);
+  assert.equal(played.length, 1);
+  engine.dispose();
+});
+
 await test('Live-Tipps: dazuschreiben, ändern, löschen und ins Quiz speichern', async () => {
   const quiz = normalizeQuiz({
     format: 'bibelquiz',

@@ -723,6 +723,7 @@ export class GameEngine {
       } else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
         cur.source = cur.sourceSeen = true;
         cur.sourcePage = 0;
+        this.autoSong();
       } else if (cur.source && (cur.sourcePage || 0) < questionSource(q).groups - 1) cur.sourcePage = (cur.sourcePage || 0) + 1;
       else if (this.needsJudging()) cur.nudge = Date.now(); // erst Richtig/Falsch – nicht ohne Punkte zurück zum Brett
       else return this.closeQuestion();
@@ -1466,7 +1467,20 @@ export class GameEngine {
     if (!cur || cur.phase !== 'answer' || !questionSource(found?.q).any) return;
     cur.source = force ?? !cur.source;
     cur.sourceSeen = true;
+    if (cur.source) this.autoSong();
     this.changed();
+  }
+
+  /**
+   * 🎼 Noten anzeigen startet das Lied zur Auflösung von selbst – mit dem eingestellten Ausschnitt (Start + Dauer).
+   * Nur einmal pro Frage und nicht, wenn es schon läuft; „♫ Lied abspielen“ / L geht danach wie gewohnt.
+   */
+  autoSong() {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    if (!cur || cur.songAuto || cur.audioFull || !questionSource(q).sheet || !songClip(q)) return;
+    cur.songAuto = true;
+    this.playFullSong(false);
   }
 
   /** Bibel-Overlay um Kontext-Verse davor/danach erweitern (0..5); (0, 0) setzt auf Standard zurück. */
