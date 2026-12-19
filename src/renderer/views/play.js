@@ -3,7 +3,7 @@ import { h, multiline, choose, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
-  introSlides, phoneState, phoneView, extraLines, partialPoints, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
+  introSlides, phoneState, phoneView, extraLines, partialPoints, stepsLeft, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
 } from '../game/engine.js';
 import { renderStage, stageKey, boardLayout, startCountdownTicker, swapStage } from '../game/stage.js';
 import { handleKey, keyInfo, KEY_HELP } from '../game/keys.js';
@@ -1366,7 +1366,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       if (cur.source && (cur.sourcePage || 0) < src.groups - 1) return '🎼 Nächste Notenseiten';
       return engine.needsJudging() ? 'Erst Richtig / Falsch wählen' : 'Zurück zum Brett';
     }
-    if (judgeState(quiz, game)?.picking) return 'Fertig – Antwort zeigen';
+    if (judgeState(quiz, game)?.picking && !stepsLeft(q, cur)) return 'Fertig – Antwort zeigen';
     const reveal = cur.phone?.mode === 'input' && !cur.phone.done ? 'Auflösen – Punkte vergeben' : 'Antwort zeigen';
     if (q.type === 'audio') {
       const stages = q.audio?.stages || [];
