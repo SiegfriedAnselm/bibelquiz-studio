@@ -1674,6 +1674,80 @@ await test('Handy-Server: Feld aussuchen (/api/pick) geht an das Quiz', async ()
   }
 });
 
+await test('Zusatzfrage am Handy: alle Teams antworten, erkannte bekommen beim Auflösen die Bonuspunkte', async () => {
+  const { createGame, GameEngine, phoneView, REMOTE_ACTIONS, teamScores } = await import('../src/renderer/game/engine.js');
+  const { PhoneServer } = await import('../src/main/phones.js');
+  const quiz = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [
+    { id: 'q1', points: 200, answer: 'Mose', bonus: { points: 50, question: 'Wer war sein Bruder?', answer: 'Aaron' } },
+  ] }] });
+  const game = createGame(quiz, { teams: [{ name: 'Rot' }, { name: 'Blau' }, { name: 'Grün' }], jokers: false, phones: true });
+  const [r, b, g] = game.teams.map((t) => t.id);
+  const engine = new GameEngine(quiz, game, {});
+  engine.sound.playJingle = () => {};
+  engine.flushSave = () => {};
+  engine.openQuestion('q1');
+  assert.equal(engine.phoneBonusAnswer(r, 'Aaron').ok, false); // noch keine Zusatzfrage
+  engine.next(); engine.phoneBuzz(r); engine.phoneJudge(true); // Buzzer-Frage: Rot richtig
+  if (game.current.phase !== 'answer') engine.next();
+  assert.equal(game.current.phase, 'answer');
+  assert.equal(phoneView(quiz, game).bonus, null);
+  engine.toggleBonus(true);
+  let v = phoneView(quiz, game);
+  assert.equal(v.bonus.question, 'Wer war sein Bruder?');
+  assert.equal(v.bonus.open, true);
+  assert.equal(v.bonus.answer, ''); // Lösung noch nicht
+  assert.equal(engine.phoneBonusAnswer(b, 'aaron').ok, true); // auch ein nicht wählendes Team
+  assert.equal(engine.phoneBonusAnswer(b, 'Mirjam').ok, false); // nur einmal
+  assert.equal(engine.phoneBonusAnswer(g, 'Mirjam').ok, true);
+  assert.equal(engine.phoneBonusAnswer(r, 'Aron').ok, true);
+  v = phoneView(quiz, game, { includeTeamAnswers: true });
+  assert.deepEqual(Object.keys(v.bonus.answered).sort(), [r, b, g].sort());
+  assert.equal(v.bonus.teamAnswers[g].text, 'Mirjam');
+  assert.equal('teamAnswers' in phoneView(quiz, game).bonus, false);
+  assert.deepEqual(game.current.bonusPhone.marked, [b]); // „aaron“ erkannt, „Aron“ (noch) nicht
+  engine.bonusMark(g); // Moderation verklickt sich …
+  engine.bonusMark(g); // … und nimmt es zurück
+  engine.bonusMark(r); // „Aron“ gilt
+  const before = teamScores(game);
+  engine.next(); // Antwort der Zusatzfrage zeigen → Bonuspunkte
+  v = phoneView(quiz, game);
+  assert.equal(v.bonus.answer, 'Aaron');
+  assert.equal(v.bonus.open, false);
+  assert.deepEqual(v.bonus.winners.sort(), [r, b].sort());
+  const after = teamScores(game);
+  assert.equal(after[r] - before[r], 50);
+  assert.equal(after[b] - before[b], 50);
+  assert.equal(after[g], before[g]);
+  assert.equal(engine.phoneBonusAnswer(g, 'Aaron').ok, false); // zu
+  engine.bonusFinish(); // kein zweites Mal Punkte
+  assert.equal(teamScores(game)[r], after[r]);
+  engine.bonusReset();
+  assert.equal(teamScores(game)[b], before[b]);
+  for (const a of ['bonusMark', 'bonusFinish', 'bonusReset']) assert.ok(REMOTE_ACTIONS.has(a), a);
+  // Ohne Handys gibt es keine Eingabe
+  const game2 = createGame(quiz, { teams: [{ name: 'Rot' }], jokers: false });
+  const e2 = new GameEngine(quiz, game2, {});
+  e2.flushSave = () => {};
+  e2.openQuestion('q1'); e2.next(); e2.judge(true); e2.toggleBonus(true);
+  assert.equal(game2.current.bonusPhone, undefined);
+  e2.dispose();
+  engine.dispose();
+  // Handy-Server: Antwort mit bonus:true geht als 'bonus' an das Quiz, jedes Handy sieht nur die eigene Antwort
+  const actions = [];
+  const server = new PhoneServer({ onAction: async (msg) => (actions.push(msg), { ok: true }) });
+  const { port } = await server.start(0, '127.0.0.1');
+  try {
+    server.setState({ gameId: 'g', teams: [], question: null, bonus: { id: 'q1:bonus', teamAnswers: { t1: { text: 'Aaron' } } } });
+    assert.equal(JSON.parse(server.stateJsonFor('t1')).myBonus.text, 'Aaron');
+    assert.equal(JSON.parse(server.stateJsonFor('t2')).myBonus, null);
+    assert.equal('teamAnswers' in JSON.parse(server.stateJsonFor('t2')).bonus, false);
+    await fetch(`http://127.0.0.1:${port}/api/answer`, { method: 'POST', body: JSON.stringify({ teamId: 't1', text: 'Aaron', bonus: true }) });
+    assert.equal(actions.at(-1)?.type, 'bonus');
+  } finally {
+    await server.stop();
+  }
+});
+
 await test('Handy-Server: Seite, Stand per SSE, Buzzer und Antwort', async () => {
   const { PhoneServer, lanAddress } = await import('../src/main/phones.js');
   assert.equal(lanAddress({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en0: [{ family: 'IPv4', address: '192.168.178.20', internal: false }] }), '192.168.178.20');

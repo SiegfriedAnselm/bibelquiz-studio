@@ -485,6 +485,33 @@ export function pickableCategories(quiz, game) {
   return out;
 }
 
+/**
+ * 📱 Zusatzfrage am Handy: zu sehen, sobald sie am Beamer steht. Jedes Team darf einmal antworten,
+ * bis die Antwort aufgelöst wird. Ohne Lösung bzw. fremde Antworten.
+ */
+function phoneBonusView(quiz, game, includeTeamAnswers) {
+  const cur = game.current;
+  const b = cur?.bonusPhone;
+  if (!game.phones || !b || !cur.bonusAsked || cur.phase !== 'answer') return null;
+  const found = findQuestion(quiz, cur.qid);
+  if (!found || !hasBonus(found.q)) return null;
+  const done = Boolean(b.done || cur.bonusShown);
+  const view = {
+    id: `${cur.qid}:bonus`,
+    cat: found.cat.name,
+    color: found.cat.color,
+    points: found.q.bonus.points,
+    question: String(found.q.bonus.question || ''),
+    open: !done,
+    answered: Object.fromEntries(Object.keys(b.answers).map((id) => [id, true])),
+    done: Boolean(b.done),
+    winners: b.done ? b.winners || [] : [],
+    answer: cur.bonusShown ? String(found.q.bonus.answer || '') : '',
+  };
+  if (includeTeamAnswers) view.teamAnswers = Object.fromEntries(Object.entries(b.answers).map(([id, a]) => [id, { text: a.text }]));
+  return view;
+}
+
 /** Was die Handys sehen dürfen: keine Antworten anderer Teams, keine Lösung vor der Auflösung. */
 export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
   const scores = teamScores(game);
@@ -497,6 +524,7 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     pick: phonePickOpen(game) ? { teamId: game.turnTeamId, cats: pickableCategories(quiz, game) } : null,
   };
   const cur = game.current;
+  view.bonus = phoneBonusView(quiz, game, includeTeamAnswers);
   const st = phoneState(quiz, game);
   if (!cur || !st) return view;
   const { cat, q } = findQuestion(quiz, cur.qid);
@@ -691,6 +719,7 @@ export class GameEngine {
       if (hasBonus(q) && cur.bonusAsked && q.bonus.answer && !cur.bonusShown) {
         cur.bonusShown = true;
         cur.source = false;
+        this.bonusFinish({ silent: true });
       } else if (!cur.sourceSeen && questionSource(q).any) { // dann Noten/Bibelstelle
         cur.source = cur.sourceSeen = true;
         cur.sourcePage = 0;
@@ -729,6 +758,8 @@ export class GameEngine {
       cur.bonusAsked = next;
       cur.bonusShown = false; // Antwort der Zusatzfrage erst mit dem nächsten „Weiter“
     }
+    // 📱 Mit Handys: Sobald die Zusatzfrage zu sehen ist, darf jedes Team sie am Handy beantworten
+    if (next && this.game.phones) cur.bonusPhone ||= { answers: {}, marked: [], done: false };
     if (next) cur.source = false; // offenes Quellen-Overlay schließen, damit die Zusatzfrage sofort sichtbar ist
     this.changed();
   }
@@ -742,6 +773,66 @@ export class GameEngine {
     cur.bonusAsked = true;
     cur.bonusShown = true;
     cur.source = false;
+    this.bonusFinish({ silent: true });
+    this.changed();
+  }
+
+  /** 📱 Ein Handy loggt die Antwort auf die Zusatzfrage ein (jedes Team einmal). Liefert { ok, error }. */
+  phoneBonusAnswer(teamId, text) {
+    const cur = this.game.current;
+    const found = this.currentQuestion;
+    const b = cur?.bonusPhone;
+    if (!b || !found || !hasBonus(found.q) || cur.phase !== 'answer' || !cur.bonusAsked) return { ok: false, error: 'Gerade gibt es keine Zusatzfrage.' };
+    if (!this.game.teams.some((t) => t.id === teamId)) return { ok: false, error: 'Unbekanntes Team.' };
+    if (b.done || cur.bonusShown) return { ok: false, error: 'Die Zusatzfrage ist schon aufgelöst.' };
+    if (b.answers[teamId]) return { ok: false, error: 'Ihr habt schon eingeloggt.' };
+    const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (!clean) return { ok: false, error: 'Bitte eine Antwort eingeben.' };
+    const auto = Boolean(found.q.bonus.answer) && answerMatches(found.q.bonus.answer, clean);
+    b.answers[teamId] = { text: clean, at: Date.now(), auto };
+    if (auto && !b.marked.includes(teamId)) b.marked.push(teamId);
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Zusatzfrage: Antwort eines Teams als richtig markieren bzw. die Markierung zurücknehmen. */
+  bonusMark(teamId) {
+    const b = this.game.current?.bonusPhone;
+    if (!b || b.done || !b.answers[teamId]) return;
+    const i = b.marked.indexOf(teamId);
+    if (i >= 0) b.marked.splice(i, 1);
+    else b.marked.push(teamId);
+    this.changed();
+  }
+
+  /**
+   * Zusatzfrage am Handy auflösen: jedes angekreuzte Team bekommt die Bonuspunkte (einmal), danach ist die Eingabe zu.
+   * Läuft von selbst, sobald die Antwort der Zusatzfrage gezeigt wird.
+   */
+  bonusFinish({ silent = false } = {}) {
+    const cur = this.game.current;
+    const q = this.currentQuestion?.q;
+    const b = cur?.bonusPhone;
+    if (!b || b.done || !hasBonus(q)) return;
+    b.done = true;
+    b.winners = this.game.teams.filter((t) => b.marked.includes(t.id) && b.answers[t.id]).map((t) => t.id);
+    for (const id of b.winners) this.game.log.push({ id: newId('e'), teamId: id, delta: q.bonus.points, qid: cur.qid, reason: 'Bonus (Handy)', at: Date.now() });
+    if (!silent) this.changed();
+  }
+
+  /** Auflösung der Zusatzfrage am Handy zurücknehmen (Bonuspunkte wieder abziehen, Eingabe wieder offen). */
+  bonusReset() {
+    const cur = this.game.current;
+    const b = cur?.bonusPhone;
+    if (!b || !b.done) return;
+    const left = new Set(b.winners || []);
+    this.game.log = this.game.log.filter((e) => {
+      if (e.qid === cur.qid && e.reason === 'Bonus (Handy)' && left.has(e.teamId)) { left.delete(e.teamId); return false; }
+      return true;
+    });
+    b.done = false;
+    b.winners = [];
+    if (cur.bonusShown) cur.bonusShown = false;
     this.changed();
   }
 
@@ -1686,7 +1777,7 @@ export class GameEngine {
 export const REMOTE_ACTIONS = new Set([
   'openQuestion', 'next', 'back', 'closeQuestion', 'setTurn', 'judge', 'toggleTeamCorrect', 'resetJudging',
   'setGuess', 'pickClosest', 'setPhones', 'setPhonePick', 'setTurnFirst', 'setTurnSeconds', 'setParents', 'toggleJoin', 'setPhoneMode', 'phoneJudge', 'firstJudge', 'firstUndo', 'phoneMark', 'phoneFinish', 'phoneReset',
-  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardManual', 'awardBonus', 'toggleBonus', 'revealBonus', 'undo',
+  'toggleIntro', 'introStep', 'toggleFinale', 'finaleStep', 'togglePause', 'awardCurrent', 'awardManual', 'awardBonus', 'toggleBonus', 'revealBonus', 'bonusMark', 'bonusFinish', 'bonusReset', 'undo',
   'toggleSource', 'expandSource', 'toggleScores', 'setKids', 'toggleTimer', 'playAudioStage', 'replayAudio', 'playFullSong', 'stopAudio',
   'showExtra', 'addExtraHint', 'editExtraHint', 'saveExtraToQuiz',
   'blitzSetTeam', 'blitzCorrect', 'blitzSkip', 'blitzStop', 'blitzAdjust', 'setPlayed',

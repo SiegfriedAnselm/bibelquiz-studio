@@ -153,6 +153,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
 6. [ ] Handy sperren und wieder entsperren: Verbindet es sich von selbst neu und weiß es noch das Team?
 7. [ ] Im Editor bei einer Frage **📱 Wenn Handys mitspielen** umstellen und im Spiel prüfen. Umschalten in der Moderation vor dem ersten Buzzer klappt auch.
 8. [ ] **Weihnachtsquiz mit Handys**: Bibelwissen läuft als Buzzer; Weihnachten (meist), Welches Lied?, Wer bin ich?, Emojis und Schätzen mit „Antwort eintippen“; Entweder-Oder mit „jede richtige zählt“ (+100 ohne Möglichkeiten); Kinderfragen und Blitzrunde ohne Handys.
+8b. [ ] **Zusatzfrage am Handy:** Frage mit Zusatzfrage spielen und auflösen, dann **➕ Zusatzfrage** (X). Bekommen **alle** Handys ein Textfeld mit der Zusatzfrage? Zwei Teams tippen eine Antwort (eine richtig, eine falsch): Steht die richtige in der Moderation schon als „erkannt“ angekreuzt? **Antwort am Beamer zeigen** → nur das richtige Team bekommt +Bonus, alle Handys zeigen die Lösung („Richtig!“ bzw. „Diesmal nicht“)? **↺ Zusatzfrage-Wertung zurücksetzen** zieht die Punkte wieder ab?
 9. [ ] Im Gemeinde-WLAN testen: Manche Gäste-WLANs trennen die Geräte voneinander. Dann einen eigenen Router oder den Handy-Hotspot des Laptops benutzen.
 
 ## B3. Moderatoransicht auf dem Tablet (Desktop-App, Tablet im selben WLAN)

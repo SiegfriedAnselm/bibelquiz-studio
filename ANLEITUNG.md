@@ -194,6 +194,10 @@ Bei jeder Frage kannst du eintragen:
   Erst nach der Auflösung erscheint in der Moderation der Knopf **„➕ Zusatzfrage“** (Taste **X**). Ein Klick zeigt sie groß unter der Antwort,
   danach löst **Weiter** („Zusatzfrage auflösen“) sie auf. Ohne Klick geht **Weiter** wie gewohnt zur Bibelstelle bzw. zurück zum Brett.
   Ein zweiter Klick („➕ Zusatzfrage ausblenden“) nimmt sie wieder weg.
+  **Mit Handys:** Sobald die Zusatzfrage am Beamer steht, bekommt **jedes Team** am Handy ein Textfeld dafür, nicht nur das Team,
+  das die Hauptfrage beantwortet hat. In der Moderation stehen die Antworten unter der Zusatzfrage, passende sind schon angekreuzt
+  („erkannt“), Antippen schaltet um. Mit **Antwort am Beamer zeigen** bekommen alle angekreuzten Teams die Bonuspunkte und die Handys
+  zeigen die Lösung. Hat die Zusatzfrage keine Lösung eingetragen, löst du mit **✔ Auflösen** auf. Verklickt? **↺ Zusatzfrage-Wertung zurücksetzen**.
 - **Bei falsch dürfen die anderen Teams antworten:** Liegt das Team daneben, dürfen die anderen ran. Wer dann richtig antwortet, bekommt die halben Punkte.
 - **Notizen für den Moderator**: Die sieht nur der Laptop, nicht der Beamer.
 - **Zusatzhilfe – nur bei Bedarf:** Zeilen, die nicht mit „Weiter“ kommen. Du blendest sie beim Spielen nur ein, wenn keiner draufkommt –
