@@ -2696,6 +2696,27 @@ await test('Phase 2A.7 – Gespielte Felder bleiben gesperrt (und nach setPlayed
   done();
 });
 
+await test('Timer am Beamer: Balken in eigenem Streifen, läuft nach dem Neuzeichnen richtig weiter', async () => {
+  const { renderStage } = await import('../src/renderer/game/stage.js');
+  await withFakeDom(() => {
+    const { engine, game, done } = engineFor();
+    const draw = () => renderStage({ quiz: engine.quiz, game, mediaUrl: (p) => p });
+    assert.equal(draw().querySelector('.timer-strip'), null);
+    assert.equal(draw().querySelector('.has-timer'), null); // ohne Timer kein Platz verschenkt
+    game.timer = { endsAt: Date.now() + 10000, seconds: 40, done: false };
+    const stage = draw();
+    assert.ok(stage.querySelector('.has-timer'), 'Frage und Brett machen Platz');
+    assert.equal(stage.querySelector('.timer-strip').querySelector('.countdown').textContent, '10');
+    const gone = parseInt(stage.querySelector('.timer-track').children[0].style.getPropertyValue('--gone'), 10);
+    assert.ok(gone <= -30000 && gone > -30500, `30 von 40 s sind schon weg (${gone})`);
+    game.timer.done = true;
+    assert.equal(draw().querySelector('.timer-strip').classList.contains('done'), true);
+    assert.equal(draw().querySelector('.countdown').textContent, '0');
+    game.timer = null;
+    done();
+  });
+});
+
 await test('Phase 2A.8 – Finale: countUp()-Delay und gleich hohe Podeste bei Gleichstand', async () => {
   const { renderStage, countUp } = await import('../src/renderer/game/stage.js');
   // 1) Gleichstand auf Platz 1 → beide 1. Plätze bekommen Klasse 'first' und data-count-delay bei Sieger-Enthüllung

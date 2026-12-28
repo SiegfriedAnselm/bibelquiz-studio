@@ -32,7 +32,10 @@ export function renderStage({ quiz, game, mediaUrl, onCellClick, onPlayedClick, 
   else stage.append(renderQuestion({ quiz, game, found, mediaUrl }));
 
   if (game.showJoin && game.phones && !found && !game.pause) stage.append(renderJoin(game, phone));
-  if (game.timer) stage.append(renderTimer(game.timer));
+  if (game.timer) {
+    stage.classList.add('has-timer');
+    stage.append(renderTimer(game.timer));
+  }
   if (game.showScores && !game.finale && !game.intro && !game.pause) stage.append(renderScores(game));
   // Grün/Rot aufleuchten – nur kurz nach der Bewertung (nicht erneut nach einem Neuladen)
   if (game.flash && Date.now() - game.flash.at < 1500) {
@@ -110,6 +113,10 @@ export function swapStage(container, next) {
   for (const el of container.querySelectorAll('[data-bar]')) bars.set(el.dataset.bar, el.style.getPropertyValue('--w'));
   container.replaceChildren(next);
   fitStage(next);
+  // Bilder sind beim ersten Zeigen oft noch nicht geladen (Höhe 0): danach noch einmal einpassen
+  for (const img of next.querySelectorAll('img')) {
+    if (!img.complete) img.addEventListener('load', () => { if (next.isConnected) fitStage(next); }, { once: true });
+  }
   if (typeof ResizeObserver === 'function' && !container.fitObserver) {
     // Fenstergröße ändert sich (Beamer-Vollbild, Vorschau): neu einpassen
     container.fitObserver = new ResizeObserver(() => fitStage(container));
@@ -1124,9 +1131,17 @@ function blitzRecap(quiz, q, b) {
 
 // ---------------------------------------------------------------- Timer & Punkte
 
+/**
+ * ⏱ Timer als Balken am unteren Rand, der leer läuft (wie auf den Handys), rechts daneben die Restsekunden.
+ * Er hat einen eigenen Streifen (.has-timer in stage.css): Frage und Brett rücken darüber, nichts wird verdeckt.
+ */
 function renderTimer(timer) {
-  const left = timer.done ? 0 : (timer.endsAt ? Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000)) : timer.seconds);
-  return h('div', { class: `timer-badge${timer.done ? ' done' : ''}` },
+  const total = Math.max(1, timer.seconds * 1000);
+  const ms = timer.done ? 0 : (timer.endsAt ? Math.min(total, Math.max(0, timer.endsAt - Date.now())) : total);
+  const left = Math.ceil(ms / 1000);
+  return h('div', { class: `timer-strip${timer.done ? ' done' : ''}` },
+    // Negative Verzögerung: nach jedem Neuzeichnen läuft der Balken an der richtigen Stelle weiter
+    h('div', { class: 'timer-track' }, h('i', { style: { '--total': `${total}ms`, '--gone': `${ms - total}ms` } })),
     h('span', { class: `countdown${left <= 5 ? ' low' : ''}`, 'data-ends-at': timer.endsAt }, String(left)),
   );
 }
