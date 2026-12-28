@@ -261,7 +261,8 @@ In der Moderator-Ansicht steht unter der Antwort, welches Team dran ist, dazu **
   Geht auch am Tablet. Verbucht? **↶** (Taste **Z**) nimmt es zurück.
 - **Erst bewerten, dann zum Brett:** Solange eine Frage nicht bewertet ist (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst
   oder Punkte von Hand vergeben), führt **Weiter** nicht zurück zum Brett. Stattdessen leuchtet der Bewertungskasten orange
-  und der Knopf heißt „Erst Richtig / Falsch wählen“. Wusste es keiner, klickst du **✘ Falsch**. Wer bewusst ohne Wertung
+  und der Knopf heißt „Erst Richtig / Falsch wählen“. Wusste es keiner, klickst du **✘ Falsch** und dann **Weiter**
+  – auch wenn danach noch die anderen Teams für halbe Punkte zur Auswahl stehen, musst du keins davon antippen. Wer bewusst ohne Wertung
   raus will, nimmt **⌂ Brett** bzw. **Esc** (im Einzelbildschirm: **↩ Ohne Wertung zum Brett** in der Leiste).
 
 ### 🎬 Kategorien-Intro

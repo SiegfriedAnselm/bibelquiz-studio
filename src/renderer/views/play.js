@@ -391,7 +391,10 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   function renderSoloJudge() {
     const cur = game.current;
     const found = engine.currentQuestion;
-    if (!cur || !found || cur.phase === 'intro' || !engine.needsJudging()) return null;
+    if (!cur || !found || cur.phase === 'intro') return null;
+    // „Falsch“ erst nach der Auflösung: Leiste bleibt, damit ein anderes Team noch halbe Punkte bekommen kann
+    const lateSteal = cur.phase === 'answer' && judgeState(quiz, game)?.stealOpen && !engine.awardsForCurrent().length;
+    if (!engine.needsJudging() && !lateSteal) return null;
     const { q } = found;
     const toBoard = h('button', {
       class: 'small-btn', title: 'Esc',
@@ -856,7 +859,9 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         h('div', { class: 'judge-title bad' },
           `✘ ${turn?.name || ''} falsch${jokerPenalty(game, q) ? ` (Joker: −${jokerPenalty(game, q)})` : ''} – andere Teams dürfen antworten`),
         pickButtons(game.teams.filter((t) => t.id !== game.turnTeamId), halfPoints(basePoints(game, q))),
-        h('p', { class: 'muted small' }, 'Wer hat richtig geantwortet? Dann unten „Fertig – Antwort zeigen“.'),
+        h('p', { class: 'muted small' }, cur.phase === 'answer'
+          ? 'Hatte ein anderes Team recht? Dann antippen. Wusste es keiner: einfach „Weiter“ – ohne Punkte zurück zum Brett.'
+          : 'Wer hat richtig geantwortet? Dann unten „Fertig – Antwort zeigen“.'),
         reset,
       ];
     } else {
