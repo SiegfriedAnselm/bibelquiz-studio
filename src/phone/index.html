@@ -333,7 +333,7 @@ function render() {
     });
   }
 
-  const head2 = () => h('div', {}, h('span', { class: 'chip', style: { '--cat': q.color } }, q.cat), ' ', q.joker ? '🃏 ' : '', h('div', { class: 'points' }, String(q.points)));
+  const head2 = () => h('div', {}, h('span', { class: 'chip', style: { '--cat': q.color } }, q.cat), ' ', q.joker ? '💎 ' : '', h('div', { class: 'points' }, String(q.points)));
   const prompt = () => (q.prompt ? h('p', { class: 'prompt' }, q.prompt) : null);
   const syncAns = view?.myAnswer ? `${view.myAnswer.text || ''}|${view.myAnswer.second || ''}` : '';
 

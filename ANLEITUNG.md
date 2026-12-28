@@ -229,7 +229,7 @@ Alles wird automatisch gespeichert.
    Oben auf dem Beamer steht immer „*Team …* ist an der Reihe“. In der Moderator-Ansicht lässt sich das jederzeit ändern
    (Auswahl oben oder Klick auf die Team-Karte unten).
 4. Optional **Kinder spielen mit** einschalten.
-   **🃏 Jokerfelder** und das **🎬 Kategorien-Intro** sind standardmäßig an (siehe unten).
+   **💎 Jokerfelder** und das **🎬 Kategorien-Intro** sind standardmäßig an (siehe unten).
 5. Den Modus wählen:
    - **Beamer als zweiter Bildschirm** (empfohlen):
      - Der Beamer zeigt das Quiz im Vollbild.
@@ -276,7 +276,7 @@ Zu Beginn stellt der Beamer das Quiz vor, wie die Intro-Folien der PowerPoint-Vo
 Mit Leertaste/Klicker geht es weiter, nach der letzten Folie zum Brett. Esc springt direkt zum Brett.
 Mit **🎬 Intro** (oder Taste **K**) lässt es sich jederzeit wieder zeigen.
 
-### 🃏 Jokerfelder
+### 💎 Jokerfelder
 
 Beim Spielstart werden so viele Jokerfelder versteckt, wie es Teams gibt – zufällig verteilt, möglichst in verschiedenen Kategorien.
 So hat jedes Team die Chance, eins zu erwischen. Am Brett sieht man sie nicht; erst beim Öffnen gibt es einen großen Joker-Auftritt.

@@ -96,7 +96,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] **Kategorien-Intro:** Neues Spiel starten (Haken „Kategorien vorstellen“ an). Kommen Titel, jede Kategorie mit ihrem Satz,
      Kinderfragen und Joker-Regeln nacheinander? Ist der Satz von hinten im Raum lesbar? Nach der letzten Folie zum Brett? **K** zeigt es erneut.
    - [ ] Im Editor bei einer Kategorie die **Erklärung** ändern – erscheint der neue Satz im Intro?
-   - [ ] **Jokerfelder:** Beim Start „Jokerfelder verstecken“ angehakt lassen. Zeigt die Moderation am Brett „🃏 Noch … Jokerfelder“
+   - [ ] **Jokerfelder:** Beim Start „Jokerfelder verstecken“ angehakt lassen. Zeigt die Moderation am Brett „💎 Noch … Jokerfelder“
      und unter „Wo liegen sie?“ die Felder? Ein Jokerfeld öffnen: großer Joker-Auftritt mit Ton?
      Richtig → doppelte Punkte, Falsch → halbe Punkte Abzug (unter der Antwort rot „Team … −…“)? **↺ Bewertung zurücksetzen** nimmt beides zurück?
    - [ ] **Punktestand (S)** offen lassen und Punkte buchen: Zählen die Zahlen hoch, wachsen die Balken, rutschen die Teams auf ihren neuen Platz, trägt der Führende die 👑?
