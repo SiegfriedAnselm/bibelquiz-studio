@@ -228,17 +228,27 @@ button.cell.played:disabled { opacity: 1; }
 .blitz-recap .bq { flex: 1; min-width: 0; }
 .blitz-recap .ba { font-weight: 800; flex: none; max-width: 45%; text-align: right; }
 
-/* Timer */
-.timer-badge {
-  position: absolute; right: 2cqw; bottom: 3cqh;
-  width: 18cqh; height: 18cqh; border-radius: 50%;
-  display: grid; place-items: center;
-  background: #111; border: 1cqh solid #f2c14e;
-  font-size: calc(8cqh * var(--fs, 1)); font-weight: 900; font-variant-numeric: tabular-nums;
-  box-shadow: 0 1cqh 3cqh rgb(0 0 0 / 0.6);
+/* Timer: eigener Streifen am unteren Rand – Frage und Brett werden um seine Höhe kürzer, er verdeckt nichts */
+.stage-frame { --timer-h: 8cqh; }
+.has-timer .q-screen { bottom: var(--timer-h); }
+.stage .has-timer .board { height: calc(100% - var(--timer-h)); }
+.has-timer .board-ping { bottom: calc(2.5cqh + var(--timer-h)); }
+.timer-strip {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--timer-h);
+  display: flex; align-items: center; gap: 1.5cqw; padding: 0 2cqw;
+  background: #0b0a10;
 }
-.timer-badge .low { color: #ff4d4d; }
-.timer-badge.done { border-color: #ff4d4d; animation: pulse 0.8s infinite; }
+.timer-track { flex: 1; height: 3.6cqh; border-radius: 99px; overflow: hidden; background: rgb(255 255 255 / 0.16); }
+.timer-track i {
+  display: block; height: 100%; background: #f2c14e; transform-origin: left;
+  animation: timer-run var(--total) linear var(--gone) both;
+}
+@keyframes timer-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.timer-strip .countdown { min-width: 6cqw; text-align: right; font-size: 6cqh; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.timer-strip .low { color: #ff4d4d; }
+.timer-strip:has(.low) .timer-track i { background: #ff4d4d; }
+.timer-strip.done .timer-track { background: rgb(255 77 77 / 0.45); }
+.timer-strip.done .countdown { animation: pulse 0.8s infinite; }
 
 /* Punktestand */
 .scores-overlay {
