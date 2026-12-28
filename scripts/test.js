@@ -360,6 +360,24 @@ await test('Falsch mit Klau-Runde: andere Teams bekommen halbe Punkte', () => {
   done();
 });
 
+await test('Falsch erst nach der Auflösung: ohne Punkte zurück zum Brett, andere Teams können aber halbe Punkte bekommen', () => {
+  for (const steal of [false, true]) {
+    const { engine, game, rot, blau, gruen, done } = engineFor('team', true);
+    engine.openQuestion('q1'); engine.next(); engine.next();
+    assert.equal(game.current.phase, 'answer');
+    engine.next();
+    assert.equal(game.current.qid, 'q1'); // noch gar nicht bewertet
+    engine.judge(false);
+    if (steal) engine.toggleTeamCorrect(rot);
+    engine.next();
+    assert.equal(game.current, null);
+    assert.equal(game.played.q1, true);
+    assert.equal(game.turnTeamId, gruen);
+    assert.deepEqual(teamScores(game), { [rot]: steal ? 50 : 0, [blau]: 0, [gruen]: 0 });
+    done();
+  }
+});
+
 await test('Falsch ohne Klau-Runde zeigt direkt die Antwort', () => {
   const { engine, game, done } = engineFor('team', false);
   engine.openQuestion('q1'); engine.next(); engine.judge(false);

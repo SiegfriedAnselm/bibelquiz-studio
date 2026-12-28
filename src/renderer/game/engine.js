@@ -1437,6 +1437,7 @@ export class GameEngine {
   /**
    * Muss die offene Frage noch bewertet werden (Richtig/Falsch, Teams angekreuzt, Handys aufgelöst)?
    * Solange das so ist, führt „Weiter“ nicht zurück zum Brett. Von Hand gebuchte Punkte zählen auch als bewertet.
+   * Ebenso „Falsch“ nach der Auflösung: Die anderen Teams können noch halbe Punkte bekommen, müssen aber nicht.
    */
   needsJudging() {
     const cur = this.game.current;
@@ -1445,6 +1446,7 @@ export class GameEngine {
     if (this.awardsForCurrent().length) return false;
     if (cur.phone) return !cur.phone.done;
     const st = judgeState(this.quiz, this.game);
+    if (st?.stealOpen && cur.phase === 'answer') return false;
     return Boolean(st && !st.done);
   }
 

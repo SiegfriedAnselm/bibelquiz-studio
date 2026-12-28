@@ -71,7 +71,7 @@ Am besten am echten Beamer in der Gemeinde, sonst mit einem zweiten Monitor oder
    - [ ] Ohrwurm-Ausschnitte
    - [ ] Mit **P** einen Ausschnitt wiederholen
 5. [ ] **Presenter (Klicker):** Schaltet er mit Weiter/Zurück durch Hinweise und Antworten?
-   - [ ] Antwort zeigen, ohne Richtig/Falsch zu wählen, dann **Weiter**: Bleibt die Frage offen, leuchtet der Bewertungskasten orange? Nach **✘ Falsch** führt Weiter zum Brett.
+   - [ ] Antwort zeigen, ohne Richtig/Falsch zu wählen, dann **Weiter**: Bleibt die Frage offen, leuchtet der Bewertungskasten orange? Nach **✘ Falsch** führt Weiter zum Brett – auch bei Fragen, bei denen die anderen Teams antworten dürfen, ohne dass eines Punkte bekommt.
 6. [ ] **Punkte:**
    - [ ] Mit 1–9 Punkte vergeben, mit Umschalt+Zahl abziehen, mit Alt+Zahl Bonus geben, mit **Z** rückgängig machen.
    - [ ] Frage mit Bonusfrage (Beispielquiz, Bibelwissen 300; Weihnachtsquiz, Entweder-Oder 300): Ist die Zusatzfrage bei Frage und Antwort **nicht** zu sehen, auch nicht nach mehrmals **Weiter**? Erscheint sie erst mit dem Knopf „➕ Zusatzfrage“ (bzw. Taste **X**) groß unter der Antwort, die Lösung mit **Weiter** („Zusatzfrage auflösen“)? Blendet ein zweiter Klick sie wieder aus? Geht das auch vom Tablet aus?
