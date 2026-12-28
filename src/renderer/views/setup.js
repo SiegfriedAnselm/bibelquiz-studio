@@ -125,7 +125,7 @@ export async function showSetup(root, quizId) {
         ),
 
         h('section', { class: 'card' },
-          h('h3', {}, '🃏 Jokerfelder'),
+          h('h3', {}, '💎 Jokerfelder'),
           h('label', { class: 'check' },
             h('input', { type: 'checkbox', checked: state.jokers, onchange: (e) => (state.jokers = e.target.checked) }),
             ' Jokerfelder verstecken – so viele wie Teams',

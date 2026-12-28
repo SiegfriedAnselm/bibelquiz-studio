@@ -667,7 +667,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         h('p', {}, `${done} von ${total.length} Feldern gespielt.`),
         jokersLeft.length
           ? h('details', { class: 'joker-info' },
-              h('summary', {}, `🃏 Noch ${jokersLeft.length} ${jokersLeft.length === 1 ? 'Jokerfeld' : 'Jokerfelder'} versteckt`),
+              h('summary', {}, `💎 Noch ${jokersLeft.length} ${jokersLeft.length === 1 ? 'Jokerfeld' : 'Jokerfelder'} versteckt`),
               h('p', { class: 'muted small' }, 'Doppelte Punkte bei richtig, halbe Punkte Abzug bei falsch. Nur für dich:'),
               h('ul', { class: 'small' }, jokersLeft.map((id) => {
                 const f = findQuestion(quiz, id);
@@ -687,7 +687,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
         h('span', { class: 'chip' }, cat.name),
         isKids ? h('span', { class: 'chip kids' }, '🧒 Kinderfrage') : null,
         h('span', { class: 'chip' }, `${QUESTION_TYPES[q.type].icon} ${QUESTION_TYPES[q.type].label}`),
-        isJoker(game, q.id) ? h('span', { class: 'chip joker' }, '🃏 Joker') : null,
+        isJoker(game, q.id) ? h('span', { class: 'chip joker' }, '💎 Joker') : null,
         h('span', { class: 'grow' }),
         h('strong', { class: 'pts' }, isJoker(game, q.id) || parentsHelp(game, q) ? `${jokerPoints(game, q)}` : boardLabel(q)),
       ),
@@ -842,7 +842,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
           turn ? h('span', { class: 'team-dot', style: { background: turn.color } }) : null,
           turn
             ? isJoker(game, q.id)
-              ? `🃏 ${turn.name} spielt den Joker – richtig +${jokerPoints(game, q)}, falsch −${jokerPenalty(game, q)}`
+              ? `💎 ${turn.name} spielt den Joker – richtig +${jokerPoints(game, q)}, falsch −${jokerPenalty(game, q)}`
               : `${turn.name} ist dran – ${jokerPoints(game, q)} Punkte${choiceEarly(q, cur) ? ` (jetzt schon richtig: +${CHOICE_EARLY_BONUS} extra)` : ''}`
             : 'Kein Team ausgewählt'),
         h('div', { class: 'row judge-buttons' },
@@ -1139,7 +1139,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   function renderIntroPanel() {
     const slides = introSlides(quiz, game);
     const step = Math.min(game.intro.step, slides.length - 1);
-    const title = (s) => s.kind === 'title' ? `Titel: ${quiz.title}` : s.kind === 'cat' ? s.cat.name : s.kind === 'kids' ? '🧒 Kinderfragen' : '🃏 Jokerfelder';
+    const title = (s) => s.kind === 'title' ? `Titel: ${quiz.title}` : s.kind === 'cat' ? s.cat.name : s.kind === 'kids' ? '🧒 Kinderfragen' : '💎 Jokerfelder';
     const next = slides[step + 1];
     return [
       h('h2', {}, '🎬 Kategorien-Intro'),

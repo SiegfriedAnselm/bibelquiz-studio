@@ -235,7 +235,7 @@ function renderTurnTag(quiz, game, found, intro = false) {
       `🔁 Die anderen Teams dürfen antworten – ${halfPoints(basePoints(game, found.q))} Punkte`);
   }
   if (isJoker(game, found.q.id) && !intro) {
-    return h('div', { class: 'turn-tag joker', style: { '--team': turn.color } }, '🃏 ', h('strong', {}, turn.name),
+    return h('div', { class: 'turn-tag joker', style: { '--team': turn.color } }, '💎 ', h('strong', {}, turn.name),
       ` spielt den Joker – richtig +${jokerPoints(game, found.q)}, falsch −${jokerPenalty(game, found.q)}`);
   }
   return h('div', { class: 'turn-tag', style: { '--team': turn.color } }, h('strong', {}, turn.name), ' ist dran');
@@ -415,7 +415,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
     wrap.append(
       h('div', { class: `intro${joker ? ' joker' : ''}` },
         joker ? h('div', { class: 'joker-burst' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--i': i } }))) : null,
-        joker ? h('div', { class: 'joker-title' }, '🃏 JOKER!') : null,
+        joker ? h('div', { class: 'joker-title' }, '💎 JOKER!') : null,
         h('div', { class: 'intro-cat' }, cat.name),
         h('div', { class: 'intro-points' }, joker ? `${q.points} × 2` : boardLabel(q)),
         joker ? h('div', { class: 'joker-rule' }, `Richtig: +${jokerPoints(game, q)} · Falsch: −${jokerPenalty(game, q)}`) : null,
@@ -432,7 +432,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
       h('span', { class: 'q-cat' }, cat.name),
       isKids ? h('span', { class: 'q-kids' }, parentsHelp(game, q) ? '🧒 Kinderfrage · 👪 Eltern raten mit' : '🧒 Kinderfrage') : null,
       h('span', { class: 'q-points' },
-        q.type === 'blitz' ? '⚡ ' + boardLabel(q) : joker ? `🃏 ${jokerPoints(game, q)}` : parentsHelp(game, q) ? String(basePoints(game, q)) : boardLabel(q)),
+        q.type === 'blitz' ? '⚡ ' + boardLabel(q) : joker ? `💎 ${jokerPoints(game, q)}` : parentsHelp(game, q) ? String(basePoints(game, q)) : boardLabel(q)),
     ),
   );
   if (cur.phase !== 'answer') {
@@ -981,7 +981,7 @@ function renderIntro(quiz, game, phone) {
   const n = game.jokers.length;
   return h('div', { class: 'cat-intro extra joker', 'data-flip': key },
     h('div', { class: 'joker-burst' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--i': i } }))),
-    h('div', { class: 'ci-icon' }, '🃏'),
+    h('div', { class: 'ci-icon' }, '💎'),
     h('h1', { class: 'ci-name' }, n === 1 ? 'Ein Jokerfeld' : `${n} Jokerfelder`),
     h('p', { class: 'ci-desc' }, `Irgendwo am Brett ${n === 1 ? 'ist ein Joker' : `sind ${n} Joker`} versteckt – man sieht sie erst beim Aufdecken.`),
     h('div', { class: 'ci-rules' },
