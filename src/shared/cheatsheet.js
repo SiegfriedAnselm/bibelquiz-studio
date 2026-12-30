@@ -1,6 +1,6 @@
 // Druckbarer Moderations-Spickzettel: reines HTML-Generator-Modul (läuft in Node und Browser).
 // Alle Benutzereingaben werden strikt HTML-escaped (XSS-sicher).
-import { QUESTION_TYPES, boardLabel, choiceLetter, answerText, categoryDescription, passageRef, usesBlitzStack, blitzStackStart } from './model.js';
+import { QUESTION_TYPES, boardLabel, choiceLetter, answerText, categoryDescription, passageRef, usesBlitzStack, blitzStackStart, audioClips, formatTime } from './model.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -69,7 +69,7 @@ function renderQuestionCard(q, isKids, quiz) {
 
   let audioHtml = '';
   if (q.type === 'audio' && q.audio?.stages?.length) {
-    audioHtml = `<div class="q-sub"><strong>Ausschnitte:</strong> ${q.audio.stages.map((s) => `${escapeHtml(s)} s`).join(' · ')}</div>`;
+    audioHtml = `<div class="q-sub"><strong>Ausschnitte:</strong> ${audioClips(q).map((c) => `${c.own ? `ab ${formatTime(c.start)}: ` : ''}${escapeHtml(String(c.seconds).replace('.', ','))} s`).join(' · ')}</div>`;
   }
 
   let choiceHtml = '';

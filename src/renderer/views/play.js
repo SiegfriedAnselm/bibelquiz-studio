@@ -1,6 +1,6 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
 import { h, multiline, choose, notify } from '../dom.js';
-import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
+import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, audioClips, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
   introSlides, phoneState, phoneView, extraLines, partialPoints, stepsLeft, questionSource, REMOTE_ACTIONS, remoteEngine, hasBonus, phoneTouched, turnSecondsOf, phoneModeKey, turnFirstAllowed,
@@ -1192,12 +1192,13 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   }
 
   function renderAudioPanel(q, cur) {
-    const stages = q.audio?.stages || [];
+    const clips = audioClips(q);
     if (!q.audio?.file) return h('div', { class: 'warn' }, '⚠ Für diese Frage ist keine Audiodatei hinterlegt.');
     return h('div', { class: 'audio-panel' },
       h('div', { class: 'stage-buttons' },
-        stages.map((s, i) =>
-          h('button', { class: i <= cur.audioStage ? 'on' : '', onclick: () => engine.playAudioStage(i) }, `▶ ${i + 1}: ${s} s`),
+        clips.map((c, i) =>
+          h('button', { class: i <= cur.audioStage ? 'on' : '', onclick: () => engine.playAudioStage(i) },
+            `▶ ${i + 1}: ${c.own ? `ab ${formatTime(c.start)}, ` : ''}${String(c.seconds).replace('.', ',')} s`),
         ),
       ),
       h('div', { class: 'row' },
@@ -1376,7 +1377,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     if (q.type === 'audio') {
       const stages = q.audio?.stages || [];
       if (q.audio?.file && cur.audioStage < stages.length - 1) {
-        return `▶ Ausschnitt ${cur.audioStage + 2} abspielen (${stages[cur.audioStage + 1]} s)`;
+        return `▶ Ausschnitt ${cur.audioStage + 2} abspielen (${String(stages[cur.audioStage + 1]).replace('.', ',')} s)`;
       }
       return reveal;
     }

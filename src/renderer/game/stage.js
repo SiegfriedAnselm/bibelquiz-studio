@@ -496,7 +496,7 @@ function renderQuestion({ quiz, game, found, mediaUrl }) {
         stages.length
           ? h('div', { class: 'stage-dots' },
               stages.map((s, i) =>
-                h('span', { class: i <= cur.audioStage ? 'done' : '' }, `${s} s`),
+                h('span', { class: i <= cur.audioStage ? 'done' : '' }, `${String(s).replace('.', ',')} s`),
               ),
             )
           : null,

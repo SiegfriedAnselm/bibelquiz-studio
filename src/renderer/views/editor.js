@@ -3,7 +3,7 @@ import { h, choose, notify, pickFile } from '../dom.js';
 import {
   QUESTION_TYPES, ANSWER_MODES, DEFAULT_COLORS, createCategory, categoryDescription, halfPoints, createQuestion, newId, boardLabel, validateQuiz,
   estimateValue, normalizeChoice, choiceLetter, choiceCorrect, CHOICE_POINTS, CHOICE_EARLY_BONUS, passageRef, isPdf, markPhrases, parsePageRange,
-  PHONE_MODES, phoneModeFor, usesBlitzStack, blitzStackStart,
+  PHONE_MODES, phoneModeFor, usesBlitzStack, blitzStackStart, audioClips,
 } from '../../shared/model.js';
 import { addDefaultSounds } from '../../shared/sounds.js';
 import { hasPassage, loadBible, passageText, markPassage, STAGE_VERSES } from '../../shared/bible.js';
@@ -1109,21 +1109,52 @@ export async function showEditor(root, quizId) {
     const a = q.audio;
     const wrap = h('div', { class: 'sub-box' });
     const player = a.file ? h('audio', { src: mediaUrl(a.file), controls: true, preload: 'metadata' }) : null;
-    const startInput = input(a, 'start', { type: 'number' });
-    const stagesInput = h('input', { type: 'text', placeholder: 'z. B. 2, 4, 10' });
+    const startInput = input(a, 'start', { type: 'number', onInput: () => renderStageButtons() });
+    const stagesInput = h('input', { type: 'text', placeholder: 'z. B. 2, 4, 10 oder 1.5, 2, 3' });
     stagesInput.value = (a.stages || []).join(', ');
     stagesInput.addEventListener('input', () => {
       a.stages = stagesInput.value.split(/[,;\s]+/).map(Number).filter((n) => n > 0);
       touch();
       renderStageButtons();
     });
-    const stageButtons = h('div', { class: 'row' });
+    const stageButtons = h('div', { class: 'audio-clips' });
+    /** Eigene Startstelle eines Ausschnitts setzen (null = gemeinsame Startstelle). Ohne eigene Stellen fällt starts weg. */
+    function setStart(i, value) {
+      const starts = Array.isArray(a.starts) ? [...a.starts] : [];
+      while (starts.length <= i) starts.push(null);
+      starts[i] = value;
+      if (starts.some((v) => v !== null)) a.starts = starts;
+      else delete a.starts;
+      touch();
+    }
     function renderStageButtons() {
       stageButtons.replaceChildren(
-        ...(a.stages || []).map((s, i) =>
-          h('button', { disabled: !a.file, onclick: () => { player?.pause(); sound.playClip(a.file, Number(a.start) || 0, s); } }, `▶ ${i + 1}: ${s} s`),
-        ),
-        h('button', { onclick: () => sound.stop() }, '■'),
+        ...audioClips(q).map((c, i) => {
+          const own = h('input', {
+            type: 'number', min: 0, step: 'any', placeholder: String(Number(a.start) || 0),
+            title: 'Eigene Startstelle in Sekunden, leer = gemeinsame Startstelle', 'aria-label': `Startstelle von Ausschnitt ${i + 1}`,
+          });
+          own.value = c.own ? c.start : '';
+          own.addEventListener('input', () => {
+            const n = Number(own.value);
+            setStart(i, own.value === '' || !Number.isFinite(n) || n < 0 ? null : n);
+          });
+          return h('div', { class: 'row' },
+            h('button', {
+              disabled: !a.file,
+              onclick: () => { player?.pause(); const now = audioClips(q)[i]; sound.playClip(a.file, now.start, now.seconds); },
+            }, `▶ ${i + 1}: ${String(c.seconds).replace('.', ',')} s`),
+            h('span', { class: 'muted small' }, 'ab Sekunde'),
+            own,
+            player
+              ? h('button', {
+                  class: 'small-btn', title: 'Aktuelle Player-Position übernehmen',
+                  onclick: () => { const t = Math.round(player.currentTime * 10) / 10; setStart(i, t); own.value = t; },
+                }, '⤓ Position')
+              : null,
+          );
+        }),
+        h('button', { onclick: () => sound.stop() }, '■ Stopp'),
       );
     }
     renderStageButtons();
@@ -1143,8 +1174,8 @@ export async function showEditor(root, quizId) {
         ),
       ),
       h('div', { class: 'form-grid' },
-        field('Startstelle (Sekunden)', startInput),
-        field('Ausschnitte (Sekunden)', stagesInput, 'Mit „Weiter“ wird nacheinander jeweils so lange ab der Startstelle gespielt.'),
+        field('Startstelle (Sekunden)', startInput, 'Gilt für alle Ausschnitte ohne eigene Startstelle.'),
+        field('Ausschnitte (Sekunden)', stagesInput, 'Mit „Weiter“ wird nacheinander jeweils so lange gespielt.'),
       ),
       player
         ? h('button', {
@@ -1153,10 +1184,11 @@ export async function showEditor(root, quizId) {
               a.start = Math.round(player.currentTime * 10) / 10;
               startInput.value = a.start;
               touch();
+              renderStageButtons();
             },
           }, '⤓ Aktuelle Player-Position als Startstelle übernehmen')
         : '',
-      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Ausschnitte testen'), stageButtons),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Ausschnitte: testen und eigene Startstelle (leer = gemeinsame)'), stageButtons),
     );
     return wrap;
   }
