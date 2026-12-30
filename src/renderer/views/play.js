@@ -1,5 +1,5 @@
 // Spielen: Moderator-Ansicht (mit Beamer-Fenster) oder Einzelbildschirm.
-import { h, multiline, choose, notify } from '../dom.js';
+import { h, multiline, choose, dialogOpen, notify } from '../dom.js';
 import { QUESTION_TYPES, boardLabel, halfPoints, songFile, songClip, audioClips, songUrl, formatTime, estimateValue, categoryDescription, choiceLetter, answerText, CHOICE_EARLY_BONUS, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import {
   GameEngine, teamScores, currentPoints, stepCount, findQuestion, judgeState, isJoker, jokerPoints, jokerPenalty, basePoints, parentsHelp, choiceEarly, isEarlyChoiceAnswer, closestTeams, ranking, phoneAnswerPoints,
@@ -146,7 +146,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
     if (handleKey(engine, keyInfo(e), hooks)) e.preventDefault();
   };
   window.addEventListener('keydown', onKey);
-  const offBeamerKey = window.studio.onBeamerKey((k) => handleKey(engine, k, hooks));
+  const offBeamerKey = window.studio.onBeamerKey((k) => !dialogOpen() && handleKey(engine, k, hooks));
   const offBeamerClosed = window.studio.onBeamerClosed(() => { beamerOpen = false; update(); });
   // Handys: Buzzer und eingeloggte Antworten kommen hier an; die Antwort geht ans Handy zurück
   const offPhoneAction = window.studio.onPhoneAction((msg) => {
@@ -301,7 +301,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
       'Feld wieder freigeben?',
       `„${found ? `${found.cat.name} – ${boardLabel(found.q)}` : 'Dieses Feld'}“ ist schon gespielt. Danach lässt es sich noch einmal öffnen.\n`
         + 'Bereits vergebene Punkte bleiben stehen – bei Bedarf mit ↶ (Taste Z) zurücknehmen.',
-      [{ label: 'Abbrechen', value: false }, { label: 'Freigeben', value: true, primary: true }],
+      [{ label: 'Abbrechen', value: false }, { label: 'Freigeben', value: true, primary: true, enter: true }],
     ).finally(() => { reopenAsking = false; });
     if (!ok || active !== thisView || !game.played[qid] || game.current) return; // Ansicht inzwischen verlassen?
     selected = qid;

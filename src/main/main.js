@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, screen, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, protocol, screen, shell } from 'electron';
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -45,6 +45,7 @@ let mainWin = null;
 let beamerWin = null;
 let lastBroadcast = null;
 let phones = null;
+let awakeId = null;
 let phonesPromise = null;
 const phoneReplies = new Map();
 let phoneSeq = 0;
@@ -109,6 +110,15 @@ function hardenWindow(win) {
   });
 }
 
+/** Solange ein Spiel läuft, soll der Bildschirm (und damit Beamer und Handy-Server) nicht einschlafen. */
+function keepAwake(on) {
+  if (on && awakeId === null) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+  else if (!on && awakeId !== null) {
+    powerSaveBlocker.stop(awakeId);
+    awakeId = null;
+  }
+}
+
 function createMainWindow() {
   mainWin = new BrowserWindow({
     width: 1400,
@@ -124,6 +134,7 @@ function createMainWindow() {
   mainWin.loadFile(INDEX, { hash: args.hash || '' });
   mainWin.on('closed', () => {
     mainWin = null;
+    keepAwake(false);
     if (beamerWin && !beamerWin.isDestroyed()) beamerWin.close();
   });
 
@@ -334,6 +345,7 @@ function registerIpc() {
   // Moderation → Beamer: aktueller Spielstand
   ipcMain.on('game:broadcast', (_e, payload) => {
     lastBroadcast = payload;
+    keepAwake(Boolean(payload)); // null = Spiel verlassen
     if (beamerWin && !beamerWin.isDestroyed()) beamerWin.webContents.send('game:state', payload);
   });
   ipcMain.handle('beamer:ready', () => lastBroadcast);

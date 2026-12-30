@@ -401,7 +401,26 @@ export function timeUp(game, now = Date.now()) {
   if (cur.phase !== 'question') return false;
   if (p.closed) return true;
   const t = game.timer;
-  return Boolean(t && !t.done && now >= t.endsAt);
+  return Boolean(t && !t.done && !t.paused && now >= t.endsAt);
+}
+
+/**
+ * ⏱ Beim Buzzern steht der Timer, solange ein Team antwortet. Liegt es falsch und wartet kein weiteres, läuft die Restzeit weiter.
+ * Angehalten: { paused: true, left: Restzeit in ms, endsAt: null }.
+ */
+function syncTimerPause(quiz, game, now = Date.now()) {
+  const t = game.timer;
+  const p = game.current?.phone;
+  if (!t || t.done) return;
+  const st = p?.mode === 'buzzer' && !p.done && game.current.phase === 'question' ? phoneState(quiz, game) : null;
+  if (st?.active) {
+    if (!t.paused && now < t.endsAt) game.timer = { ...t, paused: true, left: t.endsAt - now, endsAt: null };
+  } else if (st && game.teams.every((team) => p.wrong.includes(team.id))) {
+    game.timer = null; // alle lagen falsch: niemand kann mehr buzzern
+  } else if (t.paused) {
+    const { paused, left, ...rest } = t;
+    game.timer = { ...rest, endsAt: now + left };
+  }
 }
 
 /** Wer bekommt die Punkte? (Text für Moderation, Beamer und Handys) */
@@ -566,7 +585,7 @@ export function phoneView(quiz, game, { includeTeamAnswers = false } = {}) {
     answer: cur.phase === 'answer' ? answerText(q) : '',
     closed: st.closed,
     // ⏱ Timer für den Balken auf den Handys (Endzeitpunkt in der Uhrzeit des Laptops)
-    timer: !st.closed && game.timer && !game.timer.done ? { endsAt: game.timer.endsAt, seconds: game.timer.seconds } : null,
+    timer: !st.closed && game.timer && !game.timer.done ? { endsAt: game.timer.endsAt, seconds: game.timer.seconds, ...(game.timer.paused ? { paused: true, left: game.timer.left } : {}) } : null,
     gained: st.done ? gainedPoints(game, cur.qid) : {},
   };
   if (includeTeamAnswers) {
@@ -597,7 +616,7 @@ export class GameEngine {
     game.pause = Boolean(game.pause);
     if (!Number.isInteger(game.blitzPos)) game.blitzPos = blitzStackStart(quiz);
     // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
-    if (game.timer && !(Date.now() < game.timer.endsAt)) game.timer = null;
+    if (game.timer && !game.timer.paused && !(Date.now() < game.timer.endsAt)) game.timer = null;
     // ⏳ Lief bei der offenen Frage die Zeit des wählenden Teams, startet sie nach dem Neustart neu
     if (!game.timer && game.current?.phone?.first && firstPending(game.current.phone)) game.current.autoTimed = false;
     this.sound.onClipEnded = () => {
@@ -621,6 +640,7 @@ export class GameEngine {
   changed() {
     // Frage aufgelöst (Lösung zu sehen): der ⏱ Timer hat nichts mehr zu tun – still weg, kein Stoppton
     if (this.game.timer && this.game.current?.phase === 'answer') this.game.timer = null;
+    syncTimerPause(this.quiz, this.game);
     this.onChange?.(this.game);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flushSave(), 300);
@@ -1547,7 +1567,7 @@ export class GameEngine {
   checkTimers() {
     const now = Date.now();
     const t = this.game.timer;
-    if (t && !t.done && now >= t.endsAt) {
+    if (t && !t.done && !t.paused && now >= t.endsAt) {
       t.done = true;
       const cur = this.game.current;
       // Frage zu: kein Buzzer, kein Einloggen mehr (⏳ beim wählenden Team: die Moderation gibt mit „Falsch“ für alle frei)

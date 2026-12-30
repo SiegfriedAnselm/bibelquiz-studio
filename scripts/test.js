@@ -924,10 +924,11 @@ await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () =>
   assert.equal(phoneView(quiz, game).question.open, true);
   engine.toggleTimer(30);
   assert.equal(engine.phoneBuzz(rot).ok, true); // vor Ablauf: zählt
+  assert.equal(phoneState(quiz, game).active, rot); // der Timer steht, solange Rot antwortet (eigener Test unten)
+  engine.phoneJudge(false); // falsch: die Restzeit läuft weiter
   game.timer.endsAt = Date.now() - 1;
   engine.checkTimers();
   assert.equal(engine.phoneBuzz(blau).ok, false);
-  assert.deepEqual(phoneState(quiz, game).queue, [rot]); // wer vorher gedrückt hat, bleibt dran
   engine.closeQuestion();
   // Timer läuft schon im Intro ab: die Frage bleibt offen
   engine.openQuestion('q1'); engine.toggleTimer(30);
@@ -943,6 +944,50 @@ await test('Timer: Handys sehen den Balken, nach Ablauf ist die Frage zu', () =>
   const again = new GameEngine(quiz, { ...game, timer: { endsAt: Date.now() - 60000, seconds: 30, done: false } }, {});
   assert.equal(again.game.timer, null);
   again.dispose();
+});
+
+await test('Timer: steht beim Buzzern, läuft nach „Falsch“ mit der Restzeit weiter', () => {
+  const { quiz, engine, game, rot, blau, gruen, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
+  engine.sound.playEffect = () => {};
+  engine.openQuestion('q1'); engine.next();
+  engine.toggleTimer(30);
+  game.timer.endsAt = Date.now() + 9000;
+  engine.phoneBuzz(rot);
+  assert.equal(game.timer.paused, true);
+  assert.ok(game.timer.left > 8000 && game.timer.left <= 9000);
+  const v = phoneView(quiz, game).question;
+  assert.ok(v.timer.paused && v.timer.left === game.timer.left && !v.closed);
+  engine.checkTimers(); // läuft nicht ab
+  assert.equal(game.timer.done, false);
+  engine.phoneBuzz(blau); // reiht sich ein, Timer steht weiter
+  const { left } = game.timer;
+  engine.phoneJudge(false); // Rot falsch → Blau ist dran
+  assert.equal(game.timer.left, left);
+  // Neustart der App: angehaltener Timer bleibt erhalten
+  const again = new GameEngine(quiz, structuredClone(game), {});
+  assert.equal(again.game.timer.left, left);
+  again.dispose();
+  engine.phoneJudge(false); // Blau falsch, niemand wartet → Restzeit läuft
+  assert.ok(!game.timer.paused && Math.abs(game.timer.endsAt - Date.now() - left) < 200);
+  assert.equal(engine.phoneBuzz(gruen).ok, true);
+  assert.equal(game.timer.paused, true);
+  engine.phoneJudge(false); // alle falsch → Timer still weg
+  assert.equal(game.timer, null);
+  engine.phoneReset();
+  engine.toggleTimer(30); // von Hand gestartet, während jemand antwortet: steht gleich
+  assert.equal(game.timer.paused, true);
+  engine.phoneJudge(true);
+  assert.equal(game.timer, null);
+  done();
+});
+
+await test('Bühne: Handy-Verbindungen zeichnen eine offene Frage nicht neu', () => {
+  const { engine, game, done } = phoneEngine([{ id: 'q1', points: 100, answer: 'x' }]);
+  const a = { clients: { t: 1 } }; const b = { clients: { t: 0 } };
+  assert.notEqual(stageKey(game, null, a), stageKey(game, null, b)); // am Brett sichtbar
+  engine.openQuestion('q1');
+  assert.equal(stageKey(game, null, a), stageKey(game, null, b));
+  done();
 });
 
 await test('Eingabe: erstes richtiges Team gewinnt, einloggen ist endgültig', () => {

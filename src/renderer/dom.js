@@ -26,6 +26,9 @@ export function multiline(text = '') {
  * Eigener Dialog mit frei wählbaren Knöpfen.
  * buttons: [{ label, value, primary?, danger? }] – liefert den value des geklickten Knopfs (Esc → null).
  */
+/** Ist gerade eine Rückfrage offen? Dann gelten keine Spiel-Tasten. */
+export const dialogOpen = () => Boolean(document.querySelector('.modal-overlay'));
+
 export function choose(title, text, buttons) {
   return new Promise((resolve) => {
     const close = (value) => {
@@ -34,11 +37,16 @@ export function choose(title, text, buttons) {
       resolve(value);
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        close(null);
+      // Tasten gehören der Rückfrage: Enter soll nicht dahinter ein Feld öffnen
+      e.stopPropagation();
+      if (e.key === 'Escape') close(null);
+      else if (e.key === 'Enter' && !overlay.contains(document.activeElement)) {
+        e.preventDefault();
+        focusDefault();
       }
     };
+    // Vorgewählt ist der erste Knopf (meist „Abbrechen“), außer einer ist mit enter: true markiert
+    const focusDefault = () => overlay.querySelectorAll('.modal-buttons button')[Math.max(0, buttons.findIndex((b) => b.enter))]?.focus();
     const overlay = h('div', { class: 'modal-overlay' },
       h('div', { class: 'modal', role: 'dialog' },
         h('h2', {}, title),
@@ -52,7 +60,7 @@ export function choose(title, text, buttons) {
     );
     window.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
-    overlay.querySelector('.primary, button')?.focus();
+    focusDefault();
   });
 }
 

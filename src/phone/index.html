@@ -246,19 +246,22 @@ function renderTimerBar() {
     clearTimeout(lowTimer);
     return;
   }
-  if (barEndsAt === t.endsAt && !bar.hidden) return;
-  barEndsAt = t.endsAt;
+  // Angehalten (ein Team antwortet nach dem Buzzern): der Balken bleibt stehen
+  const key = t.paused ? `paused:${t.left}` : t.endsAt;
+  if (barEndsAt === key && !bar.hidden) return;
+  barEndsAt = key;
   bar.hidden = false;
   const total = Math.max(1, t.seconds * 1000);
-  const left = Math.max(0, t.endsAt - (Date.now() + clockOffset));
+  const left = t.paused ? t.left : Math.max(0, t.endsAt - (Date.now() + clockOffset));
   const fill = bar.firstElementChild;
   fill.style.transition = 'none';
   fill.style.transform = `scaleX(${Math.min(1, left / total)})`;
   void fill.offsetWidth;
-  fill.style.transition = `transform ${left}ms linear`;
-  fill.style.transform = 'scaleX(0)';
   bar.classList.toggle('low', left <= 5000);
   clearTimeout(lowTimer);
+  if (t.paused) return;
+  fill.style.transition = `transform ${left}ms linear`;
+  fill.style.transform = 'scaleX(0)';
   if (left > 5000) lowTimer = setTimeout(() => bar.classList.add('low'), left - 5000);
 }
 
