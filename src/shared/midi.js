@@ -32,10 +32,12 @@ export function parseMidi(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let p = headerOffset(b);
   if (p < 0) throw new Error('Das ist keine MIDI-Datei.');
+  if (b.length < p + 14) throw new Error('Diese MIDI-Datei ist beschädigt.');
   const u16 = (i) => (b[i] << 8) | b[i + 1];
   const u32 = (i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
   const trackCount = u16(p + 10);
   const division = u16(p + 12);
+  if (!(division & 0x8000 ? division & 0xff : division)) throw new Error('Diese MIDI-Datei ist beschädigt.');
   p += 8 + u32(p + 4);
 
   const raw = []; // { on, off (Ticks), pitch, velocity, track, channel }
@@ -75,6 +77,7 @@ export function parseMidi(bytes) {
       if (status === 0xff) {
         const kind = b[i++];
         const len = varLen();
+        if (i + len > end) break; // abgeschnitten
         if (kind === 0x51 && len === 3) tempos.push({ tick, us: (b[i] << 16) | (b[i + 1] << 8) | b[i + 2] });
         if (kind === 0x03) names[track] ||= new TextDecoder().decode(b.subarray(i, Math.min(i + len, end)));
         i += len;
@@ -87,6 +90,7 @@ export function parseMidi(bytes) {
       } else if (status >= 0x80 && status < 0xf0) {
         const type = status & 0xf0;
         const channel = status & 0x0f;
+        if (i + (type === 0xc0 || type === 0xd0 ? 1 : 2) > end) break; // abgeschnitten
         const d1 = b[i++];
         const d2 = type === 0xc0 || type === 0xd0 ? 0 : b[i++];
         const key = `${channel}/${d1}`;

@@ -5318,6 +5318,12 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
     assert.ok(isMidiName('Lied.MID') && isMidiName('a.midi') && !isMidiName('lied.mp3'));
     assert.throws(() => midiToWav(new Uint8Array([1, 2, 3])), /keine MIDI/);
     assert.throws(() => midiToWav(midi(tempo)), /keine Noten/);
+    const noDivision = song.slice(); noDivision[12] = noDivision[13] = 0;
+    assert.throws(() => midiToWav(noDivision), /beschädigt/);
+    assert.throws(() => midiToWav(song.slice(0, 9)), /beschädigt/);
+    // mitten im Ereignis endende Spur: nicht in die nächste Spur hineinlesen
+    const cutTrack = chunk('MTrk', [0, 0x90, 60, 90, 96, 60, 0, 0, 0x90, 64]);
+    assert.deepEqual(parseMidi(midi(cutTrack, bass)).notes.map((n) => n.pitch).sort(), [48, 60]);
     for (let cut = 14; cut < song.length; cut += 3) { try { midiToWav(song.slice(0, cut)); } catch (e) { assert.match(e.message, /MIDI/); } }
   });
 }
