@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createZip, readZip, crc32 } from '../src/shared/zip.js';
-import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl, songClip, formatTime } from '../src/shared/model.js';
+import { normalizeQuiz, createQuiz, createCategory, createQuestion, collectMedia, validateQuiz, songFile, songUrl, songClip, audioClips, formatTime } from '../src/shared/model.js';
 import { answerMatches } from '../src/shared/answers.js';
 import { exportQuiz, parseQuizFile, importParsed, duplicateQuiz, mediaFileName, isSafeMediaPath } from '../src/shared/transfer.js';
 
@@ -1665,6 +1665,43 @@ await test('Wählendes Team zuerst: nicht erkannt → Moderation entscheidet, Jo
   assert.ok(game.timer);
   engine.phoneAnswer(blau, '84');
   assert.equal(game.timer, null);
+  done();
+});
+
+await test('Ohrwurm: eigene Startstelle je Ausschnitt, ohne sie gilt die gemeinsame', () => {
+  const clips = (audio) => audioClips({ audio }).map((c) => [c.start, c.seconds, c.own]);
+  assert.deepEqual(clips({ start: 5, stages: [2, 4] }), [[5, 2, false], [5, 4, false]]);
+  assert.deepEqual(clips({ start: 5, stages: [1.5, 2, 3], starts: [12.3, null, 0] }), [[12.3, 1.5, true], [5, 2, false], [0, 3, true]]);
+  assert.deepEqual(clips({ start: null, stages: [2, 2, 2], starts: ['', -1, 'x'] }), [[0, 2, false], [0, 2, false], [0, 2, false]]);
+  assert.deepEqual(clips({ start: 4, stages: [2, 2, 2], starts: [' ', false, []] }), [[4, 2, false], [4, 2, false], [4, 2, false]]);
+  assert.deepEqual(clips({ stages: [2], starts: [1, 9] }), [[1, 2, true]]);
+  // bleibt beim Laden und Speichern erhalten
+  const saved = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ type: 'audio', audio: { file: 'media/x.wav', start: 0, stages: [1.5, 2], starts: [7, 0] } }] }] });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)).categories[0].questions[0].audio.starts, [7, 0]);
+  const { engine, game, rot, blau, scores, done } = phoneEngine([
+    { id: 'q1', type: 'audio', points: 200, answer: 'Lied', phoneMode: 'inputAll', audio: { file: 'media/x.wav', start: 1, stages: [1.5, 2, 3], starts: [26, 20, 0] } },
+    { id: 'q2', type: 'audio', points: 200, answer: 'Lied', audio: { file: 'media/x.wav', start: 7, stages: [2, 4] } },
+  ]);
+  const played = [];
+  engine.sound.playClip = (...x) => played.push(x);
+  engine.openQuestion('q1');
+  engine.next();
+  engine.next();
+  engine.phoneAnswer(rot, 'Lied'); // nach Hinweis 1
+  engine.replayAudio();
+  engine.next();
+  engine.next();
+  engine.phoneAnswer(blau, 'Lied'); // nach Hinweis 3
+  assert.deepEqual(played, [['media/x.wav', 26, 1.5], ['media/x.wav', 26, 1.5], ['media/x.wav', 20, 2], ['media/x.wav', 0, 3]]);
+  assert.deepEqual([game.current.phone.answers[rot].after, game.current.phone.answers[blau].after], [1, 3]);
+  engine.next(); // auflösen
+  engine.next();
+  assert.deepEqual([scores()[rot], scores()[blau]], [300, 200]); // Staffelung greift
+  engine.closeQuestion();
+  played.length = 0;
+  engine.openQuestion('q2');
+  engine.next(); engine.next(); engine.next();
+  assert.deepEqual(played, [['media/x.wav', 7, 2], ['media/x.wav', 7, 4]]); // alte Quizze wie bisher
   done();
 });
 

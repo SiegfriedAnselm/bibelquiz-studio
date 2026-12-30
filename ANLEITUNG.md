@@ -211,6 +211,10 @@ Bei jeder Frage kannst du eintragen:
 Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „Aktuelle Player-Position übernehmen“ hilft dabei.
 Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-Knöpfen aus.
 
+**Schwerer machen – jeder Ausschnitt von einer anderen Stelle:** Hinter jedem Test-Knopf kannst du bei *ab Sekunde* eine eigene Startstelle eintragen
+(oder mit **⤓ Position** die aktuelle Player-Position übernehmen), z. B. 1. mitten aus der Strophe, 2. Beginn des Refrains, 3. Liedanfang.
+Bleibt das Feld leer, gilt die gemeinsame Startstelle. Längen mit Komma schreibst du mit Punkt: `1.5, 2, 3`.
+
 **MIDI-Dateien** (`.mid`, `.midi`) gehen genauso: „Datei wählen …“ und das Lied-MIDI anklicken, z. B. direkt aus der Dropbox
 (`GG ERL_YouTube/Lieder/Lieder überarbeitet/MIDI`). Die App rechnet die Noten beim Hochladen einmal in eine normale Tondatei (WAV) um,
 ohne Internet. Die Melodie klingt laut, die Begleitung leise darunter, Stille am Anfang fällt weg. Startstelle, Ausschnitte,

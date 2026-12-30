@@ -2,7 +2,7 @@
 // Nur das steuernde Fenster (Moderation bzw. Einzelbildschirm) besitzt eine Engine;
 // das Beamer-Fenster bekommt nur den Zustand geschickt und zeichnet ihn.
 
-import { boardLabel, choiceEarlyAllowed, newId, halfPoints, songClip, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints, blitzStackStart, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
+import { boardLabel, choiceEarlyAllowed, newId, halfPoints, songClip, audioClips, estimateValue, parseNumber, phoneModeFor, choiceCorrect, answerText, passageRef, sheetGroups, CHOICE_EARLY_BONUS, parentsPoints, blitzStackStart, blitzRoundItems, usesBlitzStack } from '../../shared/model.js';
 import { hasPassage } from '../../shared/bible.js';
 
 export { parseNumber };
@@ -1571,14 +1571,14 @@ export class GameEngine {
     const cur = this.game.current;
     const q = this.currentQuestion?.q;
     if (!cur || q?.type !== 'audio' || !q.audio?.file) return;
-    const stages = q.audio.stages || [];
-    const i = Math.max(0, Math.min(stage, stages.length - 1));
-    const seconds = Number(stages[i]) || 3;
+    const clips = audioClips(q);
+    const i = Math.max(0, Math.min(stage, clips.length - 1));
+    const { start, seconds } = clips[i] || { start: Number(q.audio.start) || 0, seconds: 3 };
     if (cur.phase === 'intro') cur.phase = 'question';
     cur.audioFull = false;
     cur.audioStage = Math.max(cur.audioStage, i);
     cur.audioPlayingUntil = Date.now() + seconds * 1000;
-    this.sound.playClip(q.audio.file, Number(q.audio.start) || 0, seconds);
+    this.sound.playClip(q.audio.file, start, seconds);
     this.changed();
   }
 

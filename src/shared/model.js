@@ -154,7 +154,8 @@ export function categoryDescription(cat) {
  *  - hints      Liste von Texten/Emojis, die nacheinander aufgedeckt werden (emoji, reveal)
  *  - hintNotes  Erklärung je Emoji-Schritt (gleiche Reihenfolge wie hints, leer = keine) – steht bei der Auflösung
  *               am Beamer unter dem Emoji, damit man nachvollziehen kann, warum es gewählt wurde (emoji)
- *  - audio      { file, start, stages: [Sekunden …] } (audio)
+ *  - audio      { file, start, stages: [Sekunden …], starts?: [Sekunden | null …] } (audio);
+ *               starts = eigene Startstelle je Ausschnitt, leer/fehlend = gemeinsame Startstelle start
  *  - blitz      { seconds, pointsPerCorrect, items: [{ q, a }] } (blitz)
  *  - label      Optionaler Text für das Feld am Brett statt der Punktzahl (z. B. "Blitz")
  *  - notes      Notizen nur für die Moderation
@@ -393,6 +394,17 @@ export function formatTime(sec) {
   const whole = Math.floor(remTenths / 10);
   const tenth = remTenths % 10;
   return `${m}:${String(whole).padStart(2, '0')}${tenth ? `,${tenth}` : ''}`;
+}
+
+/** Ohrwurm-Ausschnitte mit Startstelle und Länge; own = eigene Startstelle statt der gemeinsamen. */
+export function audioClips(q) {
+  const a = q?.audio || {};
+  const starts = Array.isArray(a.starts) ? a.starts : [];
+  return (a.stages || []).map((s, i) => {
+    const v = starts[i];
+    const own = (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) && Number(v) >= 0;
+    return { start: own ? Number(v) : Number(a.start) || 0, seconds: Number(s) || 3, own };
+  });
 }
 
 /** Audiodatei für „Lied abspielen“ nach der Auflösung (eigene Datei, sonst die Ohrwurm-Datei). */
