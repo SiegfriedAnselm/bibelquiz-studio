@@ -402,7 +402,7 @@ export function audioClips(q) {
   const starts = Array.isArray(a.starts) ? a.starts : [];
   return (a.stages || []).map((s, i) => {
     const v = starts[i];
-    const own = v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
+    const own = (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) && Number(v) >= 0;
     return { start: own ? Number(v) : Number(a.start) || 0, seconds: Number(s) || 3, own };
   });
 }

@@ -1673,6 +1673,7 @@ await test('Ohrwurm: eigene Startstelle je Ausschnitt, ohne sie gilt die gemeins
   assert.deepEqual(clips({ start: 5, stages: [2, 4] }), [[5, 2, false], [5, 4, false]]);
   assert.deepEqual(clips({ start: 5, stages: [1.5, 2, 3], starts: [12.3, null, 0] }), [[12.3, 1.5, true], [5, 2, false], [0, 3, true]]);
   assert.deepEqual(clips({ start: null, stages: [2, 2, 2], starts: ['', -1, 'x'] }), [[0, 2, false], [0, 2, false], [0, 2, false]]);
+  assert.deepEqual(clips({ start: 4, stages: [2, 2, 2], starts: [' ', false, []] }), [[4, 2, false], [4, 2, false], [4, 2, false]]);
   assert.deepEqual(clips({ stages: [2], starts: [1, 9] }), [[1, 2, true]]);
   // bleibt beim Laden und Speichern erhalten
   const saved = normalizeQuiz({ format: 'bibelquiz', categories: [{ name: 'A', questions: [{ type: 'audio', audio: { file: 'media/x.wav', start: 0, stages: [1.5, 2], starts: [7, 0] } }] }] });

@@ -1117,11 +1117,17 @@ export async function showEditor(root, quizId) {
       touch();
       renderStageButtons();
     });
+    // Erst beim Verlassen kürzen: Beim Tippen fehlt oft kurz eine Zahl, ihre Startstelle soll bleiben
+    stagesInput.addEventListener('change', () => {
+      if (!Array.isArray(a.starts) || a.starts.length <= a.stages.length) return;
+      a.starts = a.starts.slice(0, a.stages.length);
+      if (!audioClips(q).some((c) => c.own)) delete a.starts;
+      touch();
+    });
     const stageButtons = h('div', { class: 'audio-clips' });
     /** Eigene Startstelle eines Ausschnitts setzen (null = gemeinsame Startstelle). Ohne eigene Stellen fällt starts weg. */
     function setStart(i, value) {
-      const starts = Array.isArray(a.starts) ? [...a.starts] : [];
-      while (starts.length <= i) starts.push(null);
+      const starts = audioClips(q).map((c) => (c.own ? c.start : null)); // nur gültige, höchstens so viele wie Ausschnitte
       starts[i] = value;
       if (starts.some((v) => v !== null)) a.starts = starts;
       else delete a.starts;
@@ -1139,6 +1145,7 @@ export async function showEditor(root, quizId) {
             const n = Number(own.value);
             setStart(i, own.value === '' || !Number.isFinite(n) || n < 0 ? null : n);
           });
+          own.addEventListener('change', () => { const now = audioClips(q)[i]; own.value = now?.own ? now.start : ''; }); // Ungültiges nicht stehen lassen
           return h('div', { class: 'row' },
             h('button', {
               disabled: !a.file,
