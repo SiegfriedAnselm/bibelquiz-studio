@@ -5270,4 +5270,62 @@ await test('Vorschläge: Pool-Frage in den Typ der aktuellen Frage umwandeln', a
   }
 });
 
+// ---------- MIDI als Ohrwurm ----------
+{
+  const { parseMidi, markMelody, midiToWav, isMidi, isMidiName, SAMPLE_RATE } = await import('../src/shared/midi.js');
+  const chunk = (id, data) => [...Buffer.from(id), ...[24, 16, 8, 0].map((s) => (data.length >>> s) & 255), ...data];
+  const track = (name, events) => chunk('MTrk', [0, 0xff, 3, name.length, ...Buffer.from(name), ...events, 0, 0xff, 0x2f, 0]);
+  const midi = (...tracks) => new Uint8Array([...chunk('MThd', [0, 1, 0, tracks.length, 0, 96]), ...tracks.flat()]);
+  // 96 Ticks je Viertel; Tempo erst 120, nach einem Viertel 60. Sopran + Alt in einer Spur, Bass daneben.
+  const tempo = chunk('MTrk', [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 96, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0, 0xff, 0x2f, 0]);
+  const sop = track(':sop', [
+    0, 0x90, 60, 90, 0, 67, 90, // Alt c', Sopran g' (laufender Status)
+    48, 60, 0, 0, 62, 90, // Alt wechselt, während der Sopran weiterklingt
+    48, 62, 0, 0, 67, 0, 0, 72, 90, 96, 0x80, 72, 0,
+  ]);
+  const bass = track('Bass', [0, 0x91, 48, 90, 0x81, 0x40, 0x81, 48, 0]);
+  const song = midi(tempo, sop, bass);
+
+  await test('MIDI: Noten, Tempowechsel und laufender Status werden richtig gelesen', () => {
+    const { notes, seconds } = parseMidi(song);
+    assert.deepEqual(notes.map((n) => [n.pitch, n.start, n.end]), [[67, 0, 0.5], [60, 0, 0.25], [48, 0, 1.5], [62, 0.25, 0.5], [72, 0.5, 1.5]]);
+    assert.equal(seconds, 1.5);
+  });
+
+  await test('MIDI: Melodie ist die Oberstimme, nicht Alt oder Bass; in langen Pausen die oberste andere Stimme', () => {
+    const { notes, tracks } = parseMidi(song);
+    assert.deepEqual(markMelody(notes, tracks).filter((n) => n.melody).map((n) => n.pitch), [67, 72]);
+    const n = (start, pitch, track) => ({ start, end: start + 1, pitch, velocity: 0.7, track, channel: track });
+    // Männer beginnen, dann Frauen; das Klavier liegt höher als der Sopran
+    const list = [n(0, 50, 2), n(1, 52, 2), n(5, 80, 3), n(5, 65, 1), n(6, 67, 1)];
+    assert.deepEqual(markMelody(list, ['', ':sop', '', '']).filter((x) => x.melody).map((x) => x.pitch), [50, 52, 65, 67]);
+  });
+
+  await test('MIDI → WAV: gültige Tondatei, Vorlauf-Stille weg, kaputte Dateien werden abgelehnt', () => {
+    const wav = midiToWav(song);
+    const view = new DataView(wav.buffer);
+    assert.equal(Buffer.from(wav.subarray(0, 4)).toString(), 'RIFF');
+    assert.equal(view.getUint32(24, true), SAMPLE_RATE);
+    assert.equal(view.getUint32(40, true), wav.length - 44);
+    const seconds = (wav.length - 44) / 2 / SAMPLE_RATE;
+    assert.ok(seconds > 1.5 && seconds < 2.2, `Dauer ${seconds}`);
+    let peak = 0;
+    for (let i = 44; i < wav.length; i += 2) peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+    assert.ok(peak > 15000 && peak <= 30000, `Pegel ${peak}`);
+    const late = track(':sop', [0x86, 0x00, 0x90, 67, 90, 96, 67, 0]); // 768 Ticks Pause vorweg
+    assert.ok((midiToWav(midi(late)).length - 44) / 2 / SAMPLE_RATE < 1.2);
+    assert.ok(isMidi(song) && !isMidi(wav) && !isMidi(new Uint8Array(3)));
+    assert.ok(isMidiName('Lied.MID') && isMidiName('a.midi') && !isMidiName('lied.mp3'));
+    assert.throws(() => midiToWav(new Uint8Array([1, 2, 3])), /keine MIDI/);
+    assert.throws(() => midiToWav(midi(tempo)), /keine Noten/);
+    const noDivision = song.slice(); noDivision[12] = noDivision[13] = 0;
+    assert.throws(() => midiToWav(noDivision), /beschädigt/);
+    assert.throws(() => midiToWav(song.slice(0, 9)), /beschädigt/);
+    // mitten im Ereignis endende Spur: nicht in die nächste Spur hineinlesen
+    const cutTrack = chunk('MTrk', [0, 0x90, 60, 90, 96, 60, 0, 0, 0x90, 64]);
+    assert.deepEqual(parseMidi(midi(cutTrack, bass)).notes.map((n) => n.pitch).sort(), [48, 60]);
+    for (let cut = 14; cut < song.length; cut += 3) { try { midiToWav(song.slice(0, cut)); } catch (e) { assert.match(e.message, /MIDI/); } }
+  });
+}
+
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gab Fehler' : ''}.`);

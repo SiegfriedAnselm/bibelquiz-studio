@@ -211,6 +211,12 @@ Bei jeder Frage kannst du eintragen:
 Für den **Ohrwurm** lädst du eine MP3 hoch und legst die Startstelle fest. „Aktuelle Player-Position übernehmen“ hilft dabei.
 Danach legst du die Länge der Ausschnitte fest und probierst sie mit den Test-Knöpfen aus.
 
+**MIDI-Dateien** (`.mid`, `.midi`) gehen genauso: „Datei wählen …“ und das Lied-MIDI anklicken, z. B. direkt aus der Dropbox
+(`GG ERL_YouTube/Lieder/Lieder überarbeitet/MIDI`). Die App rechnet die Noten beim Hochladen einmal in eine normale Tondatei (WAV) um,
+ohne Internet. Die Melodie klingt laut, die Begleitung leise darunter, Stille am Anfang fällt weg. Startstelle, Ausschnitte,
+„Ganzes Lied abspielen“ und Exportieren funktionieren wie bei einer MP3. Hat das Lied ein Vorspiel, setzt du die Startstelle dahinter.
+Änderst du das MIDI später, lädst du es neu hoch. Viele auf einmal umrechnen: `node scripts/midi-zu-wav.mjs <Zielordner> <Dateien>`.
+
 Für die **Blitzrunde** gibst du Fragen einzeln ein oder fügst viele auf einmal ein, eine pro Zeile im Format `Frage | Antwort`.
 Ein Blitzfeld ohne eigene Fragen zieht aus dem **⚡ Blitz-Stapel** des Quizzes (unter **Einstellungen**, aufklappbar). Dort siehst
 und bearbeitest du die Stapel-Fragen, siehst, wo das nächste Spiel beginnt, und kannst mit **Wieder bei Frage 1 beginnen** zurückstellen.

@@ -44,6 +44,7 @@ const PRECACHE = [
   'src/shared/answers.js',
   'src/shared/bible.js',
   'src/shared/cheatsheet.js',
+  'src/shared/midi.js',
   'src/shared/model.js',
   'src/shared/pool/claude.js',
   'src/shared/pool/emoji-erklaerungen.js',

@@ -11,6 +11,9 @@ import { renderStage, fitStage } from '../game/stage.js';
 import { SoundPlayer } from '../game/sound.js';
 import { SONG_FADE, questionSource } from '../game/engine.js';
 import { renderCheatSheetHtml } from '../../shared/cheatsheet.js';
+import { isMidi, isMidiName, midiToWav } from '../../shared/midi.js';
+
+const AUDIO_FILES = 'audio/*,.mid,.midi';
 
 const KEEP_ON_TYPE_CHANGE = [
   'id', 'points', 'label', 'prompt', 'answer', 'reference', 'bonus', 'notes',
@@ -211,7 +214,20 @@ export async function showEditor(root, quizId) {
       notify('Die Datei ist größer als 60 MB – bitte eine kleinere Datei wählen.', 'error');
       return null;
     }
-    return window.studio.addMedia(quiz.id, file.name, new Uint8Array(await file.arrayBuffer()));
+    let name = file.name;
+    let bytes = new Uint8Array(await file.arrayBuffer());
+    if (accept.startsWith('audio') && (isMidi(bytes) || isMidiName(name))) {
+      // MIDI enthält nur Noten: einmal in Ton umrechnen, danach ist es eine normale Tondatei
+      try {
+        bytes = midiToWav(bytes);
+      } catch (err) {
+        console.warn('MIDI nicht lesbar', err);
+        notify(`„${name}“ lässt sich nicht als MIDI-Datei lesen. ${err.message}`, 'error');
+        return null;
+      }
+      name = name.replace(/\.[^.]*$/, '') + '.wav';
+    }
+    return window.studio.addMedia(quiz.id, name, bytes);
   }
 
   // ---------- Bereiche ----------
@@ -1023,7 +1039,7 @@ export async function showEditor(root, quizId) {
           song.file ? player : h('span', { class: 'muted small' }, playFile ? 'keine eigene Datei (Ohrwurm-Datei)' : 'keine Datei'),
           h('button', {
             onclick: async () => {
-              const rel = await upload('audio/*');
+              const rel = await upload(AUDIO_FILES);
               if (!rel) return;
               song.file = rel;
               commit();
@@ -1112,12 +1128,12 @@ export async function showEditor(root, quizId) {
     }
     renderStageButtons();
     wrap.append(
-      field('Audiodatei (MP3, M4A, WAV …)',
+      field('Audiodatei (MP3, M4A, WAV, MIDI …)',
         h('div', { class: 'media-field' },
           player || h('span', { class: 'muted small' }, 'keine Datei'),
           h('button', {
             onclick: async () => {
-              const rel = await upload('audio/*');
+              const rel = await upload(AUDIO_FILES);
               if (!rel) return;
               a.file = rel;
               touch();
@@ -1262,8 +1278,8 @@ export async function showEditor(root, quizId) {
     regions.settings.replaceChildren(...[
       field('Blitzrunde: Sekunden', input(s, 'blitzSeconds', { type: 'number' })),
       blitzStackFields(),
-      mediaField(s.sounds, 'start', 'Startton', 'audio/*'),
-      mediaField(s.sounds, 'stop', 'Stoppton', 'audio/*'),
+      mediaField(s.sounds, 'start', 'Startton', AUDIO_FILES),
+      mediaField(s.sounds, 'stop', 'Stoppton', AUDIO_FILES),
       !s.sounds.start || !s.sounds.stop
         ? h('button', {
             class: 'small-btn',

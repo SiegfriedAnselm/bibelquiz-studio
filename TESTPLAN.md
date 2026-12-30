@@ -18,6 +18,7 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
      - [ ] Startstelle setzen
      - [ ] Ausschnitte 2 / 4 / 8 s testen
      - [ ] prüfen, ob die Ausschnitte gleich lang klingen
+   - [ ] eine **MIDI-Datei** (.mid) beim Ohrwurm hochladen: Erscheint der Player, ist die Melodie gut zu erkennen (Begleitung leiser)? Startstelle, Ausschnitte und beim Spielen **♫ Ganzes Lied abspielen** wie bei der MP3. Eine umbenannte Textdatei `x.mid` wird mit einer Meldung abgelehnt.
    - [ ] Blitzrunde: 10 Fragen über „Frage | Antwort“ einfügen
    - [ ] zwei **Kinderfragen** anlegen
    - [ ] Programm schließen und neu öffnen. Ist alles noch da?
