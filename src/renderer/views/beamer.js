@@ -12,8 +12,8 @@ export function createBeamerRenderer(root, studio) {
   let renderSeq = 0;
 
   return async function render(payload) {
-    const seq = ++renderSeq;
     if (!payload) {
+      renderSeq++;
       lastKey = null;
       quiz = null;
       quizVersion = null;
@@ -22,8 +22,10 @@ export function createBeamerRenderer(root, studio) {
     }
     const version = payload.quizVersion ?? '';
     const key = `${payload.quizId}\0${version}\0${stageKey(payload.game, null, payload.phone)}`;
+    // Unverändert: nichts tun – und ein noch ladendes Zeichnen desselben Stands nicht abbrechen
     if (key === lastKey) return;
     lastKey = key;
+    const seq = ++renderSeq;
     if (!quiz || quiz.id !== payload.quizId || quizVersion !== version) {
       const loaded = await studio.loadQuiz(payload.quizId);
       if (seq !== renderSeq) return;

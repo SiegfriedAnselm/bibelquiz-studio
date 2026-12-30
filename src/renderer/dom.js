@@ -22,13 +22,13 @@ export function multiline(text = '') {
     .flatMap((line, i) => (i ? [document.createElement('br'), line] : [line]));
 }
 
-/**
- * Eigener Dialog mit frei wählbaren Knöpfen.
- * buttons: [{ label, value, primary?, danger? }] – liefert den value des geklickten Knopfs (Esc → null).
- */
 /** Ist gerade eine Rückfrage offen? Dann gelten keine Spiel-Tasten. */
 export const dialogOpen = () => Boolean(document.querySelector('.modal-overlay'));
 
+/**
+ * Eigener Dialog mit frei wählbaren Knöpfen.
+ * buttons: [{ label, value, primary?, danger?, enter? }] – liefert den value des geklickten Knopfs (Esc → null).
+ */
 export function choose(title, text, buttons) {
   return new Promise((resolve) => {
     const close = (value) => {

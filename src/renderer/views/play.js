@@ -106,6 +106,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
   // Blitz-Fragenliste: letzte aktive Frage merken, damit die Liste beim Weiterklicken im Sichtbereich bleibt
   let lastBlitz = { qid: null, index: -1 };
   let rendering = false;
+  let disposed = false;
   let soloTips = false; // Einzelbildschirm: Moderator-Info aufgeklappt
   let timerMenu = false; // ⏱ Regler für die Timer-Länge aufgeklappt (nur am Brett)
   // ✎ Teilpunkte: offenes Eingabefeld an einer Teamkarte (Felder bleiben über das Neuzeichnen erhalten)
@@ -266,6 +267,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
 
   active = {
     dispose() {
+      disposed = true;
       clearTimeout(testPingTimer);
       window.removeEventListener('keydown', onKey);
       offBeamerKey();
@@ -310,6 +312,7 @@ export async function showPlay(root, quizId, { solo = false, remote = null } = {
 
   // ---------- Zeichnen ----------
   function update() {
+    if (disposed) return; // z. B. Handy-Server startet erst fertig, wenn das Spiel schon verlassen ist
     if (!game.current && (!selected || game.played[selected])) {
       // Markierung auf ein offenes Feld setzen
       selected = firstOpenCell();

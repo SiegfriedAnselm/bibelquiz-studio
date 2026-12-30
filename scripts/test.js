@@ -967,6 +967,9 @@ await test('Timer: steht beim Buzzern, läuft nach „Falsch“ mit der Restzeit
   const again = new GameEngine(quiz, structuredClone(game), {});
   assert.equal(again.game.timer.left, left);
   again.dispose();
+  const gone = new GameEngine(quiz, { ...structuredClone(game), current: null }, {}); // Frage inzwischen weg
+  assert.equal(gone.game.timer, null);
+  gone.dispose();
   engine.phoneJudge(false); // Blau falsch, niemand wartet → Restzeit läuft
   assert.ok(!game.timer.paused && Math.abs(game.timer.endsAt - Date.now() - left) < 200);
   assert.equal(engine.phoneBuzz(gruen).ok, true);
@@ -2718,6 +2721,14 @@ await test('Phase 2A.4 – Beamer: Reset bei payload=null und Neuladen bei geän
     // Identischer Stand → kein unnötiges Neuladen
     await render({ quizId: 'qz1', quizVersion: '2026-01-01T00:00:00Z', game, phone: null });
     assert.equal(loads, 1);
+
+    // Zwei gleiche Stände, während das Quiz noch lädt (Beamer geht bei offener Frage auf): Das Bild muss trotzdem kommen
+    const root2 = makeEl('div');
+    const render2 = createBeamerRenderer(root2, studio);
+    const same = { quizId: 'qz1', quizVersion: 'v', game, phone: null };
+    await Promise.all([render2(same), render2(same)]);
+    assert.match(root2.textContent, /Version 1/);
+    loads = 1;
 
     // Spielende (payload = null) setzt lastKey und quiz zurück
     await render(null);

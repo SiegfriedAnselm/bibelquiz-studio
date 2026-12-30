@@ -616,7 +616,8 @@ export class GameEngine {
     game.pause = Boolean(game.pause);
     if (!Number.isInteger(game.blitzPos)) game.blitzPos = blitzStackStart(quiz);
     // Ein Timer aus einer früheren Sitzung (z. B. nach Absturz) ist längst abgelaufen – er soll keine Frage schließen
-    if (game.timer && !game.timer.paused && !(Date.now() < game.timer.endsAt)) game.timer = null;
+    // (angehalten gilt er weiter, wenn noch ein Team am Buzzer antwortet)
+    if (game.timer && (game.timer.paused ? !phoneState(quiz, game)?.active : !(Date.now() < game.timer.endsAt))) game.timer = null;
     // ⏳ Lief bei der offenen Frage die Zeit des wählenden Teams, startet sie nach dem Neustart neu
     if (!game.timer && game.current?.phone?.first && firstPending(game.current.phone)) game.current.autoTimed = false;
     this.sound.onClipEnded = () => {
