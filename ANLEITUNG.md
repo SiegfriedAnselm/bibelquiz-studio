@@ -325,6 +325,7 @@ Es gibt zwei Arten, wie die Teams antworten:
   Wer zuerst drückt, antwortet laut. Du bewertest mit **✔ Richtig** / **✘ Falsch** (oder J / N).
   Bei falsch ist automatisch das nächste Team in der Buzzer-Reihenfolge dran. Die Moderation sieht die Reihenfolge mit den Abständen in Sekunden.
   Beim ersten Buzzer ertönt ein Signal und ein laufendes Lied stoppt.
+  Läuft der **⏱ Timer**, bleibt er stehen, solange ein gebuzzertes Team antwortet. Nach **✘ Falsch** läuft die Restzeit weiter, wenn kein anderes Team in der Reihe wartet.
 - **✍ Antwort eintippen** (Standard bei Emoji-, Hinweis-, Ohrwurm- und Schätzfragen): Jedes Team tippt seine Antwort ein und **loggt sie ein**, wann es will.
   Ändern geht danach nicht mehr. Früh einloggen lohnt sich also, ist aber riskant.
   Du siehst alle Antworten in der Reihenfolge der Abgabe, mit „nach Hinweis 2“ usw. Tippe die richtigen an (oder Taste 1–9) und klicke dann **Auflösen – Punkte vergeben**.

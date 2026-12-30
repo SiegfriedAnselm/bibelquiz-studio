@@ -92,7 +92,9 @@ export function stageKey(game, selected = null, phone = null) {
     current, game.timer, game.kids, game.played, game.teams, selected, game.turnTeamId, game.flash,
     game.showScores ? teamScores(game) : null, game.finale, game.finale ? teamScores(game) : null, game.intro,
     Boolean(game.pause), game.pause ? teamScores(game) : null,
-    game.phones, game.phones && game.phonePick, game.showJoin, game.phones ? phone : null,
+    game.phones, game.phones && game.phonePick, game.showJoin,
+    // Verbundene Handys stehen nur auf Brett, Pause, Intro und QR-Code: Bei offener Frage soll ein gesperrtes Handy nichts neu zeichnen
+    game.phones && !game.current ? phone : null,
     game.current ? game.extraHints?.[game.current.qid] : null,
     awards,
   ]);
@@ -1137,12 +1139,12 @@ function blitzRecap(quiz, q, b) {
  */
 function renderTimer(timer) {
   const total = Math.max(1, timer.seconds * 1000);
-  const ms = timer.done ? 0 : (timer.endsAt ? Math.min(total, Math.max(0, timer.endsAt - Date.now())) : total);
+  const ms = timer.done ? 0 : timer.paused ? Math.min(total, timer.left) : (timer.endsAt ? Math.min(total, Math.max(0, timer.endsAt - Date.now())) : total);
   const left = Math.ceil(ms / 1000);
-  return h('div', { class: `timer-strip${timer.done ? ' done' : ''}` },
+  return h('div', { class: `timer-strip${timer.done ? ' done' : ''}${timer.paused ? ' paused' : ''}` },
     // Negative Verzögerung: nach jedem Neuzeichnen läuft der Balken an der richtigen Stelle weiter
     h('div', { class: 'timer-track' }, h('i', { style: { '--total': `${total}ms`, '--gone': `${ms - total}ms` } })),
-    h('span', { class: `countdown${left <= 5 ? ' low' : ''}`, 'data-ends-at': timer.endsAt }, String(left)),
+    h('span', { class: `countdown${left <= 5 ? ' low' : ''}`, 'data-ends-at': timer.paused ? null : timer.endsAt }, String(left)),
   );
 }
 

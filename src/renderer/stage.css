@@ -115,7 +115,8 @@ button.cell.played:disabled { opacity: 1; }
 .q-image img { max-height: 45cqh; max-width: 70cqw; border-radius: 1cqh; box-shadow: 0 1cqh 4cqh rgb(0 0 0 / 0.5); }
 
 /* Emoji-Reihe */
-.emoji-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqh 3cqw; max-width: 90cqw; min-height: 18cqh; }
+.emoji-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqh 3cqw; max-width: 90cqw; min-height: 18cqh;
+  flex-shrink: 0; } /* sonst schrumpft die Reihe und die zweite Zeile liegt unter der Antwort */
 .emoji { font-size: calc(16cqh * var(--fs, 1)); line-height: 1.1; }
 .phase-answer .emoji { font-size: calc(9cqh * var(--fs, 1)); }
 /* Auflösung mit Erklärung: Emoji oben, darunter in kleiner Schrift, wofür es steht */
@@ -247,6 +248,7 @@ button.cell.played:disabled { opacity: 1; }
 .timer-strip .countdown { min-width: 6cqw; text-align: right; font-size: 6cqh; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .timer-strip .low { color: #ff4d4d; }
 .timer-strip:has(.low) .timer-track i { background: #ff4d4d; }
+.timer-strip.paused .timer-track i { animation-play-state: paused; }
 .timer-strip.done .timer-track { background: rgb(255 77 77 / 0.45); }
 .timer-strip.done .countdown { animation: pulse 0.8s infinite; }
 
