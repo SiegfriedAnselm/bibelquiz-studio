@@ -2156,4 +2156,17 @@ export default [
   std('namen', 'koenige', 5, 'Wie nannte König Hiram von Tyrus abfällig das Gebiet der 20 galiläischen Städte, die König Salomo ihm gab und die ihm nicht gefielen?', 'Land Kabul', '1. Könige 9,11–13'),
   std('zitate', 'koenige', 4, '„Der den Harnisch anlegt, soll sich nicht rühmen wie der, der ihn hat abgelegt.“', 'König Ahab (König von Israel, an Benhadad von Syrien / Aram)', '1. Könige 20,11', { notes: 'Schlachter: „Wer das Schwert umgürtet, soll sich nicht rühmen wie der, der es ablegt!“' }),
   std('tiere', 'koenige', 4, 'Welche wilden Tiere sandte Gott unter die fremden Völker, die der König von Assyrien nach der Wegführung Israels in Samaria angesiedelt hatte?', 'Löwen (die viele der neuen Bewohner in Samaria töteten)', '2. Könige 17,24–25'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 7: 1. Chronik)
+  std('namen', 'vaeter', 5, 'Wie nannte Ephraim seinen Sohn, der ihm geboren wurde, nachdem Männer aus Gath seine Söhne getötet hatten und Unglück sein Haus traf?', 'Beria', '1. Chronik 7,21–23'),
+  std('ersten', 'koenige', 4, 'Wer stieg bei der Eroberung Jerusalems (Jebus) als Erster hinauf, schlug die Jebusiter und wurde dadurch Davids Feldhauptmann?', 'Joab, der Sohn der Zeruja', '1. Chronik 11,4–6'),
+  std('namen', 'koenige', 4, 'Wie nannte David den Ort, an dem der HERR den Usa (Schlachter: Ussa) schlug, weil er nach der schwankenden Bundeslade griff?', 'Perez-Usa (Schlachter: Perez-Ussa)', '1. Chronik 13,9–11'),
+  std('namen', 'koenige', 5, 'Wie wurde der Ort genannt, an dem David die Philister besiegte und sagte: „Gott hat meine Feinde durch meine Hand zertrennt (durchbrochen), wie sich das Wasser trennt“?', 'Baal-Perazim', '1. Chronik 14,11'),
+  std('verse', 'koenige bibelkunde', 2, '„Danket dem HERRN; denn er ist freundlich, …“', '„und seine Güte währet ewiglich.“', '1. Chronik 16,34', { notes: 'Schlachter: „Dankt dem Herrn, denn er ist gütig, denn seine Gnade währt ewiglich!“' }),
+  est('zahlen', 'koenige', 5, 'Wie viele Talente (Zentner) Silber sandten die Ammoniter nach Davids Konflikt mit Hanun, um aramäische (syrische) Streitwagen und Reiter anzuwerben?', '1.000 Talente (Zentner) Silber', 1000, '1. Chronik 19,6'),
+  est('zahlen', 'koenige', 5, 'Wie viele Leviten ab 30 Jahren wurden unter König David laut 1. Chronik 23,3 gezählt?', '38.000 Leviten', 38000, '1. Chronik 23,3'),
+  est('zahlen', 'koenige', 4, 'In wie viele Dienstabteilungen (Klassen) teilte König David die Priester aus den Nachkommen Eleasars und Ithamars durch das Los ein?', '24 Priesterabteilungen (16 von Eleasar, 8 von Ithamar)', 24, '1. Chronik 24,4–18'),
+  est('zahlen', 'koenige', 5, 'Wie viele im Gesang für den HERRN ausgebildete levitische Sänger und Musiker zählt 1. Chronik 25,7 insgesamt auf (24 Klassen zu je 12)?', '288 Sänger', 288, '1. Chronik 25,7'),
+  est('zahlen', 'koenige', 5, 'Wie viele Mann zählte jede der zwölf Heeresabteilungen König Davids, die jeweils einen Monat im Jahr Dienst taten?', '24.000 Mann je Abteilung', 24000, '1. Chronik 27,1'),
+  std('verse', 'koenige bibelkunde', 3, '„Denn wir sind Fremdlinge und Gäste vor dir wie unsre Väter alle; …“', '„unser Leben auf Erden ist wie ein Schatten, und ist kein Aufhalten.“', '1. Chronik 29,15', { notes: 'Schlachter: „Unser Leben auf Erden ist wie ein Schatten und bleibt nicht bestehen.“' }),
 ];
