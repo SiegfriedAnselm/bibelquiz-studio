@@ -2199,4 +2199,22 @@ export default [
   std('verse', 'schoepfung bibelkunde', 3, '„Er breitet aus die Mitternacht über das Leere und …“', '„hängt die Erde an nichts.“', 'Hiob 26,7', { notes: 'Schlachter: „Er spannt den Norden aus über der Leere und hängt die Erde über dem Nichts auf.“' }),
   std('verse', 'bibelkunde', 2, '„Siehe, die Furcht des HERRN, das ist Weisheit; …“', '„und meiden das Böse, das ist Verstand.“', 'Hiob 28,28', { notes: 'Schlachter: „Siehe, die Furcht des Herrn, das ist Weisheit, und vom Bösen weichen, das ist Einsicht!“' }),
   std('tiere', 'bibelkunde', 4, 'Als Bruder und Gefährte welcher beiden Wüstentiere bezeichnet sich der vereinsamte Hiob in Hiob 30,29?', 'Als Bruder der Schakale und Gefährte (Geselle) der Strauße', 'Hiob 30,29'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 11: Psalmen 2–39)
+  std('verse', 'propheten jesus bibelkunde', 2, '„Du bist mein Sohn, …“', '„heute habe ich dich gezeuget.“', 'Psalm 2,7', { notes: 'Schlachter: „Du bist mein Sohn, heute habe ich dich gezeugt.“' }),
+  std('verse', 'bibelkunde', 2, '„Ich liege und schlafe ganz mit Frieden; …“', '„denn allein du, HERR, hilfst mir, daß ich sicher wohne.“', 'Psalm 4,8', { notes: 'Schlachter (4,9): „Ich werde mich in Frieden niederlegen und schlafen; denn du allein, Herr, läßt mich sicher wohnen.“' }),
+  std('tiere', 'bibelkunde', 3, 'Wie welches Tier raten die Menschen David in Psalm 11,1 auf die Berge zu fliehen, worauf er entgegnet: „Ich traue auf den HERRN“?', 'Wie ein Vogel', 'Psalm 11,1'),
+  est('zahlen', 'bibelkunde', 4, 'Wie oft ist das geschmolzene Silber im irdenen Tiegel geläutert, mit dem Psalm 12,6 (Schlachter 12,7) die reinen Worte des HERRN vergleicht?', '7-mal (siebenmal)', 7, 'Psalm 12,6'),
+  std('verse', 'bibelkunde', 2, '„Die Toren sprechen in ihrem Herzen: …“', '„Es ist kein Gott.“', 'Psalm 14,1', { notes: 'Schlachter: „Der Narr spricht in seinem Herzen: ‚Es gibt keinen Gott!‘“' }),
+  std('verse', 'bibelkunde', 3, '„Du tust mir kund den Weg zum Leben; …“', '„vor dir ist Freude die Fülle und liebliches Wesen zu deiner Rechten ewiglich.“', 'Psalm 16,11', { notes: 'Schlachter: „Du wirst mir den Weg des Lebens zeigen; vor deinem Angesicht sind Freuden in Fülle, liebliches Wesen zu deiner Rechten ewiglich!“' }),
+  std('verse', 'bibelkunde', 2, '„Behüte mich wie einen Augapfel im Auge, …“', '„beschirme mich unter dem Schatten deiner Flügel.“', 'Psalm 17,8'),
+  std('verse', 'bibelkunde', 2, '„Denn mit dir kann ich Kriegsvolk zerschlagen und …“', '„mit meinem Gott über die Mauer springen.“', 'Psalm 18,29', { notes: 'Schlachter (18,30): „denn mit dir kann ich gegen Kriegsvolk anrennen, und mit meinem Gott über die Mauer springen.“' }),
+  std('essen', 'bibelkunde', 3, 'Süßer als welche süße Speise sind laut Psalm 19,10 (Schlachter 19,11) die Rechte (Bestimmungen) des HERRN?', 'Süßer als Honig und Honigseim', 'Psalm 19,10'),
+  std('verse', 'bibelkunde', 3, '„Jene verlassen sich auf Wagen und Rosse; …“', '„wir aber denken an den Namen des HERRN, unsers Gottes.“', 'Psalm 20,7', { notes: 'Schlachter (20,8): „Jene rühmen sich der Wagen und diese der Rosse; wir aber des Namens des Herrn, unseres Gottes.“' }),
+  std('verse', 'schoepfung bibelkunde', 2, '„Die Erde ist des HERRN und was darinnen ist, …“', '„der Erdboden und was darauf wohnt.“', 'Psalm 24,1', { notes: 'Schlachter: „Dem Herrn gehört die Erde und was sie erfüllt, der Erdkreis und seine Bewohner.“' }),
+  std('orte', 'schoepfung bibelkunde', 4, 'Welches Gebirge und welche Wüste werden in Psalm 29,5–8 von der mächtigen Stimme des HERRN erschüttert?', 'Der Libanon (samt Sirjon) und die Wüste Kades (Schlachter: Kadesch)', 'Psalm 29,5–8'),
+  std('tiere', 'bibelkunde', 3, 'Wie welche beiden unverständigen Tiere, die man mit Zaum und Gebiss lenken muss, sollen die Menschen laut Psalm 32,9 nicht sein?', 'Wie Rosse und Maultiere', 'Psalm 32,9'),
+  est('zahlen', 'bibelkunde', 4, 'Wie viele Saiten hat die Harfe (Luther: der Psalter), auf der man laut Psalm 33,2 dem HERRN lobsingen soll?', '10 Saiten', 10, 'Psalm 33,2'),
+  std('verse', 'bibelkunde', 2, '„Schmecket und sehet, wie freundlich der HERR ist. …“', '„Wohl dem, der auf ihn traut!“', 'Psalm 34,8', { notes: 'Schlachter (34,9): „Schmeckt und seht, wie freundlich der Herr ist; wohl dem, der auf ihn traut!“' }),
+  std('verse', 'bibelkunde', 2, '„Denn bei dir ist die Quelle des Lebens, …“', '„und in deinem Licht sehen wir das Licht.“', 'Psalm 36,9', { notes: 'Schlachter (36,10): „Denn bei dir ist die Quelle des Lebens, in deinem Licht schauen wir das Licht.“' }),
 ];
