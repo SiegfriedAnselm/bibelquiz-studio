@@ -1331,4 +1331,23 @@ export default [
   std('bibelkunde', 2, 'Auf wen soll man sich laut Psalm 146,3 nicht verlassen, weil sie sterbliche Menschen sind und nicht helfen (retten) können?', 'Auf Fürsten', 'Psalm 146,3'),
   std('schoepfung bibelkunde', 2, 'Welche Himmelskörper ruft Psalm 148,3 ausdrücklich zum Lob des HERRN auf?', 'Sonne, Mond und alle leuchtenden Sterne', 'Psalm 148,3'),
   std('bibelkunde', 3, 'Worüber sollen sich Israel und die Kinder Zions laut Psalm 149,2 freuen und jubeln?', 'Über ihren Schöpfer und ihren König', 'Psalm 149,2'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 15: Sprüche komplett)
+  std('bibelkunde', 2, 'Wie wonach soll man laut Sprüche 2,4–5 nach Weisheit suchen und forschen, um die Furcht des HERRN zu verstehen?', 'Wie nach Silber und nach Schätzen', 'Sprüche 2,4–5'),
+  std('bibelkunde', 2, 'Was rät Sprüche 4,6 im Umgang mit der Weisheit, damit sie einen bewahrt und behütet?', 'Man soll sie nicht verlassen und sie lieben', 'Sprüche 4,6'),
+  std('bibelkunde', 3, 'Womit vergleicht Sprüche 5,4 das bittere Ende, das auf die zunächst honigsüßen Worte einer Verführerin folgt?', 'Bitter wie Wermut und scharf wie ein zweischneidiges Schwert', 'Sprüche 5,4'),
+  std('bibelkunde', 2, 'Wie welchen empfindlichen Teil des Körpers soll man laut Sprüche 7,2 das Gesetz (die Lehre) bewahren?', 'Wie seinen Augapfel', 'Sprüche 7,2'),
+  std('bibelkunde', 3, 'Was lieben laut dem Schlussvers von Sprüche 8 (8,36) alle, welche die Weisheit hassen?', 'Den Tod', 'Sprüche 8,36'),
+  std('frauen bibelkunde', 2, 'Als was bezeichnet Sprüche 12,4 eine tugendhafte (tugendsame) Frau für ihren Mann?', 'Als eine Krone ihres Mannes', 'Sprüche 12,4'),
+  std('bibelkunde', 2, 'Was bewahrt laut Sprüche 13,3 derjenige, der auf seinen Mund achtgibt (seinen Mund bewahrt)?', 'Sein Leben (seine Seele)', 'Sprüche 13,3'),
+  std('bibelkunde', 2, 'Wodurch wird laut dem Schlussvers von Sprüche 17 (17,28) sogar ein Narr für weise und verständig gehalten?', 'Wenn er schweigt (seine Lippen verschließt)', 'Sprüche 17,28'),
+  std('bibelkunde', 2, 'Wen gibt es laut dem Schlussvers von Sprüche 18 (18,24), der noch fester beisteht (anhänglicher ist) als ein Bruder?', 'Einen treuen Freund', 'Sprüche 18,24'),
+  std('bibelkunde', 3, 'Was macht laut Sprüche 19,4 viele Freunde, während der Arme sogar von seinem Freund verlassen wird?', 'Reichtum (Gut)', 'Sprüche 19,4'),
+  std('bibelkunde', 2, 'Wodurch wird laut Sprüche 24,3 ein Haus gebaut und wodurch wird es erhalten (fest gegründet)?', 'Durch Weisheit und durch Verstand (Einsicht)', 'Sprüche 24,3'),
+  choice('koenige bibelkunde', 'Die Männer welches Königs von Juda haben laut Sprüche 25,1 weitere Sprüche Salomos zusammengetragen?',
+    ['Die Männer Hiskias', 'Die Männer Josias', 'Die Männer Josaphats', 'Die Männer Rehabeams'],
+    'Die Männer Hiskias, des Königs von Juda.', 'Sprüche 25,1'),
+  std('bibelkunde', 3, 'Womit vergleicht Sprüche 26,1 die Unpassendheit von Ehre für einen Narren?', 'Mit Schnee im Sommer und Regen in der Ernte', 'Sprüche 26,1'),
+  std('bibelkunde', 3, 'Wie verhält sich laut Sprüche 28,1 der Gottlose, selbst wenn ihn niemand jagt, und wie ist dagegen der Gerechte?', 'Der Gottlose flieht, der Gerechte aber ist getrost (furchtlos) wie ein junger Löwe', 'Sprüche 28,1'),
+  std('bibelkunde', 3, 'Wann freut sich das Volk laut Sprüche 29,2, und wann seufzt es?', 'Es freut sich, wenn es viele Gerechte gibt, und es seufzt, wenn ein Gottloser herrscht', 'Sprüche 29,2'),
 ];

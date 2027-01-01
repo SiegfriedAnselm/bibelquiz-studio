@@ -2260,4 +2260,18 @@ export default [
   std('verse', 'bibelkunde', 2, '„Gnädig und barmherzig ist der HERR, …“', '„geduldig und von großer Güte.“', 'Psalm 145,8'),
   std('tiere', 'schoepfung bibelkunde', 3, 'Welchen jungen Vögeln gibt Gott laut Psalm 147,9 ihr Futter, wenn sie zu ihm rufen (schreien)?', 'Den jungen Raben', 'Psalm 147,9'),
   std('verse', 'bibelkunde', 1, '„Alles, was Odem hat, …“ (Schlussvers des gesamten Psalters)', '„lobe den HERRN! Halleluja!“', 'Psalm 150,6'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 15: Sprüche komplett)
+  est('zahlen', 'bibelkunde', 3, 'Wie viele Säulen hat die Weisheit laut Sprüche 9,1 für ihr Haus ausgehauen?', '7 Säulen', 7, 'Sprüche 9,1'),
+  std('verse', 'bibelkunde', 2, '„Ein weiser Sohn ist seines Vaters Freude; …“', '„aber ein törichter Sohn ist seiner Mutter Grämen.“', 'Sprüche 10,1', { notes: 'Schlachter: „Ein weiser Sohn macht seinem Vater Freude, aber ein törichter Sohn ist der Kummer seiner Mutter.“' }),
+  std('verse', 'bibelkunde', 3, '„Falsche Waage ist dem HERRN ein Greuel; …“', '„aber völliges Gewicht ist sein Wohlgefallen.“', 'Sprüche 11,1', { notes: 'Schlachter: „Falsche Waage ist dem Herrn ein Greuel, aber volles Gewicht gefällt ihm wohl.“' }),
+  std('tiere', 'bibelkunde', 3, 'Welches Nutztier sorgt laut Sprüche 14,4 zwar dafür, dass die Krippe nicht sauber bleibt, verschafft aber durch seine Kraft großen Gewinn (viel Einkommen)?', 'Der Ochse (Rinder)', 'Sprüche 14,4'),
+  std('verse', 'bibelkunde', 2, '„Eine linde Antwort stillt den Zorn; …“', '„aber ein hartes Wort richtet Grimm an.“', 'Sprüche 15,1', { notes: 'Schlachter: „Eine sanfte Antwort wendet den Grimm ab, ein verletzendes Wort aber reizt zum Zorn.“' }),
+  std('tiere', 'koenige bibelkunde', 3, 'Mit dem Brüllen welches Tieres vergleicht Sprüche 20,2 den Schrecken (Zorn) eines Königs?', 'Eines Löwen (jungen Löwen)', 'Sprüche 20,2'),
+  std('verse', 'bibelkunde', 2, '„Rosse werden zum Streittage bereitet; …“', '„aber der Sieg kommt vom HERRN.“', 'Sprüche 21,31', { notes: 'Schlachter: „Das Roß ist gerüstet auf den Tag der Schlacht, aber der Sieg kommt von dem Herrn.“' }),
+  std('verse', 'bibelkunde', 2, '„Ein guter Ruf ist köstlicher denn großer Reichtum, …“', '„und Gunst besser denn Silber und Gold.“', 'Sprüche 22,1', { notes: 'Schlachter: „Ein guter Name ist wertvoller als großer Reichtum, und Freundlichkeit ist besser als Silber und Gold.“' }),
+  std('tiere', 'bibelkunde', 3, 'Wie welcher Vogel macht sich laut Sprüche 23,4–5 der Reichtum Flügel und fliegt davon zum Himmel?', 'Wie ein Adler', 'Sprüche 23,4–5'),
+  std('verse', 'bibelkunde', 2, '„Laß dich einen andern loben, und nicht deinen Mund, …“', '„einen Fremden, und nicht deine eigenen Lippen.“', 'Sprüche 27,2', { notes: 'Schlachter: „Ein anderer soll dich rühmen, nicht dein eigener Mund, ein Fremder und nicht deine eigenen Lippen!“' }),
+  std('namen', 'bibelkunde', 4, 'Wie heißt der Sohn Jakes, von dem laut Sprüche 30,1 die Worte und Zahlensprüche in diesem Kapitel stammen?', 'Agur', 'Sprüche 30,1'),
+  std('namen', 'koenige bibelkunde', 4, 'Wie heißt der König, der in Sprüche 31,1 die Lehren weitergibt, die ihn seine Mutter lehrte?', 'Lamuel (Schlachter: Lemuel)', 'Sprüche 31,1'),
 ];
