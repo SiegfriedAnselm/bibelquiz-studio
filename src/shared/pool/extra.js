@@ -1350,4 +1350,20 @@ export default [
   std('bibelkunde', 3, 'Womit vergleicht Sprüche 26,1 die Unpassendheit von Ehre für einen Narren?', 'Mit Schnee im Sommer und Regen in der Ernte', 'Sprüche 26,1'),
   std('bibelkunde', 3, 'Wie verhält sich laut Sprüche 28,1 der Gottlose, selbst wenn ihn niemand jagt, und wie ist dagegen der Gerechte?', 'Der Gottlose flieht, der Gerechte aber ist getrost (furchtlos) wie ein junger Löwe', 'Sprüche 28,1'),
   std('bibelkunde', 3, 'Wann freut sich das Volk laut Sprüche 29,2, und wann seufzt es?', 'Es freut sich, wenn es viele Gerechte gibt, und es seufzt, wenn ein Gottloser herrscht', 'Sprüche 29,2'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 16: Prediger 1–12 & Hohelied 1–8)
+  std('schoepfung bibelkunde', 3, 'Welches Naturphänomen beschreibt der Prediger in Prediger 1,7 als Bild für den unaufhörlichen Kreislauf unter der Sonne?', 'Alle Flüsse (Wasser) laufen ins Meer, doch das Meer wird nicht voll', 'Prediger 1,7'),
+  std('bibelkunde', 3, 'Was gibt Gott laut dem Schlussvers von Prediger 2 (2,26) dem Menschen, der ihm gefällt?', 'Weisheit, Vernunft (Erkenntnis) und Freude', 'Prediger 2,26'),
+  std('bibelkunde', 2, 'Was ist laut Prediger 4,6 besser als beide Fäuste voll Mühe (Mühsal) und Haschen nach Wind?', 'Eine Handvoll Ruhe', 'Prediger 4,6'),
+  std('bibelkunde', 2, 'Mit welcher Begründung mahnt Prediger 5,1, vor Gott nicht viele Worte zu machen?', 'Denn Gott ist im Himmel und der Mensch auf der Erde', 'Prediger 5,1'),
+  std('bibelkunde', 3, 'Womit vergleicht Prediger 7,6 das Lachen der Narren?', 'Mit dem Krachen (Knistern) von Dornen unter dem Topf', 'Prediger 7,6'),
+  std('bibelkunde', 3, 'Über welchen Tag hat laut Prediger 8,8 kein Mensch Macht?', 'Über den Tag des Todes', 'Prediger 8,8'),
+  std('schoepfung bibelkunde', 2, 'Wohin kehren laut Prediger 12,7 beim Tod des Menschen der Staub und der Geist jeweils zurück?', 'Der Staub zur Erde und der Geist zu Gott, der ihn gegeben hat', 'Prediger 12,7'),
+  std('bibelkunde', 3, 'Aus welchen beiden edlen Holzarten bestehen laut Hohelied 1,17 die Balken und das Getäfel des Hauses?', 'Aus Zedern und Zypressen', 'Hohelied 1,17'),
+  std('bibelkunde', 3, 'Mit welchem Obstbaum unter den Bäumen des Waldes vergleicht die Braut in Hohelied 2,3 ihren Geliebten (Freund)?', 'Mit einem Apfelbaum', 'Hohelied 2,3'),
+  std('bibelkunde', 3, 'Mit welchem berühmten Satz beginnt in Hohelied 5,2 die nächtliche Szene, in der der Geliebte an die Tür klopft?', '„Ich schlafe, aber mein Herz wacht.“', 'Hohelied 5,2'),
+  std('koenige bibelkunde', 4, 'Mit welchen beiden Städten vergleicht der Bräutigam in Hohelied 6,4 die Schönheit seiner Freundin?', 'Mit Thirza (Schlachter: Tirza) und Jerusalem', 'Hohelied 6,4'),
+  choice('bibelkunde', 'Womit vergleicht Hohelied 8,6 die Stärke der Liebe?',
+    ['Sie ist stark wie der Tod', 'Sie ist stark wie ein Löwe', 'Sie ist stark wie ein Felsen', 'Sie ist stark wie die Sonne'],
+    'Sie ist stark wie der Tod – selbst viele Wasser können sie nicht auslöschen.', 'Hohelied 8,6–7'),
 ];

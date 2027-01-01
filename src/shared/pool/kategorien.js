@@ -2274,4 +2274,14 @@ export default [
   std('verse', 'bibelkunde', 2, '„Laß dich einen andern loben, und nicht deinen Mund, …“', '„einen Fremden, und nicht deine eigenen Lippen.“', 'Sprüche 27,2', { notes: 'Schlachter: „Ein anderer soll dich rühmen, nicht dein eigener Mund, ein Fremder und nicht deine eigenen Lippen!“' }),
   std('namen', 'bibelkunde', 4, 'Wie heißt der Sohn Jakes, von dem laut Sprüche 30,1 die Worte und Zahlensprüche in diesem Kapitel stammen?', 'Agur', 'Sprüche 30,1'),
   std('namen', 'koenige bibelkunde', 4, 'Wie heißt der König, der in Sprüche 31,1 die Lehren weitergibt, die ihn seine Mutter lehrte?', 'Lamuel (Schlachter: Lemuel)', 'Sprüche 31,1'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 16: Prediger 1–12 & Hohelied 1–8)
+  std('verse', 'bibelkunde', 1, '„Ein jegliches hat seine Zeit, …“', '„und alles Vornehmen unter dem Himmel hat seine Stunde.“', 'Prediger 3,1', { notes: 'Schlachter: „Alles hat seine bestimmte Stunde, und jedes Vorhaben unter dem Himmel hat seine Zeit.“' }),
+  est('zahlen', 'bibelkunde', 4, 'Wie viele Jahre könnte ein Mensch laut dem Gedankenexperiment in Prediger 6,6 leben, ohne Gutes zu genießen, und käme am Ende doch an denselben Ort?', '2000 Jahre', 2000, 'Prediger 6,6'),
+  std('tiere', 'bibelkunde', 3, 'Welches lebendige Tier ist laut dem Sprichwort in Prediger 9,4 besser daran als ein toter Löwe?', 'Ein lebendiger Hund', 'Prediger 9,4'),
+  std('tiere', 'bibelkunde', 3, 'Welche kleinen Insekten verderben laut Prediger 10,1 gute Salbe (Salböl), so wie ein wenig Torheit Weisheit und Ehre verdirbt?', 'Fliegen (tote bzw. schädliche Fliegen)', 'Prediger 10,1'),
+  std('verse', 'bibelkunde', 3, '„Wer auf den Wind achtet, der sät nicht; …“', '„und wer auf die Wolken sieht, der erntet nicht.“', 'Prediger 11,4'),
+  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Helden (Starke) Israels umgeben laut Hohelied 3,7 mit Schwertern bewaffnet Salomos Sänfte (Bett)?', '60 Helden (Starke)', 60, 'Hohelied 3,7'),
+  est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Schilde hängen laut Hohelied 4,4 am Turm Davids?', '1000 Schilde', 1000, 'Hohelied 4,4'),
+  std('frauenraten', 'frauen bibelkunde', 3, 'Wie wird die geliebte Braut im Hohelied (7,1) namentlich angeredet?', 'Sulamith (Schlachter: Sulamit)', 'Hohelied 7,1'),
 ];
