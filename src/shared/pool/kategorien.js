@@ -2177,4 +2177,12 @@ export default [
   est('zahlen', 'koenige', 5, 'Wie viele Frauen und Nebenfrauen hatte König Rehabeam von Juda insgesamt laut 2. Chronik 11,21 (18 Frauen und 60 Nebenfrauen)?', '78 Frauen (18 Frauen und 60 Nebenfrauen)', 78, '2. Chronik 11,21'),
   std('verse', 'koenige bibelkunde', 3, '„Der HERR ist mit euch, weil ihr mit ihm seid; und wenn ihr ihn sucht, …“', '„wird er sich von euch finden lassen.“', '2. Chronik 15,2', { notes: 'Schlachter: „Der Herr ist mit euch, wenn ihr mit ihm seid; und wenn ihr ihn sucht, so wird er sich von euch finden lassen.“' }),
   est('zahlen', 'koenige', 5, 'Wie alt wurde der treue Priester Jojada, sodass man ihn zur Ehre bei den Königen in der Stadt Davids begrub?', '130 Jahre alt', 130, '2. Chronik 24,15–16'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 9: Esra, Nehemia, Esther)
+  est('zahlen', 'koenige', 5, 'Wie viele goldene und silberne Tempelgeräte insgesamt gab der Perserkönig Kores (Schlachter: Kyrus) dem Fürsten Sesbazar für die Rückkehr nach Jerusalem mit?', '5.400 Geräte', 5400, 'Esra 1,7–11'),
+  std('tiere', 'koenige', 4, 'Mit welchem Tier spottete der Ammoniter Tobia (Schlachter: Tobija) über den Mauerbau der Juden in Jerusalem?', 'Mit einem Fuchs („wenn Füchse hinaufzögen, die zerrissen wohl ihre steinerne Mauer“)', 'Nehemia 3,35'),
+  est('zahlen', 'koenige', 4, 'Wie viele Jahre lang war Nehemia Statthalter (Landpfleger) in Juda, ohne die ihm zustehende Statthalter-Kost vom Volk zu beanspruchen?', '12 Jahre (vom 20. bis zum 32. Jahr des Königs Artasasta)', 12, 'Nehemia 5,14'),
+  std('verse', 'koenige bibelkunde', 2, '„Und bekümmert euch nicht; denn …“', '„die Freude am HERRN ist eure Stärke.“', 'Nehemia 8,10'),
+  est('zahlen', 'frauen koenige', 5, 'Wie viele Talente (Zentner) Silber bot Haman König Ahasveros an, um den Befehl zur Vernichtung aller Juden im Perserreich zu erwirken?', '10.000 Talente (Zentner) Silber', 10000, 'Esther 3,9'),
+  std('namen', 'frauen bibelkunde', 3, 'Nach welchem Wort („Los“) erhielten die zwei jährlichen Freudentage der Juden im Monat Adar ihren Namen?', 'Purim (nach „Pur“, dem Los, das Haman geworfen hatte)', 'Esther 9,26'),
 ];
