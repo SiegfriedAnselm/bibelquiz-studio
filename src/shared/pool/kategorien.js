@@ -2344,4 +2344,20 @@ export default [
     'Sie lag im Norden am großen Strom Euphrat.',
   ], 'Karchemis (Schlachter: Karkemisch)', 'Jeremia 46,2')),
   std('tiere', 'propheten bibelkunde', 4, 'Mit welchem Wüstenvogel vergleicht Klagelieder 4,3 die unbarmherzig gewordene Tochter Zion – im Gegensatz selbst zu den Schakalen, die ihre Jungen säugen?', 'Mit einem Strauß (in der Wüste)', 'Klagelieder 4,3'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 21–22: Hesekiel 2–48 & Daniel 9, 11, 12)
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Männer sah Hesekiel in Hesekiel 11,1 am Osttor des Tempels stehen, darunter die Fürsten Jaasanja und Pelatja?', '25 Männer', 25, 'Hesekiel 11,1'),
+  std('tiere', 'propheten bibelkunde', 3, 'Welche beiden großen Vögel stehen im Zentrum des Rätsels und Gleichnisses in Hesekiel 17,2–7 über die Zeder vom Libanon und den Weinstock?', 'Zwei große Adler', 'Hesekiel 17,2–7'),
+  std('verse', 'propheten bibelkunde', 2, '„Denn ich habe keinen Gefallen am Tode des Sterbenden, spricht der HERR HERR. …“', '„Darum bekehrt euch, so werdet ihr leben.“', 'Hesekiel 18,32', { notes: 'Schlachter: „Denn ich habe kein Gefallen am Tod dessen, der sterben muß, spricht Gott, der Herr. So kehrt denn um, und ihr sollt leben!“' }),
+  std('tiere', 'propheten bibelkunde', 3, 'Mit welchem Raubtier vergleicht Hesekiel 19,2–6 die Mutter und die beiden gefangenen Fürsten Israels in seinem Klagelied?', 'Mit einer Löwin und ihren jungen Löwen', 'Hesekiel 19,2–6'),
+  kids(reveal('orte', 'propheten bibelkunde', 2, 'Welches Gebirge ist gesucht?', [
+    'Gegen dieses Gebirge muss Hesekiel in Hesekiel 35,2–3 weissagen.',
+    'Es war das Kernland des Volkes Edom (der Nachkommen Esaus).',
+    'Wegen seiner ewigen Feindschaft gegen Israel sollte es zur Wüste werden.',
+  ], 'Gebirge Seir', 'Hesekiel 35,2–15')),
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Ellen lang war die Messrute, mit der der Mann in Hesekiels Tempelvision (Hesekiel 40,5) das neue Heiligtum ausmaß?', '6 Ellen', 6, 'Hesekiel 40,5'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Ellen betrug die Breite des quadratischen Allerheiligsten im neuen Tempel aus Hesekiel 41,4?', '20 Ellen', 20, 'Hesekiel 41,4'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Ruten lang war jede der vier Seiten der quadratischen Mauer um den Tempelbezirk in Hesekiel 42,20?', '500 Ruten', 500, 'Hesekiel 42,20'),
+  est('zahlen', 'propheten bibelkunde', 3, 'Auf wie viele Jahre Verwüstung Jerusalems achtete Daniel laut Daniel 9,2 in den Schriften des Propheten Jeremia?', '70 Jahre Verwüstung', 70, 'Daniel 9,2'),
+  est('zahlen', 'propheten bibelkunde', 3, 'In wie viele Teile („Winde des Himmels“) sollte laut Daniel 11,4 das Reich des mächtigen Königs zerbrechen, ohne an seine Nachkommen zu fallen?', 'In 4 Teile (vier Winde)', 4, 'Daniel 11,4'),
 ];
