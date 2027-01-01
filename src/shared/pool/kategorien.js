@@ -2112,4 +2112,14 @@ export default [
   std('essen', 'mose', 4, 'Ab dem wievielten Jahr durften die Israeliten im verheißenen Land die Früchte neu gepflanzter Obstbäume essen?', 'Ab dem fünften Jahr (drei Jahre unbeschnitten, im vierten Jahr dem HERRN heilig)', '3. Mose 19,23–25'),
   std('tiere', 'mose', 4, 'Wie viele Tage musste ein neugeborenes Rind, Lamm oder eine Ziege bei seiner Mutter bleiben, ehe es geopfert werden durfte?', 'Sieben Tage (ab dem achten Tag durfte es geopfert werden)', '3. Mose 22,27'),
   est('zahlen', 'mose bibelkunde', 3, 'Wie viele Tage zählten die Israeliten vom Tag nach dem Sabbat der Webegarbe bis zum Wochenfest (Pfingsten)?', '50 Tage (sieben volle Wochen)', 50, '3. Mose 23,15–16'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 3: 4. Mose)
+  std('ersten', 'mose', 4, 'Welcher Stamm Israels lagerte östlich der Stiftshütte und musste beim Aufbruch des Heeres als Erster vorneanziehen?', 'Juda', '4. Mose 2,3.9'),
+  std('zitate', 'mose', 4, '„HERR, stehe auf! laß deine Feinde zerstreut und die dich hassen, flüchtig werden vor dir!“', 'Mose (wenn die Bundeslade aufbrach)', '4. Mose 10,35'),
+  std('tiere', 'mose', 4, 'Welche Farbe musste die makellose junge Kuh haben, deren Asche laut 4. Mose 19 für das Reinigungswasser verwendet wurde?', 'Rot (rötlich)', '4. Mose 19,2.9'),
+  std('verse', 'mose bibelkunde', 3, '„Gott ist nicht ein Mensch, daß er lüge, …“', '„noch ein Menschenkind, daß ihn etwas gereue.“', '4. Mose 23,19'),
+  std('zitate', 'mose propheten', 3, '„Es wird ein Stern aus Jakob aufgehen und ein Zepter aus Israel aufkommen …“', 'Bileam', '4. Mose 24,15–17', { notes: 'Schlachter: „Ein Stern tritt hervor aus Jakob, und ein Zepter erhebt sich aus Israel.“' }),
+  est('zahlen', 'mose', 4, 'Wie viele Menschen starben in Sittim an der Plage wegen Baal-Peor, bevor Pinehas sie abwehrte?', '24.000', 24000, '4. Mose 25,9'),
+  est('zahlen', 'mose', 5, 'Wie viele junge Stiere (Farren) wurden am ersten Tag des Laubhüttenfestes geopfert, bevor die Zahl jeden Tag um einen abnahm?', '13 junge Stiere (am 7. Tag noch 7)', 13, '4. Mose 29,12–13'),
+  est('zahlen', 'mose', 4, 'Wie viele Städte insgesamt erhielten die Leviten laut 4. Mose 35,7 in Israel (einschließlich der sechs Zufluchtsstädte)?', '48 Städte', 48, '4. Mose 35,6–7'),
 ];
