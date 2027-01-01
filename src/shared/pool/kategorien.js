@@ -2284,4 +2284,14 @@ export default [
   est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Helden (Starke) Israels umgeben laut Hohelied 3,7 mit Schwertern bewaffnet Salomos Sänfte (Bett)?', '60 Helden (Starke)', 60, 'Hohelied 3,7'),
   est('zahlen', 'koenige bibelkunde', 4, 'Wie viele Schilde hängen laut Hohelied 4,4 am Turm Davids?', '1000 Schilde', 1000, 'Hohelied 4,4'),
   std('frauenraten', 'frauen bibelkunde', 3, 'Wie wird die geliebte Braut im Hohelied (7,1) namentlich angeredet?', 'Sulamith (Schlachter: Sulamit)', 'Hohelied 7,1'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 17: Jesaja 2–34)
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Frauen werden laut Jesaja 4,1 nach dem Kriegsgericht einen einzigen Mann ergreifen, um seinen Namen tragen zu dürfen?', '7 Frauen', 7, 'Jesaja 4,1'),
+  std('verse', 'propheten bibelkunde', 2, '„Ihr werdet mit Freuden Wasser schöpfen …“', '„aus den Heilsbrunnen.“', 'Jesaja 12,3', { notes: 'Schlachter: „Und ihr werdet mit Freuden Wasser schöpfen aus den Quellen des Heils.“' }),
+  std('orte', 'propheten bibelkunde', 4, 'Über welches Nachbarvolk Israels östlich des Toten Meeres spricht Jesaja in Jesaja 15,1 eine Last über die Städte Ar und Kir aus?', 'Moab', 'Jesaja 15,1'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Innerhalb wie vieler Jahre („wie eines Tagelöhners Jahre“) soll laut Jesaja 16,14 die Herrlichkeit Moabs gering werden?', 'In 3 Jahren', 3, 'Jesaja 16,14'),
+  std('orte', 'propheten bibelkunde', 3, 'Über welche berühmte phönizische Handels- und Hafenstadt, „deren Kaufleute Fürsten sind“, spricht Jesaja 23,1–8 das Gericht aus?', 'Tyrus', 'Jesaja 23,1–8'),
+  std('verse', 'propheten ostern bibelkunde', 2, '„Er wird den Tod verschlingen ewiglich; …“', '„und der HERR HERR wird die Tränen von allen Angesichtern abwischen.“', 'Jesaja 25,8', { notes: 'Schlachter: „Er wird den Tod auf ewig verschlingen. Und Gott, der Herr, wird die Tränen abwischen von jedem Angesicht.“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Verlasset euch auf den HERRN ewiglich; …“', '„denn Gott der HERR ist ein Fels ewiglich.“', 'Jesaja 26,4', { notes: 'Schlachter: „Vertraut auf den Herrn allezeit, denn Jah, der Herr, ist ein Fels der Ewigkeiten!“' }),
+  std('verse', 'propheten bibelkunde', 3, '„denn sein Rat ist wunderbar, …“ (Schlussvers von Jesaja 28 über den HERRN der Heerscharen)', '„und er führt es herrlich hinaus.“', 'Jesaja 28,29'),
 ];
