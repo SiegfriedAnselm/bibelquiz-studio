@@ -38,6 +38,8 @@ Bitte abhaken und Auffälliges notieren, am besten mit Foto oder Screenshot.
    - [ ] *Schätzen* hat keine Wissensfragen (kein Methusalah, kein Psalm 119), *Essen und Trinken* und *Zahlen der Bibel* sind gemischt (nicht nur Entweder-Oder). Bei Entweder-Oder mit Zahlen ist die richtige nicht die einzige „krumme“ Zahl.
    - [ ] Die Blitzfelder ⚡ 1–5 haben keine eigenen Fragen; unter Einstellungen steht ein ⚡ Blitz-Stapel mit 120 gemischten Fragen. Keine zwei Kategorien haben fast dieselbe Farbe (z. B. zwei Orangetöne).
    - [ ] Thema *Passion & Ostern* (Vorschlag antippen): Die Themen-Kategorie heißt „Passion & Ostern“ (nicht doppelt).
+   - [ ] Neue Themen (*Psalmen & Weisheit*, *Pfingsten & Heiliger Geist*, *Exil & Rückkehr*, *Endzeit & Offenbarung*, *Jünger & Apostel*, *Erntedank & Natur*, *Gebet & Vertrauen*) stehen zur Auswahl und ergeben je ein volles Quiz.
+   - [ ] Neue Kategorien (z. B. *Wahr oder Mythos?*, *Was war zuerst?*, *Engel & Himmelsboten*) kommen in Querbeet-Quizzen vor. Bei *Lügen, Listen & Verkleidungen*, *Gefängnis & Befreiung* und *Engel & Himmelsboten* gilt am Handy schon die kurze Antwort („Delila“, „Hagar“) als richtig.
    - [ ] **Mit KI:** Haken „Fehlende Fragen von der KI schreiben lassen“, Schlüssel eintragen, Thema *Hirten*, 4 zum Thema, 8 insgesamt:
      Nach etwa einer Minute steht ein volles Quiz da, 4 Kategorien zum Thema; die Meldung nennt die Zahl der KI-Fragen,
      diese sind in den Notizen markiert. Stichprobe: Stimmen Antwort und Bibelstelle?
