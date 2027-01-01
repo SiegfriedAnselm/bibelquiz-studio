@@ -2091,4 +2091,15 @@ export default [
   rec("lieder", 3, "Wo ist der sel’ge Strand", null, null, "GG ERL_YouTube/Alle Lieder Mp3/Wo ist der sel'ge Strand.mp3"),
   rec("lieder", 3, "Zeichen der Zeit", null, null, "GG ERL_YouTube/Alle Lieder Mp3/Zeichen der Zeit.mp3"),
   rec("lieder", 3, "Zünde an dein Feuer", null, null, "GG ERL_YouTube/Alle Lieder Mp3/Zünde an dein Feuer.mp3"),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 1: 1. & 2. Mose)
+  std('zitate', 'vaeter', 2, '„Ich bin Joseph. Lebt mein Vater noch?“', 'Joseph (vor seinen Brüdern in Ägypten)', '1. Mose 45,3'),
+  std('ersten', 'vaeter', 5, 'Wer war der erste namentlich genannte König im Land Edom, noch ehe Israel Könige hatte?', 'Bela, der Sohn Beors', '1. Mose 36,31–32'),
+  std('tiere', 'vaeter', 3, 'Mit welchem Raubtier vergleicht Jakob in seinem Segen seinen jüngsten Sohn Benjamin?', 'Mit einem reißenden Wolf', '1. Mose 49,27'),
+  std('tiere', 'vaeter', 4, 'Mit welchem Tier vergleicht Jakob in seinem Segen seinen Sohn Isaschar (Schlachter: Issaschar)?', 'Mit einem knochigen Esel', '1. Mose 49,14'),
+  std('tiere', 'mose', 4, 'Welches Tier sollte bei der Ankündigung der zehnten Plage bei den Kindern Israel „nicht mucken“ bzw. nicht die Zunge regen?', 'Ein Hund', '2. Mose 11,7'),
+  std('essen', 'mose', 4, 'Wem sollten die Israeliten Fleisch vorwerfen, das auf dem Feld von wilden Tieren zerrissen worden war?', 'Den Hunden', '2. Mose 22,30'),
+  est('zahlen', 'vaeter', 4, 'Wie vielfältig erntete Isaak im Land Gerar in demselben Jahr, als er dort säte?', 'Hundertfältig (100-fach)', 100, '1. Mose 26,12'),
+  est('zahlen', 'vaeter', 4, 'Wie viele Silberlinge schenkte Joseph seinem jüngsten Bruder Benjamin zusätzlich zu fünf Feierkleidern?', '300 Silberlinge', 300, '1. Mose 45,22'),
+  est('zahlen', 'mose', 3, 'Wie viele goldene Lampen fertigte Bezaleel für den goldenen Leuchter der Stiftshütte?', '7 Lampen', 7, '2. Mose 37,23'),
 ];
