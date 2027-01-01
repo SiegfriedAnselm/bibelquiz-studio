@@ -47,6 +47,7 @@ const PRECACHE = [
   'src/shared/midi.js',
   'src/shared/model.js',
   'src/shared/pool/claude.js',
+  'src/shared/pool/erweitert.js',
   'src/shared/pool/emoji-erklaerungen.js',
   'src/shared/pool/extra.js',
   'src/shared/pool/index.js',

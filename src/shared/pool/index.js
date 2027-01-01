@@ -13,6 +13,7 @@ import seed from './seed.js';
 import extra from './extra.js';
 import kategorien from './kategorien.js';
 import claude from './claude.js';
+import erweitert from './erweitert.js';
 import umsortiert from './umsortiert.js';
 import emojiNotes from './emoji-erklaerungen.js';
 
@@ -35,7 +36,7 @@ function polish(e) {
   return out;
 }
 
-export const POOL = [...seed, ...extra, ...kategorien, ...claude].map(polish);
+export const POOL = [...seed, ...extra, ...kategorien, ...claude, ...erweitert].map(polish);
 
 /** Themen zur Auswahl. „alle“ nimmt den ganzen Pool. */
 export const TOPICS = [
@@ -52,6 +53,13 @@ export const TOPICS = [
   { id: 'paulus', label: 'Paulus & erste Gemeinde', icon: '✉️' },
   { id: 'frauen', label: 'Frauen der Bibel', icon: '👩' },
   { id: 'bibelkunde', label: 'Bibelkunde & Zahlen', icon: '📖' },
+  { id: 'weisheit', label: 'Psalmen & Weisheit', icon: '🪶' },
+  { id: 'pfingsten', label: 'Pfingsten & Heiliger Geist', icon: '🌬️' },
+  { id: 'exil', label: 'Exil & Rückkehr', icon: '🏛️' },
+  { id: 'endzeit', label: 'Endzeit & Offenbarung', icon: '🌅' },
+  { id: 'juenger', label: 'Jünger & Apostel', icon: '🎣' },
+  { id: 'erntedank', label: 'Erntedank & Natur', icon: '🌾' },
+  { id: 'gebet', label: 'Gebet & Vertrauen', icon: '🙏' },
   { id: 'lieder', label: 'Lieder', icon: '🎵' },
   { id: 'alle', label: 'Querbeet (alle Themen)', icon: '🎲' },
 ];
@@ -101,6 +109,31 @@ export const KINDS = {
     description: 'Ein Team, ein Countdown, schnelle Fragen quer durch die Bibel – jede richtige Antwort zählt.' },
   ohrwurm: { names: ['Ohrwurm: Lied und Vers'], color: '#00897B', icon: '🎵', onlyChosen: true,
     description: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das? Bonus: Auf welchem Bibelvers beruht es?' },
+  // Erweiterte Themen-Kategorien
+  mythen: { names: ['Wahr oder Mythos?'], color: '#B71C1C', icon: '🔍',
+    description: 'Steht das wirklich so in der Bibel – oder ist es ein verbreiteter Irrtum?' },
+  sprichwoerter: { names: ['Sprichwörter aus der Bibel'], color: '#00838F', icon: '🗣️',
+    description: 'Bekannte Redewendungen stammen aus der Bibel – woher kommen sie und was steckt dahinter?' },
+  berufe: { names: ['Berufe der Bibel'], color: '#5D4037', icon: '🛠️',
+    description: 'Welchen Beruf hatte diese biblische Person – oder wer übte ihn aus?' },
+  gegenstaende: { names: ['Gegenstände & Waffen'], color: '#455A64', icon: '⚔️',
+    description: 'Zu wem oder welcher biblischen Geschichte gehört dieser Gegenstand?' },
+  familie: { names: ['Familie & Verwandtschaft'], color: '#8E24AA', icon: '👨‍👩‍👧‍👦',
+    description: 'Wer war mit wem verwandt? Von Geschwistern bis zu Großeltern in der Bibel.' },
+  listen: { names: ['Lügen, Listen & Verkleidungen'], color: '#6A1B9A', icon: '🎭',
+    description: 'Wer täuschte wen, verkleidete sich oder griff zu einer List?' },
+  pflanzen: { names: ['Pflanzen & Natur'], color: '#388E3C', icon: '🌿',
+    description: 'Bäume, Sträucher, Früchte und Naturwunder aus der Bibel.' },
+  gefaengnis: { names: ['Gefängnis & Befreiung'], color: '#546E7A', icon: '⛓️',
+    description: 'Wer landete im Gefängnis oder in einer Grube – und wie ging es aus?' },
+  engel: { names: ['Engel & Himmelsboten'], color: '#1976D2', icon: '👼',
+    description: 'Wem erschienen Engel, welche Botschaft brachten sie und was geschah?' },
+  feste: { names: ['Feste & Heiligtum'], color: '#E65100', icon: '⛺',
+    description: 'Rund um Passah, Stiftshütte, Tempel, Bundeslade und biblische Bräuche.' },
+  zeitstrahl: { names: ['Was war zuerst?'], color: '#00695C', icon: '⏳',
+    description: 'Zwei Ereignisse oder Personen aus der Bibel – wer oder was war zeitlich früher?' },
+  musik: { names: ['Musik & Instrumente'], color: '#D84315', icon: '🎺',
+    description: 'Harfe, Posaune, Zimbeln und berühmte Lieder direkt aus der Bibel.' },
 };
 const FULL = 5; // Felder pro Kategorie: 100–500
 const BLITZ_STACK = 120; // Fragen im gemeinsamen Blitz-Stapel eines Quizzes (rund 15 je Runde, auch für acht Runden)
@@ -167,7 +200,8 @@ const MIN = 3; // kleinere Kategorien lohnen sich nicht
 
 /** Kategorie-Arten, die mit Fragen zum Thema gefüllt werden können (Reihenfolge wird je Quiz gemischt). */
 const THEME_ORDER = ['wissen', 'lied', 'werbinich', 'emoji', 'choice', 'schaetzen', 'zitate', 'orte', 'frauenraten', 'gleichnisse',
-  'wunderjesu', 'traeume', 'tiere', 'paare', 'namen', 'ersten', 'verse', 'essen', 'zahlen'];
+  'wunderjesu', 'traeume', 'tiere', 'paare', 'namen', 'ersten', 'verse', 'essen', 'zahlen',
+  'mythen', 'sprichwoerter', 'berufe', 'gegenstaende', 'familie', 'listen', 'pflanzen', 'gefaengnis', 'engel', 'feste', 'zeitstrahl', 'musik'];
 
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, '');
@@ -186,9 +220,16 @@ const SYNONYMS = {
   propheten: ['propheten', 'prophet'],
   jesus: ['jesus', 'gleichnisse', 'gleichnis', 'evangelien'],
   wunder: ['wunder'],
-  paulus: ['paulus', 'apostelgeschichte', 'urgemeinde', 'erstegemeinde', 'pfingsten'],
+  paulus: ['paulus', 'apostelgeschichte', 'urgemeinde', 'erstegemeinde'],
   frauen: ['frauen', 'frauenderbibel', 'frau'],
   bibelkunde: ['bibelkunde', 'zahlen', 'bibelbuecher', 'bibelbucher'],
+  weisheit: ['weisheit', 'psalmen', 'psalm', 'sprueche', 'spruche', 'prediger', 'hiob', 'hohelied', 'psalmenundweisheit'],
+  pfingsten: ['pfingsten', 'heiligergeist', 'geist', 'pfingstenundheiligergeist'],
+  exil: ['exil', 'babylon', 'rueckkehr', 'ruckkehr', 'exilundrueckkehr', 'exilundruckkehr'],
+  endzeit: ['endzeit', 'offenbarung', 'apokalypse', 'wiederkunft', 'endzeitundoffenbarung'],
+  juenger: ['juenger', 'junger', 'apostel', 'juengerundapostel', 'jungerundapostel'],
+  erntedank: ['erntedank', 'ernte', 'natur', 'erntedankundnatur'],
+  gebet: ['gebet', 'gebete', 'beten', 'vertrauen', 'gebetundvertrauen'],
   lieder: ['lieder', 'lied', 'musik'],
   alle: ['alle', 'querbeet', 'gemischt', 'allesmögliche'],
 };
@@ -307,13 +348,14 @@ function makeUsed() {
 
 /** Kategorie-Arten, für die die KI fehlende Fragen schreiben kann (in dieser Reihenfolge bevorzugt, wenn zum Thema gar nichts da ist). */
 export const AI_KINDS = ['wissen', 'werbinich', 'schaetzen', 'choice', 'zitate', 'orte', 'emoji', 'tiere', 'frauenraten', 'ersten',
-  'namen', 'paare', 'wunderjesu', 'traeume', 'zahlen', 'essen', 'verse', 'gleichnisse'];
+  'namen', 'paare', 'wunderjesu', 'traeume', 'zahlen', 'essen', 'verse', 'gleichnisse',
+  'mythen', 'sprichwoerter', 'berufe', 'gegenstaende', 'familie', 'listen', 'pflanzen', 'gefaengnis', 'engel', 'feste', 'zeitstrahl', 'musik'];
 
 /** Fragetyp, den eine Kategorie-Art braucht (für Lücken, die die KI füllt). */
 export function kindType(kind) {
   if (kind === 'werbinich' || kind === 'orte' || kind === 'frauenraten' || kind === 'lied') return 'reveal';
   if (kind === 'emoji' || kind === 'gleichnisse') return 'emoji';
-  if (kind === 'choice' || kind === 'essen') return 'choice';
+  if (kind === 'choice' || kind === 'essen' || kind === 'mythen' || kind === 'zeitstrahl') return 'choice';
   if (kind === 'schaetzen' || kind === 'zahlen') return 'estimate';
   return 'standard';
 }
