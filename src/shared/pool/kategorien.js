@@ -2390,4 +2390,14 @@ export default [
     'Titus sollte dort in jeder Stadt Älteste einsetzen.',
     'Ein eigener Prophet dieser Insel wird in Titus 1,12 zitiert.',
   ], 'Insel Kreta', 'Titus 1,5')),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 27: Neues Testament Teil 3, Hebr 1 – Offb 22)
+  std('verse', 'bibelkunde', 2, '„Es ist aber der Glaube eine gewisse Zuversicht des, das man hofft, …“', '„und ein Nichtzweifeln an dem, das man nicht sieht.“', 'Hebräer 11,1', { notes: 'Schlachter: „Es ist aber der Glaube eine feste Zuversicht auf das, was man hofft, eine Überzeugung von Tatsachen, die man nicht sieht.“' }),
+  std('verse', 'bibelkunde', 2, '„Denn gleichwie der Leib ohne Geist tot ist, …“', '„also ist auch der Glaube ohne Werke tot.“', 'Jakobus 2,26', { notes: 'Schlachter: „Denn gleichwie der Leib ohne Geist tot ist, also ist auch der Glaube ohne die Werke tot.“' }),
+  std('tiere', 'bibelkunde', 3, 'Welche beiden Tiere nennt das warnende Sprichwort im Schlussvers von 2. Petrus 2 (2,22)?', 'Hund und Sau (Schwein)', '2. Petrus 2,22'),
+  std('verse', 'bibelkunde', 2, '„Eins aber sei euch unverhalten, ihr Lieben, …“', '„daß ein Tag vor dem HERRN ist wie tausend Jahre, und tausend Jahre wie ein Tag.“', '2. Petrus 3,8', { notes: 'Schlachter: „Dieses eine aber sollt ihr nicht übersehen, Geliebte, daß ein Tag bei dem Herrn ist wie tausend Jahre, und tausend Jahre wie ein Tag!“' }),
+  est('zahlen', 'bibelkunde', 3, 'Wie viele Monate lang durften die skorpionartigen Heuschrecken aus dem Abgrund in Offenbarung 9,5 die Menschen quälen, ohne sie zu töten?', '5 Monate Qual', 5, 'Offenbarung 9,5'),
+  est('zahlen', 'bibelkunde', 3, 'Wie viele Tage lang sollen die beiden Zeugen in Offenbarung 11,3 in Sacktuch (Säcken) gekleidet weissagen?', '1.260 Tage Weissagung', 1260, 'Offenbarung 11,3'),
+  est('zahlen', 'bibelkunde', 1, 'Wie lautet die berühmte Zahl des Tieres am Schluss von Offenbarung 13 (13,18)?', '666 (Zahl des Tieres)', 666, 'Offenbarung 13,18'),
+  est('zahlen', 'bibelkunde', 2, 'Für wie viele Jahre wird der Drache (die alte Schlange, Teufel und Satan) in Offenbarung 20,2 von einem Engel im Abgrund gebunden?', '1.000 Jahre gebunden', 1000, 'Offenbarung 20,2'),
 ];
