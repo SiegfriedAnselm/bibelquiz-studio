@@ -2377,4 +2377,17 @@ export default [
   std('tiere', 'propheten bibelkunde', 3, 'Mit welchen beiden Raubtieren vergleicht Zephania 3,3 die Fürsten und Richter der abtrünnigen Stadt?', 'Brüllende Löwen (Fürsten) und Wölfe am Abend (Richter)', 'Zephania 3,3'),
   std('verse', 'propheten bibelkunde', 2, '„Es soll nicht durch Heer oder Kraft, …“', '„sondern durch meinen Geist geschehen, spricht der HERR Zebaoth.“', 'Sacharja 4,6', { notes: 'Schlachter: „Nicht durch Macht und nicht durch Kraft, sondern durch meinen Geist! spricht der Herr der Heerscharen.“' }),
   est('zahlen', 'propheten bibelkunde', 3, 'Wie viele Jahre lang hatten Volk und Priester laut Sacharja 7,5 bereits im fünften und siebenten Monat gefastet und geklagt?', '70 Jahre Fasten', 70, 'Sacharja 7,5'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 25–26: Neues Testament Teil 1 & 2, Mk 13 – Tit 3)
+  std('verse', 'jesus bibelkunde', 2, '„In der Welt habt ihr Angst; …“', '„aber seid getrost, ich habe die Welt überwunden.“', 'Johannes 16,33', { notes: 'Schlachter: „In der Welt habt ihr Bedrängnis; aber seid getrost, ich habe die Welt überwunden!“' }),
+  std('verse', 'jesus bibelkunde', 2, '„Das ist aber das ewige Leben, …“', '„daß sie dich, der du allein wahrer Gott bist, und den du gesandt hast, Jesum Christum, erkennen.“', 'Johannes 17,3', { notes: 'Schlachter: „Das ist aber das ewige Leben, daß sie dich, den allein wahren Gott, und den du gesandt hast, Jesus Christus, erkennen.“' }),
+  std('verse', 'paulus bibelkunde', 2, '„Leben wir, so leben wir dem HERRN; sterben wir, so sterben wir dem HERRN. …“', '„Darum, wir leben oder sterben, so sind wir des HERRN.“', 'Römer 14,8', { notes: 'Schlachter: „Denn leben wir, so leben wir dem Herrn, und sterben wir, so sterben wir dem Herrn; ob wir nun leben oder sterben, wir gehören dem Herrn.“' }),
+  std('verse', 'paulus bibelkunde', 2, '„Ein jeglicher nach seiner Willkür, nicht mit Unwillen oder aus Zwang; …“', '„denn einen fröhlichen Geber hat Gott lieb.“', '2. Korinther 9,7', { notes: 'Schlachter: „Jeder, wie er es sich im Herzen vornimmt; nicht widerwillig oder gezwungen, denn einen fröhlichen Geber hat Gott lieb!“' }),
+  est('zahlen', 'paulus bibelkunde', 3, 'Vor wie vielen Jahren war der Mensch in Christus aus 2. Korinther 12,2 bis in den dritten Himmel entrückt worden?', 'Vor 14 Jahren', 14, '2. Korinther 12,2'),
+  std('verse', 'paulus jesus bibelkunde', 2, '„Denn es ist ein Gott und ein Mittler zwischen Gott und den Menschen, …“', '„nämlich der Mensch Christus Jesus.“', '1. Timotheus 2,5', { notes: 'Schlachter: „Denn es ist ein Gott und ein Mittler zwischen Gott und den Menschen, der Mensch Christus Jesus…“' }),
+  kids(reveal('orte', 'paulus bibelkunde', 2, 'Welche Insel ist gesucht?', [
+    'Auf dieser großen Mittelmeerinsel ließ Paulus laut Titus 1,5 seinen Mitarbeiter Titus zurück.',
+    'Titus sollte dort in jeder Stadt Älteste einsetzen.',
+    'Ein eigener Prophet dieser Insel wird in Titus 1,12 zitiert.',
+  ], 'Insel Kreta', 'Titus 1,5')),
 ];
