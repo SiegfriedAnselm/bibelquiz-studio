@@ -2246,4 +2246,18 @@ export default [
   std('verse', 'bibelkunde', 2, '„Die Furcht des HERRN ist …“', '„der Weisheit Anfang.“', 'Psalm 111,10', { notes: 'Schlachter: „Die Furcht des Herrn ist der Anfang der Weisheit.“' }),
   kids(std('orte', 'mose bibelkunde', 2, 'Welche beiden Gewässer wichen laut Psalm 114,3 beim Auszug Israels aus Ägypten und beim Einzug ins Land zurück?', 'Das Meer (Schilfmeer) und der Jordan', 'Psalm 114,3')),
   std('verse', 'bibelkunde', 3, '„Nicht uns, HERR, nicht uns, …“', '„sondern deinem Namen gib Ehre um deine Gnade und Wahrheit!“', 'Psalm 115,1', { notes: 'Schlachter: „Nicht uns, o Herr, nicht uns, sondern deinem Namen gib Ehre, um deiner Gnade und Treue willen!“' }),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 14: Psalmen 116–150)
+  est('zahlen', 'bibelkunde', 2, 'Wie viele Verse hat Psalm 117, das kürzeste Kapitel der gesamten Bibel?', '2 Verse', 2, 'Psalm 117,1–2'),
+  std('orte', 'bibelkunde', 4, 'Unter welchen beiden fremden Völkern bzw. Orten klagt der Beter in Psalm 120,5 als Fremdling wohnen zu müssen?', 'Mesech und Kedar', 'Psalm 120,5'),
+  std('verse', 'bibelkunde', 2, '„Ich freute mich über die, so mir sagten: …“', '„Laßt uns ins Haus des HERRN gehen!“', 'Psalm 122,1', { notes: 'Schlachter: „Ich freue mich an denen, die zu mir sagen: Laßt uns zum Haus des Herrn gehen!“' }),
+  std('tiere', 'bibelkunde', 2, 'Welchem Tier gleicht unsere errettete Seele laut Psalm 124,7, nachdem die Schlinge (der Strick) zerrissen ist?', 'Einem Vogel, der der Schlinge des Voglers entronnen ist', 'Psalm 124,7'),
+  std('verse', 'bibelkunde', 2, '„Die mit Tränen säen, …“', '„werden mit Freuden ernten.“', 'Psalm 126,5'),
+  std('verse', 'bibelkunde', 3, '„So du willst, HERR, Sünden zurechnen, HERR, wer wird bestehen? …“', '„Denn bei dir ist die Vergebung, daß man dich fürchte.“', 'Psalm 130,3–4', { notes: 'Schlachter: „Wenn du, o Herr, Sünden anrechnest, Herr, wer kann bestehen? Aber bei dir ist die Vergebung, damit man dich fürchte.“' }),
+  std('tiere', 'bibelkunde', 3, 'Mit welchem Tier vergleicht David in Psalm 140,3 (Schlachter 140,4) die Zunge der bösen Menschen, unter deren Lippen Otterngift ist?', 'Mit einer Schlange', 'Psalm 140,3'),
+  std('verse', 'bibelkunde', 3, '„Lehre mich tun nach deinem Wohlgefallen, denn du bist mein Gott; …“', '„dein guter Geist führe mich auf ebener Bahn.“', 'Psalm 143,10', { notes: 'Schlachter: „Lehre mich tun nach deinem Wohlgefallen, denn du bist mein Gott; dein guter Geist führe mich in ebenem Land!“' }),
+  std('verse', 'koenige bibelkunde', 2, '„Wohl dem Volk, dem es also geht! …“', '„Wohl dem Volk, des Gott der HERR ist!“', 'Psalm 144,15', { notes: 'Schlachter: „Wohl dem Volk, dem es so ergeht; wohl dem Volk, dessen Gott der Herr ist!“' }),
+  std('verse', 'bibelkunde', 2, '„Gnädig und barmherzig ist der HERR, …“', '„geduldig und von großer Güte.“', 'Psalm 145,8'),
+  std('tiere', 'schoepfung bibelkunde', 3, 'Welchen jungen Vögeln gibt Gott laut Psalm 147,9 ihr Futter, wenn sie zu ihm rufen (schreien)?', 'Den jungen Raben', 'Psalm 147,9'),
+  std('verse', 'bibelkunde', 1, '„Alles, was Odem hat, …“ (Schlussvers des gesamten Psalters)', '„lobe den HERRN! Halleluja!“', 'Psalm 150,6'),
 ];
