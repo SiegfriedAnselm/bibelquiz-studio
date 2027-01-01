@@ -76,7 +76,12 @@ So wird das Quiz gebaut:
   Möglich sind *Bibelwissen*, *Welches Lied?*, *Wer bin ich?*, *Emojis*, *Entweder-Oder*, *Schätzen*, *Blitzrunde* und die
   Themen-Kategorien (*Wer sagte das?*, *Vers ergänzen*, *Neue Namen*, *Orte der Bibel*, *Frauen der Bibel*,
   *Wer gehört zusammen?*, *Gleichnisse in Emojis*, *Wunder Jesu*, *Träume und Visionen*, *Die Ersten*, *Tiere der Bibel*,
-  *Essen und Trinken*, *Zahlen der Bibel*).
+  *Essen und Trinken*, *Zahlen der Bibel*, *Wahr oder Mythos?*, *Sprichwörter aus der Bibel*, *Berufe der Bibel*,
+  *Gegenstände & Waffen*, *Familie & Verwandtschaft*, *Lügen, Listen & Verkleidungen*, *Pflanzen & Natur*,
+  *Gefängnis & Befreiung*, *Engel & Himmelsboten*, *Feste & Heiligtum*, *Was war zuerst?*, *Musik & Instrumente*).
+- Als Themen gibt es auch *Psalmen & Weisheit*, *Pfingsten & Heiliger Geist*, *Exil & Rückkehr*, *Endzeit & Offenbarung*,
+  *Jünger & Apostel*, *Erntedank & Natur* und *Gebet & Vertrauen*.
+- Der Fragenpool enthält zu **jedem Kapitel der Bibel** mindestens eine Frage.
 - Die **Kategorien zum Thema** stehen vorn und werden mit Fragen zum Thema gefüllt (eine Wissens-Kategorie heißt dann
   wie das Thema, z. B. „Weihnachten“). Die übrigen sind **Querbeet** durch die ganze Bibel, jede Art höchstens einmal.
 - **Jede Kategorie ist immer voll:** fünf Felder mit 100–500 Punkten von leicht nach schwer (auch Entweder-Oder;
