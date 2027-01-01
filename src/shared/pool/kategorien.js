@@ -2102,4 +2102,14 @@ export default [
   est('zahlen', 'vaeter', 4, 'Wie vielfältig erntete Isaak im Land Gerar in demselben Jahr, als er dort säte?', 'Hundertfältig (100-fach)', 100, '1. Mose 26,12'),
   est('zahlen', 'vaeter', 4, 'Wie viele Silberlinge schenkte Joseph seinem jüngsten Bruder Benjamin zusätzlich zu fünf Feierkleidern?', '300 Silberlinge', 300, '1. Mose 45,22'),
   est('zahlen', 'mose', 3, 'Wie viele goldene Lampen fertigte Bezaleel für den goldenen Leuchter der Stiftshütte?', '7 Lampen', 7, '2. Mose 37,23'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 2: 3. Mose)
+  std('tiere', 'mose', 3, 'Welche Vögel durfte ein Israelit laut 3. Mose 1 als Brandopfer darbringen?', 'Turteltauben oder junge Tauben', '3. Mose 1,14'),
+  std('essen', 'mose', 3, 'Welche beiden Bestandteile von Tieren durften die Israeliten nach einer ewigen Ordnung in 3. Mose 3,17 niemals essen?', 'Weder Fett noch Blut', '3. Mose 3,17'),
+  std('tiere', 'mose', 4, 'Was geschah bei der Reinigung eines vom Aussatz Geheilten mit dem zweiten der beiden lebendigen Vögel?', 'Er wurde ins freie Feld fliegen gelassen', '3. Mose 14,4–7'),
+  std('verse', 'mose bibelkunde', 4, '„Denn des Leibes Leben ist im Blut, und ich habe es euch auf den Altar gegeben, …“', '„daß eure Seelen damit versöhnt werden.“', '3. Mose 17,11', { notes: 'Schlachter: „Denn das Leben des Fleisches ist im Blut, und ich habe es euch auf den Altar gegeben, um Sühnung zu erwirken für eure Seelen.“' }),
+  std('verse', 'mose bibelkunde', 2, '„Du sollst deinen Nächsten lieben …“', '„wie dich selbst; denn ich bin der HERR.“', '3. Mose 19,18'),
+  std('essen', 'mose', 4, 'Ab dem wievielten Jahr durften die Israeliten im verheißenen Land die Früchte neu gepflanzter Obstbäume essen?', 'Ab dem fünften Jahr (drei Jahre unbeschnitten, im vierten Jahr dem HERRN heilig)', '3. Mose 19,23–25'),
+  std('tiere', 'mose', 4, 'Wie viele Tage musste ein neugeborenes Rind, Lamm oder eine Ziege bei seiner Mutter bleiben, ehe es geopfert werden durfte?', 'Sieben Tage (ab dem achten Tag durfte es geopfert werden)', '3. Mose 22,27'),
+  est('zahlen', 'mose bibelkunde', 3, 'Wie viele Tage zählten die Israeliten vom Tag nach dem Sabbat der Webegarbe bis zum Wochenfest (Pfingsten)?', '50 Tage (sieben volle Wochen)', 50, '3. Mose 23,15–16'),
 ];
