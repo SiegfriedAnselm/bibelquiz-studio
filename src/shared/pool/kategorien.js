@@ -2169,4 +2169,12 @@ export default [
   est('zahlen', 'koenige', 5, 'Wie viele im Gesang für den HERRN ausgebildete levitische Sänger und Musiker zählt 1. Chronik 25,7 insgesamt auf (24 Klassen zu je 12)?', '288 Sänger', 288, '1. Chronik 25,7'),
   est('zahlen', 'koenige', 5, 'Wie viele Mann zählte jede der zwölf Heeresabteilungen König Davids, die jeweils einen Monat im Jahr Dienst taten?', '24.000 Mann je Abteilung', 24000, '1. Chronik 27,1'),
   std('verse', 'koenige bibelkunde', 3, '„Denn wir sind Fremdlinge und Gäste vor dir wie unsre Väter alle; …“', '„unser Leben auf Erden ist wie ein Schatten, und ist kein Aufhalten.“', '1. Chronik 29,15', { notes: 'Schlachter: „Unser Leben auf Erden ist wie ein Schatten und bleibt nicht bestehen.“' }),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 8: 2. Chronik)
+  est('zahlen', 'koenige', 5, 'Wie viele Silberlinge kostete laut 2. Chronik 1,17 ein aus Ägypten eingeführter Streitwagen zu König Salomos Zeit (ein Pferd kostete 150)?', '600 Silberlinge', 600, '2. Chronik 1,17'),
+  std('tiere', 'koenige', 3, 'Auf zwölf gegossenen Figuren welcher Tiere ruhte das große eherne Meer (Wasserbecken) vor dem salomonischen Tempel?', 'Auf zwölf Rindern (Ochsen)', '2. Chronik 4,4'),
+  std('zitate', 'koenige', 3, '„Siehe, der Himmel und aller Himmel Himmel können dich nicht fassen; wie sollte es denn das Haus tun, das ich gebaut habe?“', 'König Salomo (beim Einweihungsgebet für den Tempel)', '2. Chronik 6,18'),
+  est('zahlen', 'koenige', 5, 'Wie viele Frauen und Nebenfrauen hatte König Rehabeam von Juda insgesamt laut 2. Chronik 11,21 (18 Frauen und 60 Nebenfrauen)?', '78 Frauen (18 Frauen und 60 Nebenfrauen)', 78, '2. Chronik 11,21'),
+  std('verse', 'koenige bibelkunde', 3, '„Der HERR ist mit euch, weil ihr mit ihm seid; und wenn ihr ihn sucht, …“', '„wird er sich von euch finden lassen.“', '2. Chronik 15,2', { notes: 'Schlachter: „Der Herr ist mit euch, wenn ihr mit ihm seid; und wenn ihr ihn sucht, so wird er sich von euch finden lassen.“' }),
+  est('zahlen', 'koenige', 5, 'Wie alt wurde der treue Priester Jojada, sodass man ihn zur Ehre bei den Königen in der Stadt Davids begrub?', '130 Jahre alt', 130, '2. Chronik 24,15–16'),
 ];
