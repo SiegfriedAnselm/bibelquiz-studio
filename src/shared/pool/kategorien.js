@@ -2122,4 +2122,16 @@ export default [
   est('zahlen', 'mose', 4, 'Wie viele Menschen starben in Sittim an der Plage wegen Baal-Peor, bevor Pinehas sie abwehrte?', '24.000', 24000, '4. Mose 25,9'),
   est('zahlen', 'mose', 5, 'Wie viele junge Stiere (Farren) wurden am ersten Tag des Laubhüttenfestes geopfert, bevor die Zahl jeden Tag um einen abnahm?', '13 junge Stiere (am 7. Tag noch 7)', 13, '4. Mose 29,12–13'),
   est('zahlen', 'mose', 4, 'Wie viele Städte insgesamt erhielten die Leviten laut 4. Mose 35,7 in Israel (einschließlich der sechs Zufluchtsstädte)?', '48 Städte', 48, '4. Mose 35,6–7'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 4: 5. Mose)
+  est('zahlen', 'mose', 5, 'Wie viele Jahre dauerte laut 5. Mose 2,14 die Wanderung von Kades-Barnea bis zum Übergang über den Bach Sered?', '38 Jahre', 38, '5. Mose 2,14'),
+  std('verse', 'mose bibelkunde', 1, '„Höre, Israel, der HERR, unser Gott, …“', '„ist ein einiger HERR.“', '5. Mose 6,4', { notes: 'Schlachter: „Höre Israel, der Herr ist unser Gott, der Herr allein!“' }),
+  std('tiere', 'mose', 4, 'Welche stechenden Insekten wollte Gott laut 5. Mose 7,20 unter die Feinde Israels senden, um die Übriggebliebenen zu vertreiben?', 'Hornissen', '5. Mose 7,20'),
+  std('verse', 'mose jesus', 2, '„… daß der Mensch nicht lebt vom Brot allein, sondern …“', '„von allem, was aus dem Mund des HERRN geht.“', '5. Mose 8,3'),
+  std('essen', 'mose', 4, 'Was musste laut 5. Mose 12,16.23 beim Schlachten auf die Erde gegossen werden wie Wasser und durfte nicht gegessen werden?', 'Das Blut', '5. Mose 12,16.23'),
+  std('tiere', 'mose', 3, 'Welche beiden Merkmale mussten Wassertiere laut 5. Mose 14,9 haben, damit die Israeliten sie essen durften?', 'Flossen (Floßfedern) und Schuppen', '5. Mose 14,9'),
+  std('tiere', 'mose', 4, 'Welchem Arbeitstier durfte man laut 5. Mose 25,4 beim Dreschen nicht das Maul verbinden?', 'Dem Ochsen', '5. Mose 25,4'),
+  std('verse', 'mose bibelkunde', 3, '„Ich habe euch Leben und Tod, Segen und Fluch vorgelegt, …“', '„daß du das Leben erwählest“', '5. Mose 30,19', { notes: 'Schlachter: „so erwähle nun das Leben“' }),
+  std('tiere', 'mose', 3, 'Mit welchem großen Vogel vergleicht Mose in seinem Lied (5. Mose 32,11) Gott, der Israel auf seinen Flügeln trägt?', 'Mit einem Adler', '5. Mose 32,11'),
+  std('tiere', 'mose', 4, 'Mit welchem Tier vergleicht Mose in seinem letzten Segen (5. Mose 33,22) den Stamm Dan?', 'Mit einem jungen Löwen (der aus Basan / Baschan hervorspringt)', '5. Mose 33,22'),
 ];
