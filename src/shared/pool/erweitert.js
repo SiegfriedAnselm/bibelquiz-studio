@@ -195,7 +195,7 @@ export default [
   std('familie', 'jesus juenger', 2, 'Welcher Jünger Jesu war der Bruder von Simon Petrus?',
     'Andreas', 'Matthäus 4,18'),
   std('familie', 'richter koenige', 3, 'Wer war die Urgroßmutter von König David?',
-    'Ruth (aus Moab)', 'Ruth 4,17'),
+    'Ruth (aus Moab)', 'Ruth 4,13.21–22'),
   std('familie', 'vaeter', 3, 'Wie hieß der Vater von Rebekka und Laban?',
     'Bethuel', '1. Mose 24,29.47'),
   std('familie', 'koenige', 4, 'Wie hieß die schöne Schwester Absaloms?',

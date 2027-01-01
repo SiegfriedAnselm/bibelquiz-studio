@@ -60,7 +60,7 @@ export default [
 
   // ---------------------------------------------------------------- Bibelwissen: harte Brocken
   std('wissen', 'propheten', 4, 'Wie hieß der Diener von Elisa, der heimlich Geschenke von Naeman nahm und dafür aussätzig wurde?', 'Gehasi', '2. Könige 5,20–27'),
-  std('wissen', 'richter koenige', 4, 'Wie hieß der Großvater von König David?', 'Obed (der Sohn von Boas und Ruth)', 'Ruth 4,17'),
+  std('wissen', 'richter koenige', 4, 'Wie hieß der Großvater von König David?', 'Obed (der Sohn von Boas und Ruth)', 'Ruth 4,21–22'),
   std('wissen', 'paulus frauen', 5, 'Wie hießen die Großmutter und die Mutter von Timotheus?', 'Lois und Eunike', '2. Timotheus 1,5', { notes: 'Volle Punkte für beide Namen, halbe für einen.' }),
   std('wissen', 'richter', 4, 'Welcher König war so fett, dass das Fett Ehuds Schwert samt Heft umschloss?', 'Eglon, der König der Moabiter', 'Richter 3,17–22'),
   std('wissen', 'richter', 5, 'Welchem Herrscher hieb man die Daumen an Händen und Füßen ab – so wie er es vorher selbst 70 Königen angetan hatte?', 'Adoni-Besek', 'Richter 1,6–7'),
