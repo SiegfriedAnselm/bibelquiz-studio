@@ -111,29 +111,29 @@ export const KINDS = {
     description: 'Ihr hört einen kurzen Ausschnitt – welches Lied ist das? Bonus: Auf welchem Bibelvers beruht es?' },
   // Erweiterte Themen-Kategorien
   mythen: { names: ['Wahr oder Mythos?'], color: '#B71C1C', icon: '🔍',
-    description: 'Steht das wirklich so in der Bibel – oder ist es ein verbreiteter Irrtum?' },
+    description: 'Alle Teams stimmen ab: Steht das wirklich so in der Bibel – oder ist es ein verbreiteter Irrtum?' },
   sprichwoerter: { names: ['Sprichwörter aus der Bibel'], color: '#00838F', icon: '🗣️',
-    description: 'Bekannte Redewendungen stammen aus der Bibel – woher kommen sie und was steckt dahinter?' },
+    description: 'Bekannte Redewendungen stammen aus der Bibel – mal mit vier Möglichkeiten, mal offen gefragt.' },
   berufe: { names: ['Berufe der Bibel'], color: '#5D4037', icon: '🛠️',
-    description: 'Welchen Beruf hatte diese biblische Person – oder wer übte ihn aus?' },
+    description: 'Welchen Beruf hatte diese biblische Person? Mal als Auswahl für alle Teams, mal direkt gefragt.' },
   gegenstaende: { names: ['Gegenstände & Waffen'], color: '#455A64', icon: '⚔️',
-    description: 'Zu wem oder welcher biblischen Geschichte gehört dieser Gegenstand?' },
+    description: 'Mal stellt sich ein Gegenstand Hinweis für Hinweis selbst vor, mal wird direkt nach ihm gefragt.' },
   familie: { names: ['Familie & Verwandtschaft'], color: '#8E24AA', icon: '👨‍👩‍👧‍👦',
-    description: 'Wer war mit wem verwandt? Von Geschwistern bis zu Großeltern in der Bibel.' },
+    description: 'Wer war mit wem verwandt? Von Geschwistern bis zu Großeltern – mal zum Ankreuzen, mal offen.' },
   listen: { names: ['Lügen, Listen & Verkleidungen'], color: '#6A1B9A', icon: '🎭',
-    description: 'Wer täuschte wen, verkleidete sich oder griff zu einer List?' },
+    description: 'Wer täuschte wen oder verkleidete sich? Mal Hinweis für Hinweis zum Mitraten, mal direkt gefragt.' },
   pflanzen: { names: ['Pflanzen & Natur'], color: '#388E3C', icon: '🌿',
-    description: 'Bäume, Sträucher, Früchte und Naturwunder aus der Bibel.' },
+    description: 'Bäume, Sträucher, Früchte und Naturwunder – mal mit vier Möglichkeiten, mal ganz ohne Hilfe.' },
   gefaengnis: { names: ['Gefängnis & Befreiung'], color: '#546E7A', icon: '⛓️',
-    description: 'Wer landete im Gefängnis oder in einer Grube – und wie ging es aus?' },
+    description: 'Wer landete im Gefängnis oder in einer Grube? Mal Hinweis für Hinweis, mal als Wissensfrage.' },
   engel: { names: ['Engel & Himmelsboten'], color: '#1976D2', icon: '👼',
-    description: 'Wem erschienen Engel, welche Botschaft brachten sie und was geschah?' },
+    description: 'Wem erschienen Engel und was geschah? Mal Hinweis für Hinweis zum Buzzern, mal direkt gefragt.' },
   feste: { names: ['Feste & Heiligtum'], color: '#E65100', icon: '⛺',
-    description: 'Rund um Passah, Stiftshütte, Tempel, Bundeslade und biblische Bräuche.' },
+    description: 'Passah, Stiftshütte, Tempel und Bundeslade – mal mit vier Möglichkeiten, mal offen gefragt.' },
   zeitstrahl: { names: ['Was war zuerst?'], color: '#00695C', icon: '⏳',
-    description: 'Zwei Ereignisse oder Personen aus der Bibel – wer oder was war zeitlich früher?' },
+    description: 'Alle Teams stimmen ab: Welches Ereignis oder welche Person war zeitlich früher in der Bibel?' },
   musik: { names: ['Musik & Instrumente'], color: '#D84315', icon: '🎺',
-    description: 'Harfe, Posaune, Zimbeln und berühmte Lieder direkt aus der Bibel.' },
+    description: 'Harfe, Posaune, Zimbeln und Lieder in der Bibel – mal zum Ankreuzen, mal direkt gefragt.' },
 };
 const FULL = 5; // Felder pro Kategorie: 100–500
 const BLITZ_STACK = 120; // Fragen im gemeinsamen Blitz-Stapel eines Quizzes (rund 15 je Runde, auch für acht Runden)
@@ -421,7 +421,12 @@ const anyKids = (list) => list.filter((e) => !['blitz', 'audio', 'estimate'].inc
  * „Wer bin ich?“, unter „Emojis“ nie eine normale Frage. „Essen und Trinken“ und „Zahlen der Bibel“ mischen zwei Typen.
  */
 export function kindTypes(kind) {
-  if (kind === 'essen') return ['choice', 'standard'];
+  if (kind === 'essen' || kind === 'sprichwoerter' || kind === 'berufe' || kind === 'familie' || kind === 'pflanzen' || kind === 'feste' || kind === 'musik') {
+    return ['choice', 'standard'];
+  }
+  if (kind === 'gegenstaende' || kind === 'listen' || kind === 'gefaengnis' || kind === 'engel') {
+    return ['reveal', 'standard'];
+  }
   if (kind === 'zahlen') return ['estimate', 'choice'];
   if (kind === 'querbeet') return ['standard', 'reveal', 'emoji'];
   return [kindType(kind)];
