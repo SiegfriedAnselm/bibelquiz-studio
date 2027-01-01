@@ -2217,4 +2217,21 @@ export default [
   est('zahlen', 'bibelkunde', 4, 'Wie viele Saiten hat die Harfe (Luther: der Psalter), auf der man laut Psalm 33,2 dem HERRN lobsingen soll?', '10 Saiten', 10, 'Psalm 33,2'),
   std('verse', 'bibelkunde', 2, '„Schmecket und sehet, wie freundlich der HERR ist. …“', '„Wohl dem, der auf ihn traut!“', 'Psalm 34,8', { notes: 'Schlachter (34,9): „Schmeckt und seht, wie freundlich der Herr ist; wohl dem, der auf ihn traut!“' }),
   std('verse', 'bibelkunde', 2, '„Denn bei dir ist die Quelle des Lebens, …“', '„und in deinem Licht sehen wir das Licht.“', 'Psalm 36,9', { notes: 'Schlachter (36,10): „Denn bei dir ist die Quelle des Lebens, in deinem Licht schauen wir das Licht.“' }),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 12: Psalmen 40–76)
+  std('verse', 'bibelkunde', 2, '„Wie der Hirsch schreit nach frischem Wasser, …“', '„so schreit meine Seele, Gott, zu dir.“', 'Psalm 42,1', { notes: 'Schlachter (42,2): „Wie ein Hirsch lechzt nach Wasserbächen, so lechzt meine Seele, o Gott, nach dir!“' }),
+  std('verse', 'bibelkunde', 3, '„Sende dein Licht und deine Wahrheit, …“', '„daß sie mich leiten und bringen zu deinem heiligen Berg und zu deiner Wohnung.“', 'Psalm 43,3', { notes: 'Schlachter: „Sende dein Licht und deine Wahrheit, daß sie mich leiten, mich bringen zu deinem heiligen Berg und zu deinen Wohnungen.“' }),
+  std('verse', 'bibelkunde', 2, '„Rufe mich an in der Not, …“', '„so will ich dich erretten, so sollst du mich preisen.“', 'Psalm 50,15', { notes: 'Schlachter: „und rufe mich an am Tag der Not, so will ich dich erretten, und du sollst mich ehren!“' }),
+  std('verse', 'bibelkunde', 2, '„Schaffe in mir, Gott, ein reines Herz …“', '„und gib mir einen neuen, gewissen Geist.“', 'Psalm 51,10', { notes: 'Schlachter (51,12): „Erschaffe mir, o Gott, ein reines Herz, und gib mir von neuem einen festen Geist in meinem Innern!“' }),
+  std('verse', 'bibelkunde', 2, '„Wirf dein Anliegen auf den HERRN; …“', '„der wird dich versorgen und wird den Gerechten nicht ewiglich in Unruhe lassen.“', 'Psalm 55,22', { notes: 'Schlachter (55,23): „Wirf dein Anliegen auf den Herrn, und er wird für dich sorgen; er wird den Gerechten in Ewigkeit nicht wanken lassen!“' }),
+  std('tiere', 'bibelkunde', 4, 'Mit welcher giftigen Schlange, die ihr Ohr verschließt und nicht auf den Beschwörer hört, vergleicht Psalm 58,4–5 (Schlachter 58,5–6) die Gottlosen?', 'Mit einer tauben Otter', 'Psalm 58,4–5'),
+  est('zahlen', 'koenige', 5, 'Wie viele Edomiter schlug Joab laut der Überschrift von Psalm 60 im Salztal?', '12.000 Mann', 12000, 'Psalm 60,1'),
+  std('verse', 'bibelkunde', 2, '„Meine Seele sei stille zu Gott, …“', '„der mir hilft.“', 'Psalm 62,1', { notes: 'Schlachter (62,2): „Nur auf Gott wartet still meine Seele; von ihm kommt meine Rettung.“' }),
+  kids(std('orte', 'koenige bibelkunde', 2, 'In welcher Wüste befand sich David laut der Überschrift, als er Psalm 63 („Es dürstet meine Seele nach dir“) dichtete?', 'In der Wüste Juda', 'Psalm 63,1')),
+  std('verse', 'schoepfung bibelkunde', 3, '„Du krönst das Jahr mit deinem Gut, …“', '„und deine Fußtapfen triefen von Fett.“', 'Psalm 65,11', { notes: 'Schlachter (65,12): „Du krönst das Jahr mit deiner Güte, und deine Fußstapfen triefen von Fett.“' }),
+  std('essen', 'ostern jesus propheten', 3, 'Welche bittere Speise und welches saure Getränk geben die Feinde dem Leidenden in Psalm 69,21 (Schlachter 69,22) – eine Prophezeiung auf Jesu Kreuzigung?', 'Galle zu essen und Essig zu trinken', 'Psalm 69,21'),
+  std('verse', 'bibelkunde', 3, '„Verwirf mich nicht in meinem Alter; …“', '„verlaß mich nicht, wenn ich schwach werde.“', 'Psalm 71,9', { notes: 'Schlachter: „Verwirf mich nicht in den Tagen des Alters, verlaß mich nicht, wenn meine Kraft abnimmt!“' }),
+  std('verse', 'bibelkunde', 2, '„Wenn ich nur dich habe, …“', '„so frage ich nichts nach Himmel und Erde.“', 'Psalm 73,25', { notes: 'Schlachter: „Wen habe ich im Himmel [außer dir]? Und neben dir begehre ich nichts auf Erden!“' }),
+  std('orte', 'bibelkunde', 4, 'Welchen alten Namen für Jerusalem nennt Psalm 76,2 (Schlachter 76,3) als Ort, wo Gottes Zelt (Hütte) steht?', 'Salem', 'Psalm 76,2'),
+  kids(std('orte', 'bibelkunde', 2, 'Welcher Berg wird in Psalm 48,2 (Schlachter 48,3) als „die Stadt des großen Königs“ besungen?', 'Der Berg Zion (Jerusalem)', 'Psalm 48,2')),
 ];
