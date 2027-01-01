@@ -2360,4 +2360,21 @@ export default [
   est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Ruten lang war jede der vier Seiten der quadratischen Mauer um den Tempelbezirk in Hesekiel 42,20?', '500 Ruten', 500, 'Hesekiel 42,20'),
   est('zahlen', 'propheten bibelkunde', 3, 'Auf wie viele Jahre Verwüstung Jerusalems achtete Daniel laut Daniel 9,2 in den Schriften des Propheten Jeremia?', '70 Jahre Verwüstung', 70, 'Daniel 9,2'),
   est('zahlen', 'propheten bibelkunde', 3, 'In wie viele Teile („Winde des Himmels“) sollte laut Daniel 11,4 das Reich des mächtigen Königs zerbrechen, ohne an seine Nachkommen zu fallen?', 'In 4 Teile (vier Winde)', 4, 'Daniel 11,4'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 23–24: Kleine Propheten komplett)
+  est('zahlen', 'propheten bibelkunde', 3, 'Für wie viele Silberlinge (zusammen mit Gerste) erkaufte sich der Prophet Hosea in Hosea 3,2 die untreue Frau?', '15 Silberlinge', 15, 'Hosea 3,2'),
+  std('verse', 'propheten bibelkunde', 3, '„Mein Volk ist dahin, darum daß es nicht lernen will. …“', '„Denn du verwirfst Gottes Wort; darum will ich dich auch verwerfen, daß du nicht mein Priester sein sollst.“', 'Hosea 4,6', { notes: 'Schlachter: „Mein Volk geht zugrunde aus Mangel an Erkenntnis; denn du hast die Erkenntnis verworfen, darum will ich auch dich verwerfen, daß du nicht mehr mein Priester seist…“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Denn ich habe Lust an der Liebe, und nicht am Opfer, …“', '„und an der Erkenntnis Gottes, und nicht am Brandopfer.“', 'Hosea 6,6', { notes: 'Schlachter: „Denn an Liebe habe ich Wohlgefallen und nicht am Opfer, an der Gotteserkenntnis mehr als an Brandopfern.“' }),
+  std('essen', 'propheten bibelkunde', 3, 'Mit welchem Gebäck vergleicht Hosea 7,8 das Volk Ephraim, weil es sich unter die Völker gemischt hat?', 'Mit einem Kuchen, den niemand umwendet (der nicht umgewendet wurde)', 'Hosea 7,8'),
+  std('tiere', 'propheten bibelkunde', 3, 'Mit welchen drei wilden Raubtieren vergleicht sich Gott in seinem Gericht über das abtrünnige Israel in Hosea 13,7–8?', 'Löwe, Leopard (Luther: Parder) und Bärin (Luther: Bär)', 'Hosea 13,7–8'),
+  kids(reveal('orte', 'propheten bibelkunde', 2, 'Welches Tal ist gesucht?', [
+    'In dieses Tal will Gott laut Joel 4,2 alle Heidenvölker hinabführen und mit ihnen rechten.',
+    'Sein Name bedeutet „Der Herr ist Richter“ und es liegt nahe bei Jerusalem.',
+    'Auch ein bekannter König von Juda trug denselben Namen.',
+  ], 'Tal Josaphat', 'Joel 4,2')),
+  std('essen', 'propheten bibelkunde', 2, 'Was ließ Gott den Propheten Amos in Amos 8,1–2 sehen, um anzuzeigen, dass das Ende über Israel gekommen war?', 'Einen Korb mit reifem Obst', 'Amos 8,1–2'),
+  std('tiere', 'propheten bibelkunde', 2, 'Den Füßen welches Tieres macht Gott laut dem Schlussvers des Buches Habakuk (Habakuk 3,19) die Füße des Propheten gleich?', 'Den Füßen der Hirsche (Hirschfüße)', 'Habakuk 3,19'),
+  std('tiere', 'propheten bibelkunde', 3, 'Mit welchen beiden Raubtieren vergleicht Zephania 3,3 die Fürsten und Richter der abtrünnigen Stadt?', 'Brüllende Löwen (Fürsten) und Wölfe am Abend (Richter)', 'Zephania 3,3'),
+  std('verse', 'propheten bibelkunde', 2, '„Es soll nicht durch Heer oder Kraft, …“', '„sondern durch meinen Geist geschehen, spricht der HERR Zebaoth.“', 'Sacharja 4,6', { notes: 'Schlachter: „Nicht durch Macht und nicht durch Kraft, sondern durch meinen Geist! spricht der Herr der Heerscharen.“' }),
+  est('zahlen', 'propheten bibelkunde', 3, 'Wie viele Jahre lang hatten Volk und Priester laut Sacharja 7,5 bereits im fünften und siebenten Monat gefastet und geklagt?', '70 Jahre Fasten', 70, 'Sacharja 7,5'),
 ];
