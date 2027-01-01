@@ -2315,4 +2315,33 @@ export default [
     'Sein Gewand sieht aus wie das eines Keltertreters.',
     'Sie war eine bedeutende Stadt im Land Edom.',
   ], 'Bozra', 'Jesaja 63,1–3')),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 19–20: Jeremia 2–51 & Klagelieder 1–5)
+  std('tiere', 'propheten bibelkunde', 4, 'Welche drei Raubtiere nennt Jeremia 5,6 als Gericht über das unbußfertige Volk?', 'Löwe, Wolf und Leopard (Luther: Parder)', 'Jeremia 5,6'),
+  est('zahlen', 'propheten bibelkunde', 3, 'Wie oft hintereinander wiederholen die Bewohner Judas in Jeremia 7,4 den trügerischen Satz „Hier ist des HERRN Tempel“?', 'Dreimal (3-mal)', 3, 'Jeremia 7,4'),
+  std('tiere', 'propheten bibelkunde', 3, 'Welche vier Zugvögel nennt Jeremia 8,7 als Beispiel dafür, dass sie ihre Zeit kennen – anders als das Volk Israel?', 'Storch, Turteltaube, Kranich und Schwalbe', 'Jeremia 8,7'),
+  kids(reveal('orte', 'propheten bibelkunde', 2, 'Welche Stadt ist gesucht?', [
+    'Die Männer dieser Stadt trachteten dem Propheten Jeremia nach dem Leben.',
+    'Im Schlussvers von Jeremia 11 (11,23) kündigt Gott ihnen deshalb das Gericht an.',
+    'Es war die Heimatstadt Jeremias im Stamm Benjamin.',
+  ], 'Anathoth (Schlachter: Anatot)', 'Jeremia 11,21–23')),
+  std('verse', 'propheten bibelkunde', 2, '„Gesegnet aber ist der Mann, der sich auf den HERRN verläßt …“', '„und des Zuversicht der HERR ist. Der ist wie ein Baum, am Wasser gepflanzt …“', 'Jeremia 17,7–8', { notes: 'Schlachter: „Gesegnet ist der Mann, der auf den Herrn vertraut und dessen Zuversicht der Herr geworden ist!“' }),
+  kids(reveal('orte', 'propheten bibelkunde', 2, 'Welches Tal ist gesucht?', [
+    'Dorthin musste Jeremia laut Jeremia 19,1–2 einen irdenen Krug vom Töpfer tragen.',
+    'Es lag außerhalb der Mauern Jerusalems.',
+    'Weil dort Kinder geopfert wurden, sollte es künftig „Würgetal“ (Tal der Schlachtung) heißen.',
+  ], 'Tal Ben-Hinnom', 'Jeremia 19,1–2')),
+  std('essen', 'propheten bibelkunde', 2, 'Welche Früchte sah Jeremia in einer Vision in Jeremia 24,1–2 in zwei Körben vor dem Tempel – im einen sehr gute, im anderen völlig ungenießbare?', 'Sehr gute und sehr schlechte Feigen', 'Jeremia 24,1–2'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele Jahre lang hatte Jeremia laut Jeremia 25,3 bis zum vierten Jahr König Jojakims bereits vergeblich zu Juda gepredigt?', '23 Jahre', 23, 'Jeremia 25,3'),
+  std('verse', 'propheten bibelkunde', 2, '„Ich habe dich je und je geliebt; …“', '„darum habe ich dich zu mir gezogen aus lauter Güte.“', 'Jeremia 31,3', { notes: 'Schlachter: „Mit ewiger Liebe habe ich dich geliebt; darum habe ich dich zu mir gezogen aus lauter Gnade.“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Rufe mich an, so will ich dir antworten …“', '„und will dir anzeigen große und gewaltige Dinge, die du nicht weißt.“', 'Jeremia 33,3', { notes: 'Schlachter: „Rufe mich an, so will ich dir antworten und dir große und unbegreifliche Dinge verkünden, die du nicht weißt.“' }),
+  std('essen', 'propheten bibelkunde', 3, 'Welche tägliche Essensration ließ König Zedekia dem gefangenen Jeremia laut Jeremia 37,21 aus der Bäckergasse (Bäckerstraße) bringen?', 'Täglich einen Laib Brot', 'Jeremia 37,21'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Wie viele trauernde Pilger aus Sichem, Silo und Samaria kamen laut Jeremia 41,5 nach Mizpa, von denen Ismael die meisten ermordete?', '80 Männer', 80, 'Jeremia 41,5'),
+  est('zahlen', 'propheten bibelkunde', 4, 'Nach wie vielen Tagen erhielt Jeremia laut Jeremia 42,7 nach dem Gebet für den Überrest Judas eine Antwort vom HERRN?', 'Nach 10 Tagen', 10, 'Jeremia 42,7'),
+  kids(reveal('orte', 'propheten koenige bibelkunde', 2, 'Welche Stadt am Euphrat ist gesucht?', [
+    'Dort lagerte laut Jeremia 46,2 das Heer des ägyptischen Pharao Necho.',
+    'Nebukadnezar von Babel besiegte ihn dort im vierten Jahr König Jojakims.',
+    'Sie lag im Norden am großen Strom Euphrat.',
+  ], 'Karchemis (Schlachter: Karkemisch)', 'Jeremia 46,2')),
+  std('tiere', 'propheten bibelkunde', 4, 'Mit welchem Wüstenvogel vergleicht Klagelieder 4,3 die unbarmherzig gewordene Tochter Zion – im Gegensatz selbst zu den Schakalen, die ihre Jungen säugen?', 'Mit einem Strauß (in der Wüste)', 'Klagelieder 4,3'),
 ];
