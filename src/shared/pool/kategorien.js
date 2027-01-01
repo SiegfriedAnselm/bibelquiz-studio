@@ -2185,4 +2185,18 @@ export default [
   std('verse', 'koenige bibelkunde', 2, '„Und bekümmert euch nicht; denn …“', '„die Freude am HERRN ist eure Stärke.“', 'Nehemia 8,10'),
   est('zahlen', 'frauen koenige', 5, 'Wie viele Talente (Zentner) Silber bot Haman König Ahasveros an, um den Befehl zur Vernichtung aller Juden im Perserreich zu erwirken?', '10.000 Talente (Zentner) Silber', 10000, 'Esther 3,9'),
   std('namen', 'frauen bibelkunde', 3, 'Nach welchem Wort („Los“) erhielten die zwei jährlichen Freudentage der Juden im Monat Adar ihren Namen?', 'Purim (nach „Pur“, dem Los, das Haman geworfen hatte)', 'Esther 9,26'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 10: Hiob)
+  std('verse', 'bibelkunde', 3, '„Denn er verletzt und verbindet; …“', '„er zerschlägt und seine Hand heilt.“', 'Hiob 5,18', { notes: 'Schlachter: „Denn er verwundet und verbindet; er zerschlägt, und seine Hand heilt.“' }),
+  std('essen', 'bibelkunde', 4, 'Welche beiden faden Speisen nennt Hiob in Hiob 6,6 als Beispiel dafür, dass man etwas ohne Geschmack nicht essen mag?', 'Ungesalzenes (Fades ohne Salz) und Eiweiß (das Weiße um den Dotter)', 'Hiob 6,6'),
+  std('essen', 'schoepfung bibelkunde', 4, 'Mit welchen beiden Milchprodukten vergleicht Hiob in Hiob 10,10 seine Entstehung im Mutterleib durch Gott?', 'Mit Milch und Käse („wie Milch hingegossen und wie Käse lassen gerinnen“)', 'Hiob 10,10'),
+  std('tiere', 'schoepfung bibelkunde', 3, 'Welche drei Gruppen der Schöpfung soll man laut Hiob 12,7–8 fragen, damit sie bezeugen, dass die Hand des HERRN alles gemacht hat?', 'Das Vieh, die Vögel des Himmels und die Fische im Meer (sowie die Erde)', 'Hiob 12,7–9'),
+  std('zitate', 'bibelkunde', 3, '„Wollte Gott, ihr schwieget, so wäret ihr weise.“', 'Hiob (zu seinen Freunden)', 'Hiob 13,5', { notes: 'Schlachter: „O daß ihr doch schweigen könntet; das würde euch als Weisheit angerechnet!“' }),
+  std('zitate', 'bibelkunde', 3, '„Ihr seid allzumal leidige Tröster!“', 'Hiob (über seine Freunde Eliphas, Bildad und Zophar)', 'Hiob 16,2', { notes: 'Schlachter: „ihr seid allesamt leidige Tröster!“' }),
+  std('tiere', 'bibelkunde', 4, 'Welche Tiere nennt der tief verzweifelte Hiob in Hiob 17,14 seine „Mutter“ und seine „Schwester(n)“?', 'Die Würmer', 'Hiob 17,14'),
+  std('verse', 'bibelkunde', 3, '„Er aber kennt meinen Weg wohl. Er versuche mich, …“', '„so will ich erfunden werden wie das Gold.“', 'Hiob 23,10', { notes: 'Schlachter: „Ja, er kennt meinen Weg; wenn er mich prüft, so werde ich wie Gold hervorgehen!“' }),
+  std('tiere', 'bibelkunde', 4, 'Mit welchen zwei winzigen Tieren vergleicht Bildad in Hiob 25,6 den sterblichen Menschen angesichts der Größe Gottes?', 'Mit einer Made und einem Wurm', 'Hiob 25,6'),
+  std('verse', 'schoepfung bibelkunde', 3, '„Er breitet aus die Mitternacht über das Leere und …“', '„hängt die Erde an nichts.“', 'Hiob 26,7', { notes: 'Schlachter: „Er spannt den Norden aus über der Leere und hängt die Erde über dem Nichts auf.“' }),
+  std('verse', 'bibelkunde', 2, '„Siehe, die Furcht des HERRN, das ist Weisheit; …“', '„und meiden das Böse, das ist Verstand.“', 'Hiob 28,28', { notes: 'Schlachter: „Siehe, die Furcht des Herrn, das ist Weisheit, und vom Bösen weichen, das ist Einsicht!“' }),
+  std('tiere', 'bibelkunde', 4, 'Als Bruder und Gefährte welcher beiden Wüstentiere bezeichnet sich der vereinsamte Hiob in Hiob 30,29?', 'Als Bruder der Schakale und Gefährte (Geselle) der Strauße', 'Hiob 30,29'),
 ];
