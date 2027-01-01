@@ -2294,4 +2294,25 @@ export default [
   std('verse', 'propheten ostern bibelkunde', 2, '„Er wird den Tod verschlingen ewiglich; …“', '„und der HERR HERR wird die Tränen von allen Angesichtern abwischen.“', 'Jesaja 25,8', { notes: 'Schlachter: „Er wird den Tod auf ewig verschlingen. Und Gott, der Herr, wird die Tränen abwischen von jedem Angesicht.“' }),
   std('verse', 'propheten bibelkunde', 2, '„Verlasset euch auf den HERRN ewiglich; …“', '„denn Gott der HERR ist ein Fels ewiglich.“', 'Jesaja 26,4', { notes: 'Schlachter: „Vertraut auf den Herrn allezeit, denn Jah, der Herr, ist ein Fels der Ewigkeiten!“' }),
   std('verse', 'propheten bibelkunde', 3, '„denn sein Rat ist wunderbar, …“ (Schlussvers von Jesaja 28 über den HERRN der Heerscharen)', '„und er führt es herrlich hinaus.“', 'Jesaja 28,29'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 18: Jesaja 35–66)
+  std('tiere', 'propheten bibelkunde', 2, 'Wie welches Tier werden laut Jesaja 35,6 die Lahmen springen, wenn Gott kommt und hilft?', 'Wie ein Hirsch', 'Jesaja 35,6'),
+  est('zahlen', 'propheten koenige bibelkunde', 4, 'Wie viele Rosse (Pferde) bietet der assyrische Erzschenke (Rabschake) König Hiskia in Jesaja 36,8 spöttisch an, falls er Reiter dafür stellen könne?', '2000 Rosse (Pferde)', 2000, 'Jesaja 36,8'),
+  std('verse', 'propheten jesus bibelkunde', 2, '„Das zerstoßene Rohr wird er nicht zerbrechen, …“', '„und den glimmenden Docht wird er nicht auslöschen.“', 'Jesaja 42,3', { notes: 'Schlachter: „Das geknickte Rohr wird er nicht zerbrechen, und den glimmenden Docht wird er nicht auslöschen.“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Ja, ich will euch tragen bis ins Alter und bis ihr grau werdet. …“', '„Ich will es tun, ich will heben und tragen und erretten.“', 'Jesaja 46,4', { notes: 'Schlachter: „Bis in euer Greisenalter bin ich derselbe, und bis zu eurem Ergrauen will ich euch tragen. Ich habe es getan, und ich will auch fernerhin euch heben, tragen und erretten.“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Wie lieblich sind auf den Bergen die Füße der Boten, die da Frieden verkündigen, …“', '„Gutes predigen, Heil verkündigen, die da sagen zu Zion: Dein Gott ist König!“', 'Jesaja 52,7', { notes: 'Schlachter: „Wie lieblich sind auf den Bergen die Füße des Freudenboten, der Frieden verkündigt, der gute Botschaft bringt, der das Heil verkündigt, der zu Zion sagt: Dein Gott herrscht als König!“' }),
+  std('verse', 'propheten bibelkunde', 2, '„Denn meine Gedanken sind nicht eure Gedanken, …“', '„und eure Wege sind nicht meine Wege, spricht der HERR.“', 'Jesaja 55,8'),
+  std('verse', 'propheten bibelkunde', 2, '„Aber nun, HERR, du bist unser Vater; …“', '„wir sind der Ton, du bist der Töpfer; und wir alle sind deiner Hände Werk.“', 'Jesaja 64,8', { notes: 'In der Schlachter-Bibel Vers 64,7.' }),
+  std('tiere', 'propheten bibelkunde', 2, 'Was wird der Löwe laut der Friedensverheißung in Jesaja 65,25 fressen wie ein Rind?', 'Stroh', 'Jesaja 65,25'),
+  std('verse', 'propheten bibelkunde', 2, '„So spricht der HERR: Der Himmel ist mein Stuhl …“', '„und die Erde meine Fußbank.“', 'Jesaja 66,1', { notes: 'Schlachter: „Der Himmel ist mein Thron und die Erde der Schemel für meine Füße!“' }),
+  kids(reveal('orte', 'propheten koenige bibelkunde', 2, 'Welche Stadt ist gesucht?', [
+    'Gegen diese Stadt kämpfte der Assyrerkönig Sanherib laut Jesaja 37,8.',
+    'Dorthin kehrte sein oberster Bote nach der Botschaft an Hiskia zurück.',
+    'Zuvor war der König von Lachis abgezogen.',
+  ], 'Libna', 'Jesaja 37,8')),
+  kids(reveal('orte', 'propheten bibelkunde', 2, 'Welche Stadt in Edom ist gesucht?', [
+    'Von dort kommt in Jesaja 63,1 einer mit rot gefärbten Kleidern.',
+    'Sein Gewand sieht aus wie das eines Keltertreters.',
+    'Sie war eine bedeutende Stadt im Land Edom.',
+  ], 'Bozra', 'Jesaja 63,1–3')),
 ];
