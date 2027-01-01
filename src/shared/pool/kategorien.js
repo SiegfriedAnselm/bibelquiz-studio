@@ -2134,4 +2134,15 @@ export default [
   std('verse', 'mose bibelkunde', 3, '„Ich habe euch Leben und Tod, Segen und Fluch vorgelegt, …“', '„daß du das Leben erwählest“', '5. Mose 30,19', { notes: 'Schlachter: „so erwähle nun das Leben“' }),
   std('tiere', 'mose', 3, 'Mit welchem großen Vogel vergleicht Mose in seinem Lied (5. Mose 32,11) Gott, der Israel auf seinen Flügeln trägt?', 'Mit einem Adler', '5. Mose 32,11'),
   std('tiere', 'mose', 4, 'Mit welchem Tier vergleicht Mose in seinem letzten Segen (5. Mose 33,22) den Stamm Dan?', 'Mit einem jungen Löwen (der aus Basan / Baschan hervorspringt)', '5. Mose 33,22'),
+
+  // ------ Fragen von agy – Alle Kapitel (Runde 5: Josua, Richter, Ruth)
+  est('zahlen', 'richter', 4, 'Wie viele kanaanäische Könige westlich des Jordans zählt Josua 12 insgesamt auf, die Josua und Israel besiegten?', '31 Könige', 31, 'Josua 12,7–24'),
+  std('verse', 'richter bibelkunde', 4, '„Und es fehlte nichts an allem Guten, das der HERR dem Hause Israel verheißen hatte. …“', '„Es kam alles.“', 'Josua 21,45', { notes: 'Schlachter: „alles war eingetroffen.“' }),
+  std('zitate', 'richter', 4, '„Siehe, ich gehe heute dahin wie alle Welt; und ihr sollt wissen von ganzem Herzen und von ganzer Seele, daß nicht ein Wort gefehlt hat an all dem Guten, das der HERR, euer Gott, euch verheißen hat.“', 'Josua (in seiner Abschiedsrede)', 'Josua 23,14', { notes: 'Schlachter: „Und siehe, ich gehe heute den Weg aller Welt …“' }),
+  std('namen', 'richter', 5, 'Wie nannten die Israeliten den Ort, an dem das ganze Volk laut weinte, nachdem der Engel des HERRN ihren Ungehorsam getadelt hatte?', 'Bochim („Weinende“)', 'Richter 2,4–5'),
+  std('tiere', 'richter', 4, 'Auf welchen Tieren ritten die 30 Söhne des Richters Jair, denen auch 30 Städte in Gilead gehörten?', 'Auf 30 Eselsfüllen', 'Richter 10,3–4'),
+  std('namen', 'richter', 4, 'Wie hieß die friedliche Stadt im Norden ursprünglich, bevor der Stamm Dan sie eroberte und nach seinem Stammvater Dan nannte?', 'Lais', 'Richter 18,27–29'),
+  est('zahlen', 'richter', 4, 'Wie viele auserlesene linkshändige Schleuderer gab es im Stamm Benjamin, die „ein Haar treffen konnten, ohne zu fehlen“?', '700 Mann', 700, 'Richter 20,16'),
+  std('verse', 'richter bibelkunde', 3, '„Zu der Zeit war kein König in Israel; …“', '„ein jeglicher tat, was ihn recht deuchte.“', 'Richter 21,25', { notes: 'Schlachter: „jeder tat, was recht war in seinen Augen.“' }),
+  std('essen', 'richter frauen', 3, 'Wie viel Getreide (und welche Sorte) schüttete Boas der Ruth am Morgen auf der Tenne in ihren Mantel, damit sie nicht leer zu Naemi kam?', 'Sechs Maß Gerste', 'Ruth 3,15.17'),
 ];
